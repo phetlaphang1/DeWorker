@@ -1,0 +1,535 @@
+import React, { useEffect, useRef, useState } from 'react';
+import { Badge } from '@/components/ui/badge';
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { ScrollArea } from "@/components/ui/scroll-area";
+import { Button } from "@/components/ui/button";
+import { useToast } from "@/hooks/use-toast";
+import { 
+  RotateCcw, 
+  Play, 
+  Square, 
+  X,
+  FileText, 
+  Eye, 
+  Download, 
+  FileImage, 
+  FileVideo, 
+  FileAudio, 
+  Archive, 
+  Code, 
+  File,
+  Copy
+} from "lucide-react";
+
+interface LogEntry {
+  type: 'log' | 'subscribed';
+  profileId: number;
+  message: string;
+  logType: 'info' | 'error' | 'success';
+  timestamp: string;
+}
+
+interface RealtimeLogViewerProps {
+  isOpen: boolean;
+  onClose: () => void;
+  profileId: number;
+  profileName: string;
+  isRunning: boolean;
+}
+
+interface LogDetailsModalProps {
+  isOpen: boolean;
+  onClose: () => void;
+  title: string;
+  content: string;
+}
+
+interface OutputDetailsModalProps {
+  isOpen: boolean;
+  onClose: () => void;
+  title: string;
+  path: string;
+  files: any[];
+  baseUrl: string; // e.g., "/api/tasks/4" or "/api/profiles/2"
+}
+
+export function RealtimeLogViewer({
+  isOpen,
+  onClose,
+  profileId,
+  profileName,
+  isRunning
+}: RealtimeLogViewerProps) {
+  const { toast } = useToast();
+  const [logs, setLogs] = useState<LogEntry[]>([]);
+  const [isConnected, setIsConnected] = useState(false);
+  const wsRef = useRef<WebSocket | null>(null);
+  const scrollAreaRef = useRef<HTMLDivElement>(null);
+
+  // Copy logs to clipboard
+  const handleCopyLogs = async () => {
+    try {
+      const logText = logs.map(log => `[${log.timestamp}] ${log.logType ? `[${log.logType.toUpperCase()}] ` : ''}${log.message}`).join('\n');
+      await navigator.clipboard.writeText(logText || "No logs available");
+      toast({
+        title: "Copied to Clipboard",
+        description: "Log content has been copied to your clipboard",
+      });
+    } catch (error) {
+      toast({
+        title: "Copy Failed",
+        description: "Failed to copy content to clipboard",
+        variant: "destructive",
+      });
+    }
+  };
+
+  // Auto-scroll to bottom when new logs arrive
+  useEffect(() => {
+    if (scrollAreaRef.current) {
+      const scrollContainer = scrollAreaRef.current.querySelector('[data-radix-scroll-area-viewport]');
+      if (scrollContainer) {
+        scrollContainer.scrollTop = scrollContainer.scrollHeight;
+      }
+    }
+  }, [logs]);
+
+  // WebSocket connection management
+  useEffect(() => {
+    if (!isOpen) return;
+
+    const protocol = window.location.protocol === "https:" ? "wss:" : "ws:";
+    const wsUrl = `${protocol}//${window.location.host}/ws`;
+    
+    console.log('Connecting to WebSocket:', wsUrl);
+    const ws = new WebSocket(wsUrl);
+    wsRef.current = ws;
+
+    ws.onopen = () => {
+      console.log('WebSocket connected for real-time logs');
+      setIsConnected(true);
+      
+      // Subscribe to logs for this profile
+      ws.send(JSON.stringify({
+        type: 'subscribe',
+        profileId: profileId
+      }));
+    };
+
+    ws.onmessage = (event) => {
+      try {
+        const data: LogEntry = JSON.parse(event.data);
+        setLogs(prev => [...prev, data]);
+      } catch (error) {
+        console.error('Error parsing WebSocket message:', error);
+      }
+    };
+
+    ws.onclose = () => {
+      console.log('WebSocket disconnected');
+      setIsConnected(false);
+    };
+
+    ws.onerror = (error) => {
+      console.error('WebSocket error:', error);
+      setIsConnected(false);
+    };
+
+    return () => {
+      if (ws.readyState === WebSocket.OPEN) {
+        ws.close();
+      }
+    };
+  }, [isOpen, profileId]);
+
+  // Clear logs function
+  const clearLogs = () => {
+    setLogs([]);
+  };
+
+  // Format timestamp for display
+  const formatTime = (timestamp: string) => {
+    return new Date(timestamp).toLocaleTimeString('en-US', {
+      hour12: false,
+      hour: '2-digit',
+      minute: '2-digit',
+      second: '2-digit',
+      fractionalSecondDigits: 3
+    });
+  };
+
+  // Get log type styling
+  const getLogTypeStyle = (logType: string) => {
+    switch (logType) {
+      case 'error':
+        return 'text-red-600 dark:text-red-400';
+      case 'success':
+        return 'text-green-600 dark:text-green-400';
+      default:
+        return 'text-gray-800 dark:text-gray-200';
+    }
+  };
+
+  // Get log type badge variant
+  const getLogTypeBadge = (logType: string) => {
+    switch (logType) {
+      case 'error':
+        return 'destructive';
+      case 'success':
+        return 'default';
+      default:
+        return 'secondary';
+    }
+  };
+
+  return (
+    <Dialog open={isOpen} onOpenChange={onClose}>
+      <DialogContent className="max-w-4xl w-[95vw] max-h-[90vh] overflow-hidden">
+        <DialogHeader>
+          <DialogTitle className="flex items-center justify-between">
+            <div className="flex items-center gap-2">
+              {isRunning ? (
+                <Play className="h-5 w-5 text-green-600 animate-pulse" />
+              ) : (
+                <Square className="h-5 w-5 text-gray-600" />
+              )}
+              Real-time Logs - {profileName}
+              {isConnected && (
+                <Badge variant="outline" className="text-green-600 border-green-600">
+                  Connected
+                </Badge>
+              )}
+              {!isConnected && (
+                <Badge variant="outline" className="text-red-600 border-red-600">
+                  Disconnected
+                </Badge>
+              )}
+            </div>
+
+          </DialogTitle>
+        </DialogHeader>
+
+        <div className="flex flex-col h-[600px] space-y-4">
+          {/* Connection status */}
+          <div className="flex items-center justify-between text-sm text-gray-600 dark:text-gray-400">
+            <span>Profile ID: {profileId}</span>
+            <span>Total logs: {logs.length}</span>
+          </div>
+
+          {/* Log display area */}
+          <ScrollArea ref={scrollAreaRef} className="flex-1 border rounded-lg p-4 bg-gray-50 dark:bg-gray-900">
+            <div className="space-y-2 font-mono text-sm">
+              {logs.length === 0 && (
+                <div className="text-center text-gray-500 dark:text-gray-400 py-8">
+                  {isConnected ? 'Waiting for logs...' : 'Connecting to log stream...'}
+                </div>
+              )}
+              
+              {logs.map((log, index) => (
+                <div key={index} className="flex items-start gap-2 group">
+                  <span className="text-xs text-gray-500 dark:text-gray-400 shrink-0 w-24">
+                    {log.timestamp ? formatTime(log.timestamp) : ''}
+                  </span>
+                  
+                  {log.type === 'log' && (
+                    <Badge 
+                      variant={getLogTypeBadge(log.logType)} 
+                      className="shrink-0 text-xs h-5"
+                    >
+                      {log.logType}
+                    </Badge>
+                  )}
+                  
+                  <span className={`break-words ${getLogTypeStyle(log.logType)}`}>
+                    {log.message}
+                  </span>
+                </div>
+              ))}
+            </div>
+          </ScrollArea>
+
+          {/* Button panel */}
+          <div className="flex items-center justify-center gap-4 pt-4 border-t">
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={handleCopyLogs}
+              className="flex items-center gap-2"
+            >
+              <Copy className="h-4 w-4" />
+              Copy
+            </Button>
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => setLogs([])}
+              className="flex items-center gap-2"
+            >
+              <RotateCcw className="h-4 w-4" />
+              Refresh
+            </Button>
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={onClose}
+              className="flex items-center gap-2"
+            >
+              <X className="h-4 w-4" />
+              Close
+            </Button>
+          </div>
+        </div>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+export function LogDetailsModal({ isOpen, onClose, title, content }: LogDetailsModalProps) {
+  const { toast } = useToast();
+  const lines = (content || "No log content available").split('\n');
+  
+  const handleCopyContent = async () => {
+    try {
+      await navigator.clipboard.writeText(content || "No log content available");
+      toast({
+        title: "Copied to Clipboard",
+        description: "Log content has been copied to your clipboard",
+      });
+    } catch (error) {
+      toast({
+        title: "Copy Failed",
+        description: "Failed to copy content to clipboard",
+        variant: "destructive",
+      });
+    }
+  };
+  
+  return (
+    <Dialog open={isOpen} onOpenChange={onClose}>
+      <DialogContent className="max-w-4xl">
+        <DialogHeader>
+          <DialogTitle>{title}</DialogTitle>
+        </DialogHeader>
+        <div className="mt-4">
+          <div className="bg-black text-green-400 rounded-md font-mono text-sm max-h-96 overflow-y-auto">
+            {lines.map((line, index) => (
+              <div key={index} className="flex border-b border-gray-800 last:border-b-0">
+                <div className="w-12 bg-gray-900 text-gray-500 text-right px-2 py-1 text-xs border-r border-gray-700 select-none flex-shrink-0">
+                  {index + 1}
+                </div>
+                <div className="flex-1 px-4 py-1 whitespace-pre-wrap break-all">
+                  {line}
+                </div>
+              </div>
+            ))}
+          </div>
+          <div className="flex justify-end space-x-2 mt-4">
+            <Button variant="outline" onClick={handleCopyContent}>
+              <Copy className="h-4 w-4 mr-2" />
+              Copy
+            </Button>
+            <Button variant="outline" onClick={onClose}>
+              Close
+            </Button>
+          </div>
+        </div>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+export function OutputDetailsModal({ 
+  isOpen, 
+  onClose, 
+  title, 
+  path, 
+  files, 
+  baseUrl 
+}: OutputDetailsModalProps) {
+  const getFileIcon = (filename: string) => {
+    const ext = filename.toLowerCase().split('.').pop();
+    switch (ext) {
+      case 'jpg':
+      case 'jpeg':
+      case 'png':
+      case 'gif':
+      case 'bmp':
+      case 'webp':
+      case 'svg':
+        return <FileImage className="h-5 w-5 text-green-600" />;
+      case 'mp4':
+      case 'avi':
+      case 'mov':
+      case 'wmv':
+      case 'flv':
+      case 'webm':
+        return <FileVideo className="h-5 w-5 text-purple-600" />;
+      case 'mp3':
+      case 'wav':
+      case 'flac':
+      case 'aac':
+      case 'ogg':
+        return <FileAudio className="h-5 w-5 text-orange-600" />;
+      case 'zip':
+      case 'rar':
+      case '7z':
+      case 'tar':
+      case 'gz':
+        return <Archive className="h-5 w-5 text-yellow-600" />;
+      case 'txt':
+      case 'log':
+      case 'md':
+      case 'json':
+      case 'xml':
+      case 'csv':
+        return <FileText className="h-5 w-5 text-blue-600" />;
+      case 'js':
+      case 'ts':
+      case 'html':
+      case 'css':
+      case 'py':
+      case 'java':
+        return <Code className="h-5 w-5 text-indigo-600" />;
+      default:
+        return <File className="h-5 w-5 text-gray-600" />;
+    }
+  };
+
+  const getFileType = (filename: string) => {
+    const ext = filename.toLowerCase().split('.').pop();
+    switch (ext) {
+      case 'jpg':
+      case 'jpeg':
+      case 'png':
+      case 'gif':
+      case 'bmp':
+      case 'webp':
+      case 'svg':
+        return 'Image';
+      case 'mp4':
+      case 'avi':
+      case 'mov':
+      case 'wmv':
+      case 'flv':
+      case 'webm':
+        return 'Video';
+      case 'mp3':
+      case 'wav':
+      case 'flac':
+      case 'aac':
+      case 'ogg':
+        return 'Audio';
+      case 'zip':
+      case 'rar':
+      case '7z':
+      case 'tar':
+      case 'gz':
+        return 'Archive';
+      case 'txt':
+      case 'log':
+      case 'md':
+      case 'json':
+      case 'xml':
+      case 'csv':
+        return 'Text';
+      case 'js':
+      case 'ts':
+      case 'html':
+      case 'css':
+      case 'py':
+      case 'java':
+        return 'Code';
+      default:
+        return 'File';
+    }
+  };
+
+  const isPreviewable = (filename: string) => {
+    const ext = filename.toLowerCase().split('.').pop();
+    return ['jpg', 'jpeg', 'png', 'gif', 'bmp', 'webp', 'svg'].includes(ext || '');
+  };
+
+  const isDownloadable = (filename: string) => {
+    const ext = filename.toLowerCase().split('.').pop();
+    return !['directory'].includes(ext || '');
+  };
+
+  return (
+    <Dialog open={isOpen} onOpenChange={onClose}>
+      <DialogContent className="max-w-4xl">
+        <DialogHeader>
+          <DialogTitle>{title}</DialogTitle>
+        </DialogHeader>
+        <div className="space-y-4">
+          <div className="bg-gray-50 dark:bg-gray-800 p-3 rounded">
+            <p className="text-sm text-gray-600 dark:text-gray-400">
+              Path: {path}
+            </p>
+          </div>
+          <ScrollArea className="h-96 w-full">
+            {files && files.length > 0 ? (
+              <div className="space-y-2">
+                {files.map((file: any, index: number) => (
+                  <div 
+                    key={index} 
+                    className="flex items-center gap-3 p-4 border rounded-lg hover:bg-gray-50 dark:hover:bg-gray-800 transition-colors cursor-pointer"
+                    onClick={() => window.open(`${baseUrl}/output/${file.name}`, '_blank')}
+                  >
+                    <div className="flex-shrink-0">
+                      {getFileIcon(file.name)}
+                    </div>
+                    <div className="flex-1 min-w-0">
+                      <div className="font-medium text-blue-600 hover:text-blue-700 underline dark:text-blue-400 dark:hover:text-blue-300 truncate">
+                        {file.name}
+                      </div>
+                      <div className="flex items-center gap-2 text-xs text-gray-500 mt-1">
+                        <span className="px-2 py-0.5 bg-gray-100 dark:bg-gray-700 rounded">
+                          {getFileType(file.name)}
+                        </span>
+                        <span>{file.size ? `${(file.size / 1024).toFixed(1)} KB` : 'Unknown size'}</span>
+                        {file.mtime && (
+                          <span>{new Date(file.mtime).toLocaleString()}</span>
+                        )}
+                      </div>
+                    </div>
+                    <div className="flex-shrink-0 flex items-center gap-1">
+                      {isDownloadable(file.name) && (
+                        <Button
+                          variant="outline"
+                          size="sm"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            const downloadUrl = `${baseUrl}/output/${file.name}`;
+                            const link = document.createElement('a');
+                            link.href = downloadUrl;
+                            link.download = file.name;
+                            document.body.appendChild(link);
+                            link.click();
+                            document.body.removeChild(link);
+                          }}
+                          className="text-xs h-7"
+                        >
+                          <Download className="h-3 w-3 mr-1" />
+                          Download
+                        </Button>
+                      )}
+                    </div>
+                  </div>
+                ))}
+              </div>
+            ) : (
+              <div className="text-center py-8 text-gray-500">
+                No files found in output folder
+              </div>
+            )}
+          </ScrollArea>
+          <div className="flex justify-end space-x-2">
+            <Button variant="outline" onClick={onClose}>
+              Close
+            </Button>
+          </div>
+        </div>
+      </DialogContent>
+    </Dialog>
+  );
+}
