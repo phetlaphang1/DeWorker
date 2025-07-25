@@ -127,6 +127,50 @@ export default function ProfileDetailsModal({
     },
   });
 
+  const testProxyMutation = useMutation({
+    mutationFn: async () => {
+      const response = await fetch('/api/proxy-test', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          proxyType: formData.proxyType,
+          proxyHost: formData.proxyHost,
+          proxyPort: formData.proxyPort,
+          proxyUsername: formData.proxyUsername,
+          proxyPassword: formData.proxyPassword,
+          testUrl: 'https://ifconfig.me/ip'
+        })
+      });
+
+      if (!response.ok) {
+        const error = await response.json();
+        throw new Error(error.message || 'Proxy test failed');
+      }
+
+      const result = await response.json();
+      return {
+        success: true,
+        externalIp: result.ip,
+        proxyType: formData.proxyType
+      };
+    },
+    onSuccess: (data) => {
+      toast({
+        title: "Proxy Test Successful",
+        description: `Connected through ${data.proxyType} proxy. External IP: ${data.externalIp}`,
+      });
+    },
+    onError: (error: any) => {
+      toast({
+        title: "Proxy Test Failed",
+        description: error.message || "Failed to connect through proxy",
+        variant: "destructive",
+      });
+    },
+  });
+
   const handleInputChange = (field: string, value: any) => {
     setFormData((prev) => ({
       ...prev,
@@ -557,6 +601,16 @@ export default function ProfileDetailsModal({
                                 placeholder="Leave empty if no auth required"
                               />
                             </div>
+                          </div>
+
+                          <div className="flex justify-end pt-4">
+                            <Button 
+                              variant="outline" 
+                              onClick={() => testProxyMutation.mutate()}
+                              disabled={testProxyMutation.isPending}
+                            >
+                              {testProxyMutation.isPending ? "Testing..." : "Test Proxy"}
+                            </Button>
                           </div>
                         </>
                       )}

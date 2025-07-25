@@ -100,6 +100,13 @@ export async function runScript(
   const pages = await browser.pages();
   const page = pages[0]; // Get the first page
 
+  if (config.proxyUsername && config.proxyPassword) {
+    await page.authenticate({
+      username: config.proxyUsername,
+      password: config.proxyPassword
+    });
+  }
+
   // Set up logging function
   const writeLogToFile = async (message: string): Promise<void> => {
     const timestamp = new Date().toISOString().replace('T', ' ').slice(0, 19);

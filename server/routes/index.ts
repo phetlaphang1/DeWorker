@@ -3,6 +3,7 @@ import { createServer, type Server } from "http";
 import { WebSocketServer, WebSocket } from "ws";
 import { registerTaskRoutes } from "./tasks";
 import { registerProfileRoutes } from "./profiles";
+import { registerProxyRoutes } from "./proxy";
 import { killAllChromeProcesses } from "../services/executions/execution";
 import { runningTasks, runningProfiles } from '../services/executions/scriptRunner';
 
@@ -13,6 +14,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Register modular routes
   registerTaskRoutes(app);
   registerProfileRoutes(app);
+  registerProxyRoutes(app);
 
   // Add Chrome process termination endpoint
   app.post("/api/terminate-chrome", async (req, res) => {
