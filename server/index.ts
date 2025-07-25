@@ -56,7 +56,9 @@ app.use((req, res, next) => {
   // setting up all the other routes so the catch-all route
   // doesn't interfere with the other routes
   if (app.get("env") === "development") {
-    await setupVite(app, server);
+    setupVite(app, server).catch((err) => {
+      console.error('Error setting up Vite:', err);
+    });
   } else {
     serveStatic(app);
   }

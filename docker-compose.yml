@@ -10,6 +10,5 @@ services:
     env_file:
       - .env
     volumes:
-      - ./storage:/app/storage
       - /app/node_modules
     restart: unless-stopped

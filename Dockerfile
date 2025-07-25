@@ -2,8 +2,11 @@
 FROM node:20-alpine AS builder
 WORKDIR /app
 
-# Install build dependencies
-RUN apk add --no-cache git python3 make g++
+# Install build dependencies including Chrome
+RUN apk add --no-cache git python3 make g++ chromium
+
+# Set Chrome path environment variable
+ENV PATH_OF_CHROME=/usr/bin/chromium-browser
 
 # Copy package files and install dependencies
 COPY package*.json ./
@@ -26,10 +29,16 @@ RUN npm run build
 FROM node:20-alpine
 WORKDIR /app
 
+# Install TSX globally
+RUN npm install -g tsx
+
 # Copy built files from builder
 COPY --from=builder /app/dist ./dist
+COPY --from=builder /app/server ./server
+COPY --from=builder /app/shared ./shared
 COPY --from=builder /app/node_modules ./node_modules
 COPY --from=builder /app/package*.json ./
+COPY --from=builder /app/vite.config.ts ./
 
 # Runtime configuration
 ENV NODE_ENV=production
@@ -42,4 +51,4 @@ USER appuser
 
 EXPOSE 5000
 
-CMD ["node", "dist/index.js"]
+CMD ["tsx", "server/index.ts"]

@@ -4,8 +4,8 @@ import path from "path";
 import { createServer as createViteServer, createLogger } from "vite";
 import { type Server } from "http";
 import { fileURLToPath } from 'url';
-import viteConfig from "../vite.config";
 import { nanoid } from "nanoid";
+import { URL } from 'url';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
@@ -23,26 +23,31 @@ export function log(message: string, source = "express") {
 }
 
 export async function setupVite(app: Express, server: Server) {
-  const serverOptions = {
-    middlewareMode: true,
-    hmr: { server },
-    allowedHosts: true,
-  };
+  const viteConfigPath = new URL('file://' + path.join(process.cwd(), 'vite.config.ts'));
+  const viteConfig = await import(viteConfigPath.toString());
 
   const vite = await createViteServer({
-    ...viteConfig,
+    ...viteConfig.default,
     configFile: false,
     customLogger: {
       ...viteLogger,
-      error: (msg, options) => {
-        viteLogger.error(msg, options);
-        process.exit(1);
+      info(msg) {
+        log(msg, "vite");
+      },
+      warn(msg) {
+        log(msg, "vite");
+      },
+      error(msg) {
+        log(msg, "vite");
       },
     },
     server: {
       middlewareMode: true,
+      hmr: {
+        server,
+        port: 24678,
+      },
     },
-    appType: "custom",
   });
 
   app.use(vite.middlewares);
@@ -73,18 +78,15 @@ export async function setupVite(app: Express, server: Server) {
 }
 
 export function serveStatic(app: Express) {
-  const distPath = path.resolve(__dirname, "public");
-
-  if (!fs.existsSync(distPath)) {
+  const staticPath = path.join(process.cwd(), 'dist', 'public');
+  if (!fs.existsSync(staticPath)) {
     throw new Error(
-      `Could not find the build directory: ${distPath}, make sure to build the client first`,
+      `Could not find the build directory: ${staticPath}, make sure to build the client first`
     );
   }
 
-  app.use(express.static(distPath));
-
-  // fall through to index.html if the file doesn't exist
-  app.use("*", (_req, res) => {
-    res.sendFile(path.resolve(distPath, "index.html"));
+  app.use(express.static(staticPath));
+  app.use('*', (_, res) => {
+    res.sendFile(path.join(staticPath, 'index.html'));
   });
 }

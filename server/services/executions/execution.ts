@@ -129,7 +129,8 @@ export async function executeScript(
         : path.join(ORIGINAL_CWD, profilePath);
       
       // Fork executionScript.ts as a child process
-      const script = fork(path.join(path.dirname(fileURLToPath(import.meta.url)), "scriptRunner"));
+      // const script = fork(path.join(path.dirname(fileURLToPath(import.meta.url)), "scriptRunner"));
+      const script = fork(path.join(ORIGINAL_CWD, "server", "services", "executions", "scriptRunner"));
       
       // Send execution parameters to child process
       script.send({

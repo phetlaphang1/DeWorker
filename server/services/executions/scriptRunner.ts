@@ -38,6 +38,7 @@ export async function runScript(
   console.log(`${logPrefix} Using language: ${config.language}`);
   console.log(`${logPrefix} Using user agent: ${config.userAgent}`);
   console.log(`${logPrefix} Using viewport: ${config.viewportWidth}x${config.viewportHeight}`);
+  console.log(`${logPrefix} On platform: ${process.platform}`);
 
   // Configure browser launch options for local display
   const launchOptions: any = {
