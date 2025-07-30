@@ -3,10 +3,20 @@ FROM node:20-alpine AS builder
 WORKDIR /app
 
 # Install build dependencies including Chrome
-RUN apk add --no-cache git python3 make g++ chromium
+RUN apk add --no-cache \
+    git \
+    python3 \
+    make \
+    g++ \
+    chromium \
+    nss \
+    freetype \
+    harfbuzz \
+    ca-certificates \
+    ttf-freefont
 
-# Set Chrome path environment variable
-ENV PATH_OF_CHROME=/usr/bin/chromium-browser
+ENV PUPPETEER_SKIP_CHROMIUM_DOWNLOAD=true
+ENV PUPPETEER_EXECUTABLE_PATH=/usr/bin/chromium-browser
 
 # Copy package files and install dependencies
 COPY package*.json ./
@@ -28,6 +38,18 @@ RUN npm run build
 # Production stage
 FROM node:20-alpine
 WORKDIR /app
+
+# Install Chrome and dependencies
+RUN apk add --no-cache \
+    chromium \
+    nss \
+    freetype \
+    harfbuzz \
+    ca-certificates \
+    ttf-freefont
+
+ENV PUPPETEER_SKIP_CHROMIUM_DOWNLOAD=true
+ENV PUPPETEER_EXECUTABLE_PATH=/usr/bin/chromium-browser
 
 # Install TSX globally
 RUN npm install -g tsx

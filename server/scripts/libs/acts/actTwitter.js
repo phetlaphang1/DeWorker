@@ -49,7 +49,7 @@ async function login(page, configPath, cookiePath = null) {
 
     await page.goto("https://www.twitter.com");
     if (!(await isLoggedIn(page))) {
-        await act.click(page, "//span[text()='Sign in']");
+        await page.goto("https://x.com/i/flow/login");
         await act.type(
             page,
             "//input[@autocomplete='username']",

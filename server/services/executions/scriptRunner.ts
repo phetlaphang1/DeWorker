@@ -41,13 +41,11 @@ export async function runScript(
   console.log(`${logPrefix} On platform: ${process.platform}`);
 
   // Configure browser launch options for local display
-  const launchOptions: any = {
-    headless: headless, // Use parameter value for headless mode
-    executablePath: process.platform === 'win32' 
-      ? process.env.PATH_OF_CHROME_WIN32
-      : process.env.PATH_OF_CHROME_OTHER,
+  const launchOptions: any = {   
+    headless: process.platform === 'win32'? headless : true,
+    executablePath: process.platform === 'win32'? process.env.PATH_OF_CHROME_WIN32 : puppeteer.executablePath(),
     userDataDir: path.join(profilePath, "chrome-profile"),
-    ignoreDefaultArgs: ["--disable-extensions"],
+    ignoreDefaultArgs: ["--disable-extensions"],    
     args: [
       "--no-sandbox",
       "--disable-setuid-sandbox", 
@@ -64,9 +62,9 @@ export async function runScript(
   };
 
   // Validate Chrome executable path
-  if (!launchOptions.executablePath) {
-    throw new Error(`Chrome executable path not configured for ${process.platform}. \nPlease set PATH_OF_CHROME_WIN32 or PATH_OF_CHROME_OTHER in .env file`);
-  }
+  // if (!launchOptions.executablePath) {
+  //   throw new Error(`Chrome executable path not configured for ${process.platform}. \nPlease set PATH_OF_CHROME_WIN32 or PATH_OF_CHROME_OTHER in .env file`);
+  // }
 
   // Configure proxy if enabled
   if (config.useProxy && config.proxyHost && config.proxyPort) {
