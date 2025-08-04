@@ -212,7 +212,7 @@ export async function runScript(
     }
     
     return {
-      status: "error" as const,
+      status: "FAILED" as const,
       message: `Script execution failed: ${(error as Error).message}`,
       duration: 0,
       timestamp: new Date().toISOString(),
@@ -368,7 +368,7 @@ async function runUserScript(
     
     // Return success result
     return {
-      status: "completed" as const,
+      status: "COMPLETED" as const,
       message: "Script execution completed successfully",
       duration,
       timestamp: new Date().toISOString(),
@@ -418,7 +418,7 @@ async function runUserScript(
 
     // Return error result instead of throwing
     return {
-      status: "error" as const,
+      status: "FAILED" as const,
       message: `Script execution failed: ${errorMessage}`,
       duration: Date.now() - (Date.now()), // Will be 0 for errors
       timestamp: new Date().toISOString(),

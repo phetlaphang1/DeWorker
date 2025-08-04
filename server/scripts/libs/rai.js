@@ -1,8 +1,11 @@
 import axios from "axios";
+import dotenv from "dotenv";    
+dotenv.config();
 
-async function promptBase() {
-    const apiUrl = "https://llmapi.roxane.one/v1/chat/completions";
-    const apiKey = "wilson-1750681308487-cloudworker";
+
+async function promptBase() {   
+    const apiUrl = process.env.RAI_API_URL;
+    const apiKey = process.env.RAI_API_KEY;
 
     const data = {
         model: "text-model",
@@ -29,9 +32,9 @@ async function promptBase() {
         });
 }
 
-async function promptByContent(content) {
-    const apiUrl = "https://llmapi.roxane.one/v1/chat/completions";
-    const apiKey = "wilson-1750681308487-cloudworker";
+async function promptByContent(content) {    
+    const apiUrl = process.env.RAI_API_URL;
+    const apiKey = process.env.RAI_API_KEY;
 
     const data = {
         model: "text-model",

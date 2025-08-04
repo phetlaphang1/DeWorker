@@ -2,7 +2,7 @@ import fsPromises from "fs/promises";
 import path from "path";
 import type { Profile } from '@shared/schema';
 import { ORIGINAL_CWD, LOCAL_PROFILE } from "../services/constants";
-import { Express } from "express";
+import { Express, Request } from "express";
 import { storage } from "../services/storage";
 import fs from "fs";
 import {
@@ -288,9 +288,9 @@ export function registerProfileRoutes(app: Express) {
   });
 
   // Launch profile
-  app.post("/api/profiles/:id/launch", async (req, res) => {
+  app.post("/api/profiles/:id/launch", async (req: Request<{id: string}, any, any, {headless?: string}>, res) => {
     const id = parseInt(req.params.id);
-    const { headless = false } = req.body; // Extract headless parameter from request body
+    const headless = req.query.headless === 'true';
 
     try {
 
@@ -356,7 +356,7 @@ export function registerProfileRoutes(app: Express) {
 
       // This will be updated after execution result
 
-      if (result && result.status === "completed") {
+      if (result && result.status === "COMPLETED") {
         // Update profile status to COMPLETED
         await storage.updateProfile(id, { status: "COMPLETED" });
         await updateProfileStatusInConfig(id, "COMPLETED");
@@ -366,7 +366,7 @@ export function registerProfileRoutes(app: Express) {
           status: "success",
           execution: result,
         });
-      } else if (result && result.status === "error") {
+      } else if (result && result.status === "FAILED") {
         // Update profile status to FAILED
         await storage.updateProfile(id, { status: "FAILED" });
         await updateProfileStatusInConfig(id, "FAILED");

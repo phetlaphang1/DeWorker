@@ -20,7 +20,7 @@ export interface ExecutionConfig {
 }
 
 export interface ExecutionResult {
-  status: "completed" | "error";
+  status: "COMPLETED" | "FAILED";
   message: string;
   duration: number;
   timestamp: string;

@@ -116,7 +116,7 @@ export async function executeScript(
   profilePath: string,
   taskPath: string,
   logPrefix: string,
-  headless: boolean = false
+  headless: boolean
 ): Promise<ExecutionResult> {
   try {
     console.log(`Killing Chrome processes using profile: ${profilePath}/chrome-profile`);
@@ -174,7 +174,7 @@ export async function executeScript(
       }
       
       return {
-        status: "error" as const,
+        status: "FAILED" as const,
         message: `Script execution failed: ${(error as Error).message}`,
         duration: 0,
         timestamp: new Date().toISOString(),
