@@ -16,7 +16,6 @@ export async function runScript(
   profilePath: string,
   taskPath: string,
   logPrefix: string,
-  headless: boolean = false,
 ): Promise<ExecutionResult> {  
   if(taskPath.includes("local")){
     runningProfiles++;
@@ -42,7 +41,7 @@ export async function runScript(
 
   // Configure browser launch options for local display
   const launchOptions: any = {   
-    headless: process.platform === 'win32'? headless : true,
+    headless: process.platform === 'win32'? config.isHeadless : true,
     executablePath: process.platform === 'win32'? process.env.PATH_OF_CHROME_WIN32 : puppeteer.executablePath(),
     userDataDir: path.join(profilePath, "chrome-profile"),
     ignoreDefaultArgs: ["--disable-extensions"],    
@@ -89,12 +88,11 @@ export async function runScript(
     launchOptions.args.push(`--proxy-server=${proxyString}`);
   }
 
-  console.log(`${logPrefix} Using Puppeteer browser with local Chrome`);
-  console.log(`${logPrefix} Browser running in ${headless ? 'headless' : 'visible'} mode (headless: ${headless})`);
+  console.log(`${logPrefix} Using Puppeteer browser with local Chrome`);  
   console.log(`${logPrefix} Using profile directory: ${profilePath}`);
 
   const browser = await puppeteer.launch(launchOptions);
-  console.log(`${logPrefix} Chrome browser launched successfully in ${headless ? 'headless' : 'visible'} mode`);
+  console.log(`${logPrefix} Chrome browser launched successfully`);
   const pages = await browser.pages();
   const page = pages[0]; // Get the first page
 
@@ -176,10 +174,11 @@ export async function runScript(
 
   // Set up profile-specific paths
   console.log(`${logPrefix} Using task directory: ${taskPath}`);
-
+  
+  let result;
   try {
     // Execute the user script using the dedicated script execution module
-    const result = await runUserScript(
+    result = await runUserScript(
       config,
       scriptContent,
       taskPath,
@@ -197,8 +196,7 @@ export async function runScript(
       console.log(`${logPrefix} Error closing browser: ${closeError}`);
     }
 
-    // Return the result from runUserScript
-    return result;
+   
     
   } catch (error) {
     console.log(`${config.name} Script execution error as: ${error}`);
@@ -211,7 +209,8 @@ export async function runScript(
       console.log(`${logPrefix} Error closing browser after script error: ${closeError}`);
     }
     
-    return {
+    
+    result =  {
       status: "FAILED" as const,
       message: `Script execution failed: ${(error as Error).message}`,
       duration: 0,
@@ -221,7 +220,18 @@ export async function runScript(
       profileName: config.name,
       error: (error as Error).message,
     };
+  } finally{
+    if (config.isIncognito) {
+      // Remove profile directory
+      try {
+        await fs.rm(config.chromeProfilePath, { recursive: true, force: true });  
+        console.log(`${logPrefix} Profile directory removed successfully`);
+      } catch (removeError) {
+        console.log(`${logPrefix} Error removing profile directory: ${removeError}`);
+      }
+    }    
   }
+  return result;
 }
 
 async function runUserScript(
@@ -427,19 +437,18 @@ async function runUserScript(
       profileName: config.name,
       error: errorMessage,
     };
-  }
+  } 
 }
 
 process.on("message", async (params: {
   config: ExecutionConfig;
   profilePath: string;
   taskPath: string;
-  headless: boolean;
   logPrefix: string;
 }) => {
   try {
     console.log(`PID: ${process.pid} of script received params:`, params);
-    const result = await runScript(params.config, params.profilePath, params.taskPath, params.logPrefix, params.headless);
+    const result = await runScript(params.config, params.profilePath, params.taskPath, params.logPrefix);
     if (process.send) {
       process.send({ success: true, result });
     }

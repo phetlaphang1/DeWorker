@@ -25,6 +25,7 @@ import {
   Activity,
   Copy,
   ExternalLink,
+  Users,
 } from "lucide-react";
 import {
   Table,
@@ -53,7 +54,7 @@ import { useState, useEffect } from "react";
 import TaskDetailsModal from "./taskDetails";
 import ProfileDetailsModal from "./profileDetails";
 import ScriptDetailsModal from "./scriptDetails";
-import { RealtimeLogViewer, LogDetailsModal, OutputDetailsModal } from "./otherDetails";
+import { RealtimeLogViewer, LogDetailsModal, OutputDetailsModal } from "./lib/actionsColumn";
 import {
   Dialog,
   DialogContent,
@@ -613,7 +614,7 @@ export default function TasksPanel({
                     </div>
                   </TableCell>
                   <TableCell className="text-sm text-left">
-                    <div className="max-w-md">
+                    <div className="max-w-md flex items-center gap-2">                     
                       <button
                         onClick={() => handleProfileClick(task)}
                         className={`font-medium hover:underline cursor-pointer truncate text-left ${
@@ -648,36 +649,28 @@ export default function TasksPanel({
                   </TableCell>
                   <TableCell className="text-right">
                     <div className="flex items-center space-x-1">
-                      {/* Script Button - moved to the left */}
-                      <Button
-                        variant="ghost"
-                        size="sm"
-                        className="h-7 w-7 p-0 text-blue-600 hover:text-blue-700 hover:bg-blue-50"
-                        onClick={() => handleScriptClick(task)}
-                        disabled={!(task as any).scriptId}
-                        title={((task as any).scriptData?.name) || 'View script'}
-                      >
-                        <Code className="h-3 w-3" />
-                      </Button>
-                      
-                      {/* Headless Mode Toggle */}
-                      <Button
-                        variant="ghost"
-                        size="sm"
-                        className={`h-7 w-7 p-0 ${
-                          taskHeadlessMode.get(task.id) || false
-                            ? "text-gray-600 hover:text-gray-700 bg-gray-50 hover:bg-gray-100" 
-                            : "text-blue-600 hover:text-blue-700 bg-blue-50 hover:bg-blue-100"
+                      {/* Incognito Mode Indicator */}
+                      <div 
+                        className={`h-8 w-8 p-0 flex items-center justify-center rounded ${
+                          (task.profileData as any)?.isIncognito
+                            ? "text-gray-600 bg-gray-50"
+                            : "text-blue-600 bg-blue-50"
                         }`}
-                        onClick={() => {
-                          const currentMode = taskHeadlessMode.get(task.id) || false;
-                          setTaskHeadlessMode(prev => new Map(prev).set(task.id, !currentMode));
-                        }}
-                        title={taskHeadlessMode.get(task.id) ? "Headless mode (background)" : "Headful mode (visible)"}
-                        disabled={runningTaskIds.has(task.id)}
+                        title={(task.profileData as any)?.isIncognito ? "Incognito profile" : "Regular profile"}
                       >
-                        {taskHeadlessMode.get(task.id) ? <EyeOff className="h-3 w-3" /> : <Eye className="h-3 w-3" />}
-                      </Button>
+                        <Users className="h-4 w-4" />
+                      </div>
+                      {/* Headless Mode Indicator */}
+                      <div 
+                        className={`h-8 w-8 p-0 flex items-center justify-center rounded ${
+                          (task.profileData as any)?.isHeadless
+                            ? "text-gray-600 bg-gray-50" 
+                            : "text-blue-600 bg-blue-50"
+                        }`}
+                        title={(task.profileData as any)?.isHeadless ? "Headless profile" : "Regular profile"}
+                      >
+                        {(task.profileData as any)?.isHeadless ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                      </div>
                       
                       {/* Run/Stop Button */}
                       {runningTaskIds.has(task.id) ? (
@@ -724,6 +717,8 @@ export default function TasksPanel({
                       >
                         <Activity className="h-3 w-3" />
                       </Button>
+
+                      {/* Log Button */}
                       <Button
                         variant="ghost"
                         size="sm"
@@ -733,6 +728,7 @@ export default function TasksPanel({
                       >
                         <FileText className="h-3 w-3" />
                       </Button>
+                      {/* Output Button */}
                       <Button
                         variant="ghost"
                         size="sm"

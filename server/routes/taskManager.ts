@@ -35,7 +35,7 @@ export async function setupAutoRun() {
       for (const task of tasks) {
         if (task.status === 'READY') {
           try {
-            await runTaskById(task as Task, false);
+            await runTaskById(task as Task);
           } catch (error) {
             console.error(`Failed to auto-run task ${task.id}:`, error);
           }
@@ -50,7 +50,7 @@ export async function setupAutoRun() {
   setInterval(autoRun, interval);
 }
 
-export async function runTaskById(task: Task, headless: boolean) {
+export async function runTaskById(task: Task) {
     let res: any;        
     try {    
       
@@ -103,6 +103,8 @@ export async function runTaskById(task: Task, headless: boolean) {
           const profileData = task.profileData as any || {};
           profileConfig = {
             id: profileId.toString(),
+            isHeadless: profileData.isHeadless || false,
+            isIncognito: profileData.isIncognito || false,
             name: profileData.name || `Task ${taskId} Profile`,
             description: profileData.description || `Profile for task ${taskId}`,
             userAgent: profileData.userAgent || 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36',
@@ -151,6 +153,8 @@ export async function runTaskById(task: Task, headless: boolean) {
           id: task.id.toString(),
           profileId: profileConfig.id,
           name: profileConfig.name,
+          isHeadless: profileConfig.isHeadless || false,
+          isIncognito: profileConfig.isIncognito || false,
           userAgent: profileConfig.userAgent || 'chrome-linux',
           viewportWidth: profileConfig.viewportWidth || 1280,
           viewportHeight: profileConfig.viewportHeight || 720,
@@ -162,7 +166,6 @@ export async function runTaskById(task: Task, headless: boolean) {
           proxyPort: profileConfig.proxyPort || '',
           proxyUsername: profileConfig.proxyUsername || '',
           proxyPassword: profileConfig.proxyPassword || '',
-          headless,
           chromeProfilePath,
           scriptPath,
           requestPath
@@ -172,7 +175,7 @@ export async function runTaskById(task: Task, headless: boolean) {
         // Update status as "RUNNING" in Task Center
         await updateTaskCenter(task.id.toString(), 'RUNNING', null);
         
-        const result = await executeScript(executionConfig, profilePath, taskPath, requestPath, headless);
+        const result = await executeScript(executionConfig, profilePath, taskPath, requestPath);
                 
         // Update task status in local storage
         await storage.updateTask(task.id, {
@@ -207,7 +210,7 @@ export async function runTaskById(task: Task, headless: boolean) {
             'Content-Type': 'application/json'
           },
           body: JSON.stringify({
-            status: status === 'completed'?'COMPLETED':'FAILED',
+            status: status,
             response: response
           })
         });

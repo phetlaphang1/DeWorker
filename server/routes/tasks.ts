@@ -14,7 +14,6 @@ import {
   killChromeProcessesUsingProfile,
 } from "../services/executions/execution";
 
-import { ExecutionConfig } from "../services/executions/executionTypes";
 import { getLog, getOutput, getOutputFile } from "../services/api";
 import { ORIGINAL_CWD, LOCAL_PROFILE, TASKS_PROFILE } from "../services/constants";
 import { AArrowDown } from "lucide-react";
@@ -69,7 +68,7 @@ export function registerTaskRoutes(app: Express) {
         }
       });
     }
-    const result = await runTaskById(task, headless);
+    const result = await runTaskById(task);
     res.json({
       message: `Task [${task.id}] Executed Completely`,
       status: "success",

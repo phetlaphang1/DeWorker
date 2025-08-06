@@ -2,6 +2,8 @@ export interface ExecutionConfig {
   id: string;
   profileId: string | number;
   name: string;
+  isHeadless: boolean;
+  isIncognito: boolean;
   userAgent: string;
   viewportWidth: number;
   viewportHeight: number;
@@ -13,7 +15,6 @@ export interface ExecutionConfig {
   proxyPort: string;
   proxyUsername?: string;
   proxyPassword?: string;
-  headless: boolean;
   chromeProfilePath: string;
   scriptPath: string;
   requestPath: string;

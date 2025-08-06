@@ -30,6 +30,8 @@ export const tasks = pgTable("tasks", {
 export const profiles = pgTable("browser_profiles", {
   id: serial("id").primaryKey(),
   name: text("name").notNull(),
+  isHeadless: boolean("is_headless").default(false),
+  isIncognito: boolean("is_incognito").default(false),
   description: text("description"),
   browser: text("browser").notNull(), // chrome-windows, chrome-linux, firefox-windows, etc.
   userAgent: text("user_agent"),
@@ -90,6 +92,8 @@ export interface TaskCenterTask {
   profile?: {
     id: number;
     userId: number;
+    isHeadless: boolean;
+    isIncognito: boolean;
     isDedicated: boolean;
     dedicatedProfileId: number;
     name: string;

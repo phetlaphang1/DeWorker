@@ -116,7 +116,6 @@ export async function executeScript(
   profilePath: string,
   taskPath: string,
   logPrefix: string,
-  headless: boolean
 ): Promise<ExecutionResult> {
   try {
     console.log(`Killing Chrome processes using profile: ${profilePath}/chrome-profile`);
@@ -138,7 +137,6 @@ export async function executeScript(
         profilePath: absoluteProfilePath,
         taskPath,
         logPrefix,
-        headless
       });
 
       // Wait for response from child process

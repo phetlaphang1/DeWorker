@@ -47,6 +47,13 @@ interface ProfileDetailsModalProps {
   isTaskProfile?: boolean; // Flag to distinguish between task profiles and local profiles
 }
 
+interface Task {
+  id: number;
+  status: string;
+  incognito?: boolean;
+  headless?: boolean;
+}
+
 export default function ProfileDetailsModal({
   profileData,
   isOpen,
@@ -75,7 +82,36 @@ export default function ProfileDetailsModal({
     customField: profileData?.customField
       ? JSON.stringify(profileData.customField, null, 2)
       : "",
+    isIncognito: profileData?.isIncognito || false,
+    isHeadless: profileData?.isHeadless || false
   });
+
+  // Fetch task status when profile data changes
+  useEffect(() => {
+    const fetchTaskStatus = async () => {
+      try {
+        const response = await apiRequest('GET', `/api/tasks?profileId=${profileData?.id}`);
+        const tasks: Task[] = await response.json();
+        
+        if (tasks && tasks.length > 0) {
+          const activeTask = tasks.find((t: Task) => ['RUNNING', 'QUEUED'].includes(t.status));
+          if (activeTask) {
+            setFormData(prev => ({
+              ...prev,             
+              isIncognito: activeTask.incognito || false,
+              isHeadless: activeTask.headless || false
+            }));
+          }
+        }
+      } catch (error) {
+        console.error('Failed to fetch task status:', error);
+      }
+    };
+
+    if (profileData?.id) {
+      fetchTaskStatus();
+    }
+  }, [profileData?.id]);
 
   // Update form data when profileData changes
   useEffect(() => {
@@ -98,6 +134,8 @@ export default function ProfileDetailsModal({
         customField: profileData.customField
           ? JSON.stringify(profileData.customField, null, 2)
           : "",
+        isIncognito: profileData.isIncognito || false,
+        isHeadless: profileData.isHeadless || false,
       });
     }
   }, [profileData]);
@@ -212,6 +250,8 @@ export default function ProfileDetailsModal({
         proxyUsername: formData.proxyUsername,
         proxyPassword: formData.proxyPassword,
         customField: customFieldData,
+        isIncognito: formData.isIncognito,
+        isHeadless: formData.isHeadless,
       };
 
       updateProfileMutation.mutate(updateData);
@@ -307,6 +347,24 @@ export default function ProfileDetailsModal({
                         }
                         placeholder="Enter profile description"
                       />
+                    </div>
+                    <div className="grid grid-cols-3 gap-4 pt-2">                      
+                      <div className="flex items-center space-x-2">
+                        <Switch 
+                          id="incognito-mode" 
+                          checked={formData.isIncognito}
+                          onCheckedChange={(checked) => handleInputChange("isIncognito", checked)}
+                        />
+                        <Label htmlFor="incognito-mode">Incognito Mode</Label>
+                      </div>
+                      <div className="flex items-center space-x-2">
+                        <Switch 
+                          id="headless-mode" 
+                          checked={formData.isHeadless}
+                          onCheckedChange={(checked) => handleInputChange("isHeadless", checked)}
+                        />
+                        <Label htmlFor="headless-mode">Headless Mode</Label>
+                      </div>
                     </div>
                     <div className="grid grid-cols-2 gap-4 pt-4 border-t">
                       <div>

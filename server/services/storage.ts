@@ -119,6 +119,8 @@ export class MemStorage implements IStorage {
       name: insertProfile.name,      
       description: insertProfile.description || null,
       status: 'READY',
+      isHeadless: insertProfile.isHeadless || false,
+      isIncognito: insertProfile.isIncognito || false,
       created: new Date(),
       browser: insertProfile.browser || 'chrome-windows',
       userAgent: insertProfile.userAgent || null,

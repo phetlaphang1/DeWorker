@@ -288,10 +288,8 @@ export function registerProfileRoutes(app: Express) {
   });
 
   // Launch profile
-  app.post("/api/profiles/:id/launch", async (req: Request<{id: string}, any, any, {headless?: string}>, res) => {
+  app.post("/api/profiles/:id/launch", async (req: Request<{id: string}, any, any>, res) => {
     const id = parseInt(req.params.id);
-    const headless = req.query.headless === 'true';
-
     try {
 
       // Update profile status to COMPLETED
@@ -307,7 +305,7 @@ export function registerProfileRoutes(app: Express) {
       // Profile will be updated to COMPLETED or FAILED after execution
 
       console.log(
-        `[Profile ${id}] Starting browser automation for: ${profile.name} (headless: ${headless})`,
+        `[Profile ${id}] Starting browser automation for: ${profile.name}`,
       );
 
       // Using local profileManager instance
@@ -328,6 +326,8 @@ export function registerProfileRoutes(app: Express) {
         id: id.toString(),
         profileId: id,
         name: profile.name,
+        isHeadless: profileConfig.isHeadless || false,
+        isIncognito: profileConfig.isIncognito || false,
         userAgent: profileConfig.userAgent || "chrome-windows",
         viewportWidth: profileConfig.viewportWidth || 1280,
         viewportHeight: profileConfig.viewportHeight || 720,
@@ -339,7 +339,6 @@ export function registerProfileRoutes(app: Express) {
         proxyPort: profileConfig.proxyPort || "",
         proxyUsername: profileConfig.proxyUsername,
         proxyPassword: profileConfig.proxyPassword,
-        headless: false, // Default to false for profile launches
         chromeProfilePath: path.join(profilePath, "chrome-profile"),
         scriptPath: path.join(taskPath, "script.js"),
         requestPath: path.join(taskPath, "request.json")
@@ -350,8 +349,7 @@ export function registerProfileRoutes(app: Express) {
         executionConfig,
         profilePath,
         taskPath,
-        `[Profile ${id}]`,
-        headless,
+        `[Profile ${id}]`
       );
 
       // This will be updated after execution result

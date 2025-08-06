@@ -52,7 +52,7 @@ import { api } from "@/libs/api";
 import { useToast } from "@/hooks/use-toast";
 // import CreateProfileModal from "@/components/create-profile-modal";
 import ProfileDetailsModal from "@/components/profileDetails";
-import { RealtimeLogViewer, LogDetailsModal, OutputDetailsModal } from "./otherDetails";
+import { RealtimeLogViewer, LogDetailsModal, OutputDetailsModal } from "./lib/actionsColumn";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import {
   AlertDialog,
@@ -131,7 +131,7 @@ export default function ProfilesPanel({
       console.log("Start Running: ");
       
       const response = await fetch(
-        `/api/profiles/${params.profileId}/launch` + (params.headless ? "?headless=true" : ""),
+        `/api/profiles/${params.profileId}/launch`,
         { method: "POST" }
       );
       
@@ -256,6 +256,8 @@ export default function ProfilesPanel({
         name: `Profile ${nextId}`,
         description: `Automatically generated profile ${nextId}`,
         browser: "chrome-windows",
+        isHeadless:false,
+        isIncognito:false,        
         userAgent: "",
         customUserAgent: "",
         viewportWidth: 1280,
@@ -552,70 +554,34 @@ export default function ProfilesPanel({
     return profile?.status === 'RUNNING';
   };
 
-  // State to track headless mode for each profile
-  const [headlessMode, setHeadlessMode] = useState<Map<number, boolean>>(new Map());
-
   // CustomRunButton component with headless checkbox
   const CustomRunButton = ({ profileId }: { profileId: number }) => {
-    const isHeadless = headlessMode.get(profileId) || false;
-
-    const handleRunClick = () => {
-      if (isRunning(profileId)) {
-        // Optimistically update the profile status
-        queryClient.setQueryData(["/api/profiles"], (oldData: any) => {
-          return oldData.map((profile: any) => 
-            profile.id === profileId 
-              ? { ...profile, status: "READY" } 
-              : profile
-          );
-        });
-        
-        // Call API to stop script execution
-        api.profiles.stop(profileId).then(() => {
-          // Refresh profiles to update status (in case optimistic update was wrong)
-          queryClient.invalidateQueries({ queryKey: ["/api/profiles"] });
-        }).catch((error) => {
-          // Revert optimistic update if stop failed
-          queryClient.setQueryData(["/api/profiles"], (oldData: any) => {
-            return oldData.map((profile: any) => 
-              profile.id === profileId 
-                ? { ...profile, status: "RUNNING" } 
-                : profile
-            );
-          });
-          
-          toast({
-            title: "Stop Failed",
-            description: error.message || "Failed to stop script execution",
-            variant: "destructive",
-          });
-        });
-      } else {
-        // Start the script with headless mode setting
-        launchProfileMutation.mutate({ profileId, headless: isHeadless });
-      }
-    };
-
-    const handleHeadlessToggle = (checked: boolean) => {
-      setHeadlessMode(prev => new Map(prev).set(profileId, checked));
-    };
+    const profile = profiles.find(p => p.id === profileId);
 
     return (
       <div className="flex items-center gap-2">
-        <Button
-          variant="ghost"
-          size="sm"
-          className={`h-7 w-7 p-0 ${
-            isHeadless 
-              ? "text-gray-600 hover:text-gray-700 bg-gray-50 hover:bg-gray-100" 
-              : "text-blue-600 hover:text-blue-700 bg-blue-50 hover:bg-blue-100"
+        {/* Incognito Mode Indicator */}
+        <div 
+          className={`h-8 w-8 p-0 flex items-center justify-center rounded ${
+            profile?.isIncognito
+              ? "text-gray-600 bg-gray-50"
+              : "text-blue-600 bg-blue-50"
           }`}
-          onClick={() => handleHeadlessToggle(!isHeadless)}
-          title={isHeadless ? "Headless mode (background)" : "Headful mode (visible)"}
-          disabled={isRunning(profileId)}
+          title={profile?.isIncognito ? "Incognito profile" : "Regular profile"}
         >
-          {isHeadless ? <EyeOff className="h-3 w-3" /> : <Eye className="h-3 w-3" />}
-        </Button>
+          <Users className="h-4 w-4" />
+        </div>
+        {/* Headless Mode Indicator */}
+        <div 
+          className={`h-8 w-8 p-0 flex items-center justify-center rounded ${
+            profile?.isHeadless
+              ? "text-gray-600 bg-gray-50" 
+              : "text-blue-600 bg-blue-50"
+          }`}
+          title={profile?.isHeadless ? "Headless profile" : "Regular profile"}
+        >
+          {profile?.isHeadless ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+        </div>
         <Button
           variant="ghost"
           size="sm"
@@ -624,7 +590,42 @@ export default function ProfilesPanel({
               ? "text-red-600 hover:text-red-700 bg-red-50 hover:bg-red-100" 
               : "text-green-600 hover:text-green-700 hover:bg-green-50"
           }`}
-          onClick={handleRunClick}
+          onClick={() => {
+            if (isRunning(profileId)) {
+              // Optimistically update the profile status
+              queryClient.setQueryData(["/api/profiles"], (oldData: any) => {
+                return oldData.map((profile: any) => 
+                  profile.id === profileId 
+                    ? { ...profile, status: "READY" } 
+                    : profile
+                );
+              });
+              
+              // Call API to stop script execution
+              api.profiles.stop(profileId).then(() => {
+                // Refresh profiles to update status (in case optimistic update was wrong)
+                queryClient.invalidateQueries({ queryKey: ["/api/profiles"] });
+              }).catch((error) => {
+                // Revert optimistic update if stop failed
+                queryClient.setQueryData(["/api/profiles"], (oldData: any) => {
+                  return oldData.map((profile: any) => 
+                    profile.id === profileId 
+                      ? { ...profile, status: "RUNNING" } 
+                      : profile
+                  );
+                });
+                
+                toast({
+                  title: "Stop Failed",
+                  description: error.message || "Failed to stop script execution",
+                  variant: "destructive",
+                });
+              });
+            } else {
+              // Start the script
+              launchProfileMutation.mutate({ profileId });
+            }
+          }}
           title={isRunning(profileId) ? "Stop script execution" : "Run profile script"}
         >
           {isRunning(profileId) ? <Square className="h-3 w-3" fill="currentColor" /> : <Play className="h-3 w-3" />}
