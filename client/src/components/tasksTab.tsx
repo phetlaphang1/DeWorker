@@ -762,7 +762,7 @@ export default function TasksPanel({
                       <Button
                         variant="ghost"
                         size="sm"
-                        className="h-7 w-7 p-0 text-purple-600 hover:text-purple-700 hover:bg-purple-50"
+                        className="h-7 w-7 p-0 text-blue-600 hover:text-blue-700 hover:bg-blue-50"
                         onClick={() => duplicateTaskMutation.mutate(task)}
                         title="Duplicate task to profile"
                       >
@@ -771,7 +771,7 @@ export default function TasksPanel({
                       <Button
                         variant="ghost"
                         size="sm"
-                        className="h-7 w-7 p-0 text-red-600 hover:text-red-700 hover:bg-red-50"
+                          className="h-7 w-7 p-0 text-gray-400 hover:text-red-600"
                         onClick={() => handleClearClick(task)}
                         title="Clear task"
                       >
