@@ -118,7 +118,7 @@ export default function ProfilesPanel({
   const queryClient = useQueryClient();
 
   const launchProfileMutation = useMutation({
-    mutationFn: async (params: { profileId: number; headless?: boolean }) => {
+    mutationFn: async (params: { profileId: number }) => {
       // Optimistically update the profile status
       queryClient.setQueryData(["/api/profiles"], (oldData: any) => {
         return oldData.map((profile: any) => 
@@ -536,17 +536,63 @@ export default function ProfilesPanel({
     return `${diffInDays} days ago`;
   };
 
-  // CustomScriptButton component - icon only for execution column
-  const CustomScriptButton = ({ profileId }: { profileId: number }) => {
+  // Profile indicator component
+  const ProfileIndicator = ({ profile }: { profile: Profile }) => (
+    <div className="flex items-center gap-2">
+      {/* Incognito Mode Indicator */}
+      <div 
+        className={`h-8 w-8 p-0 flex items-center justify-center rounded ${
+          profile.isIncognito
+            ? "text-blue-600 bg-blue-50"
+            : "text-gray-600 bg-gray-50"
+        }`}
+        title={profile.isIncognito ? "Incognito profile" : "Regular profile"}
+      >
+        <Users className="h-4 w-4" />
+      </div>
+      {/* Headless Mode Indicator */}
+      <div 
+        className={`h-8 w-8 p-0 flex items-center justify-center rounded ${
+          profile.isHeadless
+            ? "text-blue-600 bg-blue-50"
+            : "text-gray-600 bg-gray-50"
+        }`}
+        title={profile.isHeadless ? "Headless profile" : "Regular profile"}
+      >
+        {profile.isHeadless ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+      </div>
+    </div>
+  );
+
+  // Run button component
+  const RunButton = ({ profileId }: { profileId: number }) => {
+    const profile = profiles.find(p => p.id === profileId);
+    if (!profile) return null;
+
     return (
       <Button
         variant="ghost"
         size="sm"
-        className="h-7 w-7 p-0 text-blue-600 hover:text-blue-700 hover:bg-blue-50"
-        onClick={() => showScriptDetails(profileId)}
-        title="Edit script"
+        className={`h-7 w-7 p-0 ${
+          isRunning(profileId) 
+            ? "text-red-600 hover:text-red-700 bg-red-50 hover:bg-red-100" 
+            : "text-green-600 hover:text-green-700 hover:bg-green-50"
+        }`}
+        onClick={() => {
+          if (isRunning(profileId)) {
+            // Optimistically update the profile status
+            queryClient.setQueryData(["/api/profiles"], (oldData: any) => {
+              return oldData.map((p: any) => 
+                p.id === profileId ? { ...p, status: "READY" } : p
+              );
+            });
+          } else {
+            launchProfileMutation.mutate({ profileId });
+          }
+        }}
+        disabled={launchProfileMutation.isPending || Boolean(isLoading)}
       >
-        <Code className="h-3 w-3" />
+        {isRunning(profileId) ? <Square className="h-3 w-3" /> : <Play className="h-3 w-3" />}
       </Button>
     );
   };
@@ -554,86 +600,6 @@ export default function ProfilesPanel({
   const isRunning = (profileId: number) => {
     const profile = profiles.find(p => p.id === profileId);
     return profile?.status === 'RUNNING';
-  };
-
-  // CustomRunButton component with headless checkbox
-  const CustomRunButton = ({ profileId }: { profileId: number }) => {
-    const profile = profiles.find(p => p.id === profileId);
-
-    return (
-      <div className="flex items-center gap-2">
-        {/* Incognito Mode Indicator */}
-        <div 
-          className={`h-8 w-8 p-0 flex items-center justify-center rounded ${
-            profile?.isIncognito
-              ? "text-gray-600 bg-gray-50"
-              : "text-blue-600 bg-blue-50"
-          }`}
-          title={profile?.isIncognito ? "Incognito profile" : "Regular profile"}
-        >
-          <Users className="h-4 w-4" />
-        </div>
-        {/* Headless Mode Indicator */}
-        <div 
-          className={`h-8 w-8 p-0 flex items-center justify-center rounded ${
-            profile?.isHeadless
-              ? "text-gray-600 bg-gray-50" 
-              : "text-blue-600 bg-blue-50"
-          }`}
-          title={profile?.isHeadless ? "Headless profile" : "Regular profile"}
-        >
-          {profile?.isHeadless ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
-        </div>
-        <Button
-          variant="ghost"
-          size="sm"
-          className={`h-7 w-7 p-0 ${
-            isRunning(profileId) 
-              ? "text-red-600 hover:text-red-700 bg-red-50 hover:bg-red-100" 
-              : "text-green-600 hover:text-green-700 hover:bg-green-50"
-          }`}
-          onClick={() => {
-            if (isRunning(profileId)) {
-              // Optimistically update the profile status
-              queryClient.setQueryData(["/api/profiles"], (oldData: any) => {
-                return oldData.map((profile: any) => 
-                  profile.id === profileId 
-                    ? { ...profile, status: "READY" } 
-                    : profile
-                );
-              });
-              
-              // Call API to stop script execution
-              api.profiles.stop(profileId).then(() => {
-                // Refresh profiles to update status (in case optimistic update was wrong)
-                queryClient.invalidateQueries({ queryKey: ["/api/profiles"] });
-              }).catch((error) => {
-                // Revert optimistic update if stop failed
-                queryClient.setQueryData(["/api/profiles"], (oldData: any) => {
-                  return oldData.map((profile: any) => 
-                    profile.id === profileId 
-                      ? { ...profile, status: "RUNNING" } 
-                      : profile
-                  );
-                });
-                
-                toast({
-                  title: "Stop Failed",
-                  description: error.message || "Failed to stop script execution",
-                  variant: "destructive",
-                });
-              });
-            } else {
-              // Start the script
-              launchProfileMutation.mutate({ profileId });
-            }
-          }}
-          title={isRunning(profileId) ? "Stop script execution" : "Run profile script"}
-        >
-          {isRunning(profileId) ? <Square className="h-3 w-3" fill="currentColor" /> : <Play className="h-3 w-3" />}
-        </Button>
-      </div>
-    );
   };
 
   if (isLoading) {
@@ -730,26 +696,21 @@ export default function ProfilesPanel({
                     </div>
                   </TableCell>
                   <TableCell className="text-sm text-left">
-                    <div className="flex items-center space-x-1">
-                      
-                      <span className="truncate max-w-xs">
-                        
-                      </span>
-                      <Button
-                      
-                        variant="ghost"
-                        size="sm"
-                        className="h-7 w-7 p-0 text-blue-600 hover:text-blue-700 hover:bg-blue-50"
+
+                  <div className="max-w-md">
+                      <button
                         onClick={() => showScriptDetails(profile.id)}
-                        title="Edit script"
+                        className="font-medium hover:underline cursor-pointer truncate text-left text-blue-600 hover:text-blue-800"
+                        title="View script details"
                       >
-                        Edit 
-                      </Button>
-                    </div>
+                        Edit
+                      </button>
+                    </div>                    
                   </TableCell>
                   <TableCell>
                     <div className="flex items-center space-x-1">
-                      <CustomRunButton profileId={profile.id} />
+                      <ProfileIndicator profile={profile} />
+                      <RunButton profileId={profile.id} />
                       <Button
                         variant="ghost"
                         size="sm"

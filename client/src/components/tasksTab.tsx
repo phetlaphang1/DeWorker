@@ -122,10 +122,8 @@ export default function TasksPanel({
   const [taskToBeCleared, setTaskToBeCleared] = useState<Task | null>(null);
   
   // Task running state management - allow multiple tasks to run simultaneously
-  const [runningTaskIds, setRunningTaskIds] = useState<Set<number>>(new Set());
-  // Headless mode state for each task
-  const [taskHeadlessMode, setTaskHeadlessMode] = useState<Map<number, boolean>>(new Map());
-  
+  const [runningTaskIds, setRunningTaskIds] = useState<Set<number>>(new Set());  
+
   // Real-time log viewer states
   const [isRealtimeLogOpen, setIsRealtimeLogOpen] = useState(false);
   const [realtimeLogTask, setRealtimeLogTask] = useState<Task | null>(null);
@@ -382,7 +380,7 @@ export default function TasksPanel({
 
   // Task execution mutation
   const runTaskMutation = useMutation({
-    mutationFn: async (params: { taskId: number; headless?: boolean }): Promise<{ execution?: { status: string; message?: string; duration?: number; browserType?: string }; message?: string }> => {
+    mutationFn: async (params: { taskId: number}): Promise<{ execution?: { status: string; message?: string; duration?: number; browserType?: string }; message?: string }> => {
       setRunningTaskIds(prev => new Set([...Array.from(prev), params.taskId]));
       
       // Immediately update task status to RUNNING
@@ -399,7 +397,7 @@ export default function TasksPanel({
         console.log("Start Running: ");
         // const response = await api.tasks.run(params);
         const response = await fetch(
-          `/api/tasks/${params.taskId}/run` + (params.headless ? "?headless=true" : ""),
+          `/api/tasks/${params.taskId}/run`,
           { method: "POST" }
         );
       
@@ -661,8 +659,8 @@ export default function TasksPanel({
                       <div 
                         className={`h-8 w-8 p-0 flex items-center justify-center rounded ${
                           (task.profileData as any)?.isIncognito
-                            ? "text-gray-600 bg-gray-50"
-                            : "text-blue-600 bg-blue-50"
+                            ? "text-blue-600 bg-blue-50"
+                            : "text-gray-600 bg-gray-50"
                         }`}
                         title={(task.profileData as any)?.isIncognito ? "Incognito profile" : "Regular profile"}
                       >
@@ -672,8 +670,8 @@ export default function TasksPanel({
                       <div 
                         className={`h-8 w-8 p-0 flex items-center justify-center rounded ${
                           (task.profileData as any)?.isHeadless
-                            ? "text-gray-600 bg-gray-50" 
-                            : "text-blue-600 bg-blue-50"
+                            ? "text-blue-600 bg-blue-50"
+                            : "text-gray-600 bg-gray-50"
                         }`}
                         title={(task.profileData as any)?.isHeadless ? "Headless profile" : "Regular profile"}
                       >
@@ -697,8 +695,7 @@ export default function TasksPanel({
                           size="sm"
                           className="h-7 w-7 p-0 text-green-600 hover:text-green-700 hover:bg-green-50 disabled:text-gray-300 disabled:cursor-not-allowed"
                           onClick={() => runTaskMutation.mutate({ 
-                            taskId: task.id, 
-                            headless: taskHeadlessMode.get(task.id) || false 
+                            taskId: task.id                            
                           })}
                           disabled={
                             (!(task.profileData as any).dedicatedProfileId && (!task.profileData || !task.scriptData))
