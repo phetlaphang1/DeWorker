@@ -227,6 +227,8 @@ export default function ProfilesPanel({
         proxyUsername: profile.proxyUsername || "",
         proxyPassword: profile.proxyPassword || "",
         customField: profile.customField || null,
+        isHeadless: profile.isHeadless || false,
+        isIncognito: profile.isIncognito || false
       };
       
       return api.profiles.create(duplicateData);

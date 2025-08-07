@@ -307,19 +307,27 @@ export default function TasksPanel({
   const duplicateTaskMutation = useMutation({
     mutationFn: async (task: Task) => {
       // Create a profile from task data with name "Task [id] - copy"
+      const profile = task.profileData as TaskCenterTask['profile'] | null;
+
       const profileData = {
         name: `Task ${task.id} - copy`,
-        description: task.description || "Duplicated from task",
-        browser: "chrome",
-        userAgent: "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36",
-        useProxy: false,
-        proxyType: "none" as const,
-        proxyHost: "",
-        proxyPort: "",
-        proxyUsername: "",
-        proxyPassword: "",
-        useCookies: true,
-        customField: (task as any).profileData || {},
+        description: (profile as any).description || "",
+        isHeadless: (profile as any).isHeadless || false,  
+        isIncognito: (profile as any).isIncognito || false,
+        browser: (profile as any).browser,
+        userAgent: (profile as any).userAgent,
+        customUserAgent: (profile as any).customUserAgent || "",
+        viewportWidth: (profile as any).viewportWidth,
+        viewportHeight: (profile as any).viewportHeight,
+        timezone: (profile as any).timezone,
+        language: (profile as any).language,
+        useProxy: (profile as any).useProxy,
+        proxyType: (profile as any).proxyType,
+        proxyHost: (profile as any).proxyHost || "",
+        proxyPort: (profile as any).proxyPort || "",
+        proxyUsername: (profile as any).proxyUsername || "",
+        proxyPassword: (profile as any).proxyPassword || "",
+        customField: (profile as any).customField || null,      
       };
       
       // Create the profile
@@ -334,7 +342,7 @@ export default function TasksPanel({
           body: JSON.stringify({ content: scriptContent }),
         });
       }
-      
+      console.log("New Profile: ", newProfile);
       return newProfile;
     },
     onSuccess: () => {
