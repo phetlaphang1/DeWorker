@@ -590,7 +590,7 @@ export default function ProfilesPanel({
             launchProfileMutation.mutate({ profileId });
           }
         }}
-        disabled={launchProfileMutation.isPending || Boolean(isLoading)}
+        // disabled={launchProfileMutation.isPending || Boolean(isLoading)}
       >
         {isRunning(profileId) ? <Square className="h-3 w-3" /> : <Play className="h-3 w-3" />}
       </Button>

@@ -42,6 +42,7 @@ interface LogDetailsModalProps {
   onClose: () => void;
   title: string;
   content: string;
+  profileId?: number; // Optional for backward compatibility
 }
 
 interface OutputDetailsModalProps {
@@ -284,16 +285,109 @@ export function RealtimeLogViewer({
   );
 }
 
-export function LogDetailsModal({ isOpen, onClose, title, content }: LogDetailsModalProps) {
+export function LogDetailsModal({ isOpen, onClose, title, content, profileId }: LogDetailsModalProps) {
   const { toast } = useToast();
-  const lines = (content || "No log content available").split('\n');
+  const messagesEndRef = useRef<HTMLDivElement>(null);
+  const [realtimeLogs, setRealtimeLogs] = useState<LogEntry[]>([]);
+  const [isConnected, setIsConnected] = useState(false);
+  const wsRef = useRef<WebSocket | null>(null);
+  
+  // Combine initial content with real-time logs
+  const initialLines = (content || "No log content available").split('\n');
+  const allLogs = [
+    ...initialLines,
+    ...realtimeLogs.map(log => `[${log.timestamp ? new Date(log.timestamp).toLocaleString() : ''}] ${log.logType ? `[${log.logType.toUpperCase()}] ` : ''}${log.message}`)
+  ];
+  
+  const scrollToBottom = () => {
+    messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
+  };
+
+  // Auto-scroll when new logs arrive
+  useEffect(() => {
+    if (realtimeLogs.length > 0) {
+      setTimeout(() => {
+        scrollToBottom();
+      }, 100);
+    }
+  }, [realtimeLogs]);
+
+  // WebSocket connection management (only if profileId is provided)
+  useEffect(() => {
+    if (!isOpen || !profileId) {
+      return;
+    }
+
+    const protocol = window.location.protocol === "https:" ? "wss:" : "ws:";
+    const wsUrl = `${protocol}//${window.location.host}/ws`;
+    
+    console.log('LogDetailsModal connecting to WebSocket:', wsUrl);
+    const ws = new WebSocket(wsUrl);
+    wsRef.current = ws;
+
+    ws.onopen = () => {
+      console.log('LogDetailsModal WebSocket connected');
+      setIsConnected(true);
+      
+      // Subscribe to logs for this profile
+      ws.send(JSON.stringify({
+        type: 'subscribe',
+        profileId: profileId
+      }));
+    };
+
+    ws.onmessage = (event) => {
+      try {
+        const data: LogEntry = JSON.parse(event.data);
+        if (data.type === 'log') {
+          setRealtimeLogs(prev => [...prev, data]);
+        }
+      } catch (error) {
+        console.error('LogDetailsModal WebSocket message error:', error);
+      }
+    };
+
+    ws.onclose = () => {
+      console.log('LogDetailsModal WebSocket disconnected');
+      setIsConnected(false);
+    };
+
+    ws.onerror = (error) => {
+      console.error('LogDetailsModal WebSocket error:', error);
+      setIsConnected(false);
+    };
+
+    return () => {
+      if (ws.readyState === WebSocket.OPEN) {
+        ws.close();
+      }
+    };
+  }, [isOpen, profileId]);
+
+  // Clear real-time logs when modal closes
+  useEffect(() => {
+    if (!isOpen) {
+      setRealtimeLogs([]);
+      setIsConnected(false);
+    }
+  }, [isOpen]);
+
+  // Initial scroll when modal opens
+  useEffect(() => {
+    if (isOpen && content) {
+      setTimeout(() => {
+        scrollToBottom();
+      }, 200);
+    }
+  }, [isOpen, content]);
   
   const handleCopyContent = async () => {
     try {
-      await navigator.clipboard.writeText(content || "No log content available");
+      const allLogText = allLogs.join('\n');
+      await navigator.clipboard.writeText(allLogText || "No log content available");
       toast({
         title: "Copied to Clipboard",
-        description: "Log content has been copied to your clipboard",
+        description: "All log content (including real-time logs) has been copied to your clipboard",
       });
     } catch (error) {
       toast({
@@ -308,11 +402,23 @@ export function LogDetailsModal({ isOpen, onClose, title, content }: LogDetailsM
     <Dialog open={isOpen} onOpenChange={onClose}>
       <DialogContent className="max-w-4xl">
         <DialogHeader>
-          <DialogTitle>{title}</DialogTitle>
+          <DialogTitle className="flex items-center gap-2">
+            {title}
+            {profileId && isConnected && (
+              <Badge variant="outline" className="text-green-600 border-green-600 text-xs">
+                Live Updates
+              </Badge>
+            )}
+            {profileId && !isConnected && (
+              <Badge variant="outline" className="text-gray-600 border-gray-600 text-xs">
+                Static
+              </Badge>
+            )}
+          </DialogTitle>
         </DialogHeader>
         <div className="mt-4">
           <div className="bg-black text-green-400 rounded-md font-mono text-sm max-h-96 overflow-y-auto">
-            {lines.map((line, index) => (
+            {allLogs.map((line, index) => (
               <div key={index} className="flex border-b border-gray-800 last:border-b-0">
                 <div className="w-12 bg-gray-900 text-gray-500 text-right px-2 py-1 text-xs border-r border-gray-700 select-none flex-shrink-0">
                   {index + 1}
@@ -322,6 +428,7 @@ export function LogDetailsModal({ isOpen, onClose, title, content }: LogDetailsM
                 </div>
               </div>
             ))}
+            <div ref={messagesEndRef} />
           </div>
           <div className="flex justify-end space-x-2 mt-4">
             <Button variant="outline" onClick={handleCopyContent}>
@@ -346,6 +453,45 @@ export function OutputDetailsModal({
   files, 
   baseUrl 
 }: OutputDetailsModalProps) {
+  const messagesEndRef = useRef<HTMLDivElement>(null);
+  const scrollAreaRef = useRef<HTMLDivElement>(null);
+  
+  const scrollToBottom = () => {
+    // First try scrollIntoView
+    messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
+    
+    // Also try direct scroll on the ScrollArea viewport
+    setTimeout(() => {
+      const scrollContainer = scrollAreaRef.current?.querySelector('[data-radix-scroll-area-viewport]');
+      if (scrollContainer) {
+        scrollContainer.scrollTo({
+          top: scrollContainer.scrollHeight,
+          behavior: 'smooth'
+        });
+      }
+    }, 100);
+  };
+
+  useEffect(() => {
+    if (isOpen && files?.length > 0) {
+      setTimeout(() => {
+        scrollToBottom();
+      }, 200);
+    }
+  }, [isOpen, files]);
+
+
+  // // Auto-scroll to bottom when Output Folder modal opens or files list updates
+  // useEffect(() => {
+  //   scrollAreaRef.current?.scrollIntoView({ behavior: 'smooth' });
+  //   if (isOpen && scrollAreaRef.current && files?.length > 0) {
+  //     const scrollContainer = scrollAreaRef.current.querySelector('[data-radix-scroll-area-viewport]');
+  //     if (scrollContainer) {
+  //       scrollContainer.scrollTop = scrollContainer.scrollHeight;
+  //     }
+  //   }
+  // }, [isOpen, files]);
+
   const getFileIcon = (filename: string) => {
     const ext = filename.toLowerCase().split('.').pop();
     switch (ext) {
@@ -466,7 +612,7 @@ export function OutputDetailsModal({
               Path: {path}
             </p>
           </div>
-          <ScrollArea className="h-96 w-full">
+          <ScrollArea ref={scrollAreaRef} className="h-96 w-full">
             {files && files.length > 0 ? (
               <div className="space-y-2">
                 {files.map((file: any, index: number) => (
@@ -514,14 +660,19 @@ export function OutputDetailsModal({
                         </Button>
                       )}
                     </div>
+                   
                   </div>
+                  
                 ))}
+                
               </div>
             ) : (
               <div className="text-center py-8 text-gray-500">
                 No files found in output folder
               </div>
             )}
+
+            <div ref={messagesEndRef} />
           </ScrollArea>
           <div className="flex justify-end space-x-2">
             <Button variant="outline" onClick={onClose}>

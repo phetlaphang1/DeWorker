@@ -6,9 +6,7 @@ import { registerProfileRoutes } from "./profiles";
 import { registerProxyRoutes } from "./proxy";
 import { killAllChromeProcesses } from "../services/executions/execution";
 import { runningTasks, runningProfiles } from '../services/executions/scriptRunner';
-
-// Store WebSocket connections for real-time logging
-export const logClients = new Map<string, Set<WebSocket>>();
+import { logClients } from '../services/websocket';
 
 export async function registerRoutes(app: Express): Promise<Server> {
   // Register modular routes
@@ -88,24 +86,5 @@ export async function registerRoutes(app: Express): Promise<Server> {
   return server;
 }
 
-// Function to broadcast log messages to subscribed clients
-export function broadcastLog(profileId: number, logMessage: string, logType: 'info' | 'error' | 'success' = 'info') {
-  const profileKey = `profile-${profileId}`;
-  const clients = logClients.get(profileKey);
-  
-  if (clients && clients.size > 0) {
-    const message = JSON.stringify({
-      type: 'log',
-      profileId,
-      message: logMessage,
-      logType,
-      timestamp: new Date().toISOString()
-    });
-
-    clients.forEach((client) => {
-      if (client.readyState === WebSocket.OPEN) {
-        client.send(message);
-      }
-    });
-  }
-}
+// Re-export broadcastLog from the websocket module for backward compatibility
+export { broadcastLog } from '../services/websocket';

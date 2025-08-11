@@ -4,7 +4,7 @@ import * as path from "path";
 import { loadES6Module } from "./scriptModule";
 import { ExecutionConfig, ExecutionResult } from "./executionTypes";
 import { createRequire } from "module";
-import { broadcastLog } from "../../routes/index";
+import { broadcastLog } from "../websocket";
 export let runningTasks = 0;
 export let runningProfiles = 0;
 
