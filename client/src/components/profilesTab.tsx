@@ -859,6 +859,7 @@ export default function ProfilesPanel({
         onClose={() => setIsLogModalOpen(false)}
         title={`Script Log - Profile ${logDetails?.profileId}`}
         content={logDetails?.content || ""}
+        profileId={logDetails?.profileId}
       />
 
       {/* Output Details Modal */}

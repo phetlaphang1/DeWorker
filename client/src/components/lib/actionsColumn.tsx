@@ -4,6 +4,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/u
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Button } from "@/components/ui/button";
 import { useToast } from "@/hooks/use-toast";
+import { WEB_SOCKET_PORT } from "../../../../shared/socket";
 import { 
   RotateCcw, 
   Play, 
@@ -88,59 +89,55 @@ export function RealtimeLogViewer({
   // Auto-scroll to bottom when new logs arrive
   useEffect(() => {
     if (scrollAreaRef.current) {
-      const scrollContainer = scrollAreaRef.current.querySelector('[data-radix-scroll-area-viewport]');
-      if (scrollContainer) {
-        scrollContainer.scrollTop = scrollContainer.scrollHeight;
-      }
+      // const scrollContainer = scrollAreaRef.current.querySelector('[data-radix-scroll-area-viewport]');
+      // if (scrollContainer) {
+      //   scrollContainer.scrollTop = scrollContainer.scrollHeight;
+      // }
     }
   }, [logs]);
 
   // WebSocket connection management
   useEffect(() => {
-    if (!isOpen) return;
-
-    const protocol = window.location.protocol === "https:" ? "wss:" : "ws:";
-    const wsUrl = `${protocol}//${window.location.host}/ws`;
+    if (isOpen){
+        const wsUrl = `ws://localhost:${WEB_SOCKET_PORT}`;
+        const ws = new WebSocket(wsUrl);
+        wsRef.current = ws;
     
-    console.log('Connecting to WebSocket:', wsUrl);
-    const ws = new WebSocket(wsUrl);
-    wsRef.current = ws;
-
-    ws.onopen = () => {
-      console.log('WebSocket connected for real-time logs');
-      setIsConnected(true);
-      
-      // Subscribe to logs for this profile
-      ws.send(JSON.stringify({
-        type: 'subscribe',
-        profileId: profileId
-      }));
-    };
-
-    ws.onmessage = (event) => {
-      try {
-        const data: LogEntry = JSON.parse(event.data);
-        setLogs(prev => [...prev, data]);
-      } catch (error) {
-        console.error('Error parsing WebSocket message:', error);
-      }
-    };
-
-    ws.onclose = () => {
-      console.log('WebSocket disconnected');
-      setIsConnected(false);
-    };
-
-    ws.onerror = (error) => {
-      console.error('WebSocket error:', error);
-      setIsConnected(false);
-    };
-
-    return () => {
-      if (ws.readyState === WebSocket.OPEN) {
-        ws.close();
-      }
-    };
+        ws.onopen = () => {
+          console.log('WebSocket connected for real-time logs');
+          setIsConnected(true);
+          
+          // Subscribe to logs for this profile
+          ws.send(JSON.stringify({
+            type: 'subscribe',
+            profileId: profileId
+          }));
+        };
+    
+        ws.onmessage = (event) => {
+          try {
+            const data: LogEntry = JSON.parse(event.data);
+            setLogs(prev => [...prev, data]);
+          } catch (error) {
+            console.error('Error parsing WebSocket message:', error);
+          }
+        };
+    
+        ws.onclose = () => {
+          console.log('WebSocket disconnected');
+          setIsConnected(false);
+        };
+    
+        ws.onerror = (error) => {
+          console.error('WebSocket error:', error);
+          setIsConnected(false);
+        };
+        return () => {
+          if (ws.readyState === WebSocket.OPEN) {
+            ws.close();
+          }
+        };
+    }
   }, [isOpen, profileId]);
 
   // Clear logs function
@@ -294,10 +291,18 @@ export function LogDetailsModal({ isOpen, onClose, title, content, profileId }: 
   
   // Combine initial content with real-time logs
   const initialLines = (content || "No log content available").split('\n');
+  const realtimeLogLines = realtimeLogs.map(log => `[${log.timestamp ? new Date(log.timestamp).toLocaleString() : ''}] ${log.logType ? `[${log.logType.toUpperCase()}] ` : ''}${log.message}`);
   const allLogs = [
     ...initialLines,
-    ...realtimeLogs.map(log => `[${log.timestamp ? new Date(log.timestamp).toLocaleString() : ''}] ${log.logType ? `[${log.logType.toUpperCase()}] ` : ''}${log.message}`)
+    ...realtimeLogLines
   ];
+  
+  // console.log('LogDetailsModal logs breakdown:', {
+  //   initialLines: initialLines.length,
+  //   realtimeLogs: realtimeLogs.length,
+  //   realtimeLogLines: realtimeLogLines.length,
+  //   totalLogs: allLogs.length
+  // });
   
   const scrollToBottom = () => {
     messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
@@ -314,54 +319,77 @@ export function LogDetailsModal({ isOpen, onClose, title, content, profileId }: 
 
   // WebSocket connection management (only if profileId is provided)
   useEffect(() => {
-    if (!isOpen || !profileId) {
-      return;
-    }
+    if (isOpen && profileId) {
+      const wsUrl = `ws://localhost:${WEB_SOCKET_PORT}`;
+      const ws = new WebSocket(wsUrl);
+      wsRef.current = ws;
 
-    const protocol = window.location.protocol === "https:" ? "wss:" : "ws:";
-    const wsUrl = `${protocol}//${window.location.host}/ws`;
-    
-    console.log('LogDetailsModal connecting to WebSocket:', wsUrl);
-    const ws = new WebSocket(wsUrl);
-    wsRef.current = ws;
+      ws.onopen = () => {
+        setIsConnected(true);
+        
+        // Subscribe to logs for this profile
+        const subscribeMessage = {
+          type: 'subscribe',
+          profileId: profileId
+        };
+        console.log('LogDetailsModal sending subscription:', subscribeMessage);
+        ws.send(JSON.stringify(subscribeMessage));
+      };
 
-    ws.onopen = () => {
-      console.log('LogDetailsModal WebSocket connected');
-      setIsConnected(true);
-      
-      // Subscribe to logs for this profile
-      ws.send(JSON.stringify({
-        type: 'subscribe',
-        profileId: profileId
-      }));
-    };
+      ws.onmessage = (event) => {
+        try {
+          // const data: LogEntry = JSON.parse(event.data);
+          // console.log('LogDetailsModal received WebSocket message:', data);
+          
+          // if (data.type === 'log') {
+          //   console.log('LogDetailsModal adding log to realtimeLogs:', data.message);
+          //   setRealtimeLogs(prev => {
+          //     const newLogs = [...prev, data];
+          //     console.log('LogDetailsModal updated realtimeLogs count:', newLogs.length);
+          //     return newLogs;
+          //   });
+          // } else if (data.type === 'subscribed') {
+          //   console.log('LogDetailsModal subscription confirmed:', data.message);
+          // }
 
-    ws.onmessage = (event) => {
-      try {
-        const data: LogEntry = JSON.parse(event.data);
-        if (data.type === 'log') {
-          setRealtimeLogs(prev => [...prev, data]);
+          const data: LogEntry = { 
+            type: 'log',
+            profileId: profileId,
+            message: event.data,
+            logType: 'info',
+            timestamp: new Date().toISOString()
+          };
+          console.log('LogDetailsModal received WebSocket message:', data);
+          
+          setRealtimeLogs(prev => {
+            const newLogs = [...prev, data];
+            console.log('LogDetailsModal updated realtimeLogs count:', newLogs.length);
+            return newLogs;
+          });
+
+
+        } catch (error) {
+          console.error('LogDetailsModal WebSocket message error:', error);
         }
-      } catch (error) {
-        console.error('LogDetailsModal WebSocket message error:', error);
-      }
-    };
+      };
 
-    ws.onclose = () => {
-      console.log('LogDetailsModal WebSocket disconnected');
-      setIsConnected(false);
-    };
+      ws.onclose = () => {
+        console.log('LogDetailsModal WebSocket disconnected');
+        setIsConnected(false);
+      };
 
-    ws.onerror = (error) => {
-      console.error('LogDetailsModal WebSocket error:', error);
-      setIsConnected(false);
-    };
+      ws.onerror = (error) => {
+        console.error('LogDetailsModal WebSocket error:', error);
+        setIsConnected(false);
+      };
 
-    return () => {
-      if (ws.readyState === WebSocket.OPEN) {
-        ws.close();
-      }
-    };
+      return () => {
+        if (ws.readyState === WebSocket.OPEN) {
+          ws.close();
+        }
+      };
+    
+    }
   }, [isOpen, profileId]);
 
   // Clear real-time logs when modal closes

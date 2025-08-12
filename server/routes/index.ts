@@ -1,12 +1,10 @@
 import type { Express } from "express";
 import { createServer, type Server } from "http";
-import { WebSocketServer, WebSocket } from "ws";
 import { registerTaskRoutes } from "./tasks";
 import { registerProfileRoutes } from "./profiles";
 import { registerProxyRoutes } from "./proxy";
 import { killAllChromeProcesses } from "../services/executions/execution";
 import { runningTasks, runningProfiles } from '../services/executions/scriptRunner';
-import { logClients } from '../services/websocket';
 
 export async function registerRoutes(app: Express): Promise<Server> {
   // Register modular routes
@@ -38,50 +36,6 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   const server = createServer(app);
-
-  // Add WebSocket server for real-time logs
-  const wss = new WebSocketServer({ server: server, path: '/ws' });
-
-  wss.on('connection', (ws, req) => {
-    console.log('WebSocket client connected for real-time logs');
-
-    ws.on('message', (message) => {
-      try {
-        const data = JSON.parse(message.toString());
-        if (data.type === 'subscribe' && data.profileId) {
-          // Subscribe to logs for specific profile
-          const profileKey = `profile-${data.profileId}`;
-          if (!logClients.has(profileKey)) {
-            logClients.set(profileKey, new Set());
-          }
-          logClients.get(profileKey)!.add(ws);
-          
-          ws.send(JSON.stringify({
-            type: 'subscribed',
-            profileId: data.profileId,
-            message: `Subscribed to logs for Profile ${data.profileId}`
-          }));
-        }
-      } catch (error) {
-        console.error('WebSocket message error:', error);
-      }
-    });
-
-    ws.on('close', () => {
-      // Remove client from all subscriptions
-      logClients.forEach((clients, key) => {
-        clients.delete(ws);
-        if (clients.size === 0) {
-          logClients.delete(key);
-        }
-      });
-      console.log('WebSocket client disconnected');
-    });
-
-    ws.on('error', (error) => {
-      console.error('WebSocket error:', error);
-    });
-  });
 
   return server;
 }

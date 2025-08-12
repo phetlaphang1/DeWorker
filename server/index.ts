@@ -4,6 +4,7 @@ import { registerRoutes } from "./routes";
 import { setupVite, serveStatic, log } from "./vite";
 import authRouter from './routes/auth';
 import { setupAutoRun } from "./routes/taskManager";
+import { initializeWebSocketServer } from "./services/websocket";
 
 const app = express();
 app.use(express.json());
@@ -64,6 +65,9 @@ app.use((req, res, next) => {
   }
 
   setupAutoRun();
+
+  // Initialize WebSocket server
+  initializeWebSocketServer();
 
   // ALWAYS serve the app on port 5000
   // this serves both the API and the client.
