@@ -40,5 +40,3 @@ export async function registerRoutes(app: Express): Promise<Server> {
   return server;
 }
 
-// Re-export broadcastLog from the websocket module for backward compatibility
-export { broadcastLog } from '../services/websocket';

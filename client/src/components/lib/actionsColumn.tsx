@@ -23,10 +23,17 @@ import {
 } from "lucide-react";
 
 interface LogEntry {
-  type: 'log' | 'subscribed';
-  profileId: number;
+  type: 'task' | 'profile';
+  id: number;
   message: string;
   logType: 'info' | 'error' | 'success';
+  timestamp: string;
+}
+
+interface NewLogEntry {
+  type: 'task' | 'profile';
+  id: number;
+  message: string;
   timestamp: string;
 }
 
@@ -43,7 +50,8 @@ interface LogDetailsModalProps {
   onClose: () => void;
   title: string;
   content: string;
-  profileId?: number; // Optional for backward compatibility
+  type: string;
+  id?: number; // Optional for backward compatibility
 }
 
 interface OutputDetailsModalProps {
@@ -229,14 +237,14 @@ export function RealtimeLogViewer({
                     {log.timestamp ? formatTime(log.timestamp) : ''}
                   </span>
                   
-                  {log.type === 'log' && (
+                  {/* {log.type === 'log' && ( */}
                     <Badge 
                       variant={getLogTypeBadge(log.logType)} 
                       className="shrink-0 text-xs h-5"
                     >
                       {log.logType}
                     </Badge>
-                  )}
+                  {/* )} */}
                   
                   <span className={`break-words ${getLogTypeStyle(log.logType)}`}>
                     {log.message}
@@ -282,16 +290,17 @@ export function RealtimeLogViewer({
   );
 }
 
-export function LogDetailsModal({ isOpen, onClose, title, content, profileId }: LogDetailsModalProps) {
+export function LogDetailsModal({ isOpen, onClose, title, content, type, id }: LogDetailsModalProps) {
   const { toast } = useToast();
   const messagesEndRef = useRef<HTMLDivElement>(null);
-  const [realtimeLogs, setRealtimeLogs] = useState<LogEntry[]>([]);
+  const [realtimeLogs, setRealtimeLogs] = useState<NewLogEntry[]>([]);
   const [isConnected, setIsConnected] = useState(false);
   const wsRef = useRef<WebSocket | null>(null);
   
   // Combine initial content with real-time logs
   const initialLines = (content || "No log content available").split('\n');
-  const realtimeLogLines = realtimeLogs.map(log => `[${log.timestamp ? new Date(log.timestamp).toLocaleString() : ''}] ${log.logType ? `[${log.logType.toUpperCase()}] ` : ''}${log.message}`);
+  // const realtimeLogLines = realtimeLogs.map(log => `[${log.timestamp ? new Date(log.timestamp).toLocaleString() : ''}] ${log.message}`);
+  const realtimeLogLines = realtimeLogs.map(log => `${log.timestamp} ${log.message}`);
   const allLogs = [
     ...initialLines,
     ...realtimeLogLines
@@ -319,7 +328,7 @@ export function LogDetailsModal({ isOpen, onClose, title, content, profileId }: 
 
   // WebSocket connection management (only if profileId is provided)
   useEffect(() => {
-    if (isOpen && profileId) {
+    if (isOpen && id) {
       const wsUrl = `ws://localhost:${WEB_SOCKET_PORT}`;
       const ws = new WebSocket(wsUrl);
       wsRef.current = ws;
@@ -329,8 +338,8 @@ export function LogDetailsModal({ isOpen, onClose, title, content, profileId }: 
         
         // Subscribe to logs for this profile
         const subscribeMessage = {
-          type: 'subscribe',
-          profileId: profileId
+          type: type,
+          id: id
         };
         console.log('LogDetailsModal sending subscription:', subscribeMessage);
         ws.send(JSON.stringify(subscribeMessage));
@@ -352,12 +361,12 @@ export function LogDetailsModal({ isOpen, onClose, title, content, profileId }: 
           //   console.log('LogDetailsModal subscription confirmed:', data.message);
           // }
 
-          const data: LogEntry = { 
-            type: 'log',
-            profileId: profileId,
-            message: event.data,
-            logType: 'info',
-            timestamp: new Date().toISOString()
+          const eventData = JSON.parse(event.data.toString());
+          const data: NewLogEntry = { 
+            type: eventData.type,
+            id: eventData.id,
+            message: eventData.message,
+            timestamp: eventData.timestamp
           };
           console.log('LogDetailsModal received WebSocket message:', data);
           
@@ -390,7 +399,7 @@ export function LogDetailsModal({ isOpen, onClose, title, content, profileId }: 
       };
     
     }
-  }, [isOpen, profileId]);
+  }, [isOpen, id]);
 
   // Clear real-time logs when modal closes
   useEffect(() => {
@@ -432,12 +441,12 @@ export function LogDetailsModal({ isOpen, onClose, title, content, profileId }: 
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
             {title}
-            {profileId && isConnected && (
+            {id && isConnected && (
               <Badge variant="outline" className="text-green-600 border-green-600 text-xs">
                 Live Updates
               </Badge>
             )}
-            {profileId && !isConnected && (
+            {id && !isConnected && (
               <Badge variant="outline" className="text-gray-600 border-gray-600 text-xs">
                 Static
               </Badge>

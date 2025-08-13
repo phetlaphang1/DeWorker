@@ -4,7 +4,6 @@ import * as path from "path";
 import { loadES6Module } from "./scriptModule";
 import { ExecutionConfig, ExecutionResult } from "./executionTypes";
 import { createRequire } from "module";
-import { broadcastLog } from "../websocket";
 export let runningTasks = 0;
 export let runningProfiles = 0;
 
@@ -15,13 +14,16 @@ export async function runScript(
   config: ExecutionConfig,
   profilePath: string,
   taskPath: string,
-  logPrefix: string,
+  type: string,
+  id: number,
 ): Promise<ExecutionResult> {  
   if(taskPath.includes("local")){
     runningProfiles++;
   }else{
     runningTasks++;
   }
+
+  const logPrefix = `[${type}-${id}]`;
   const profileId = typeof config.profileId === 'string' ? parseInt(config.profileId) : config.profileId;
   const scriptPath = path.join(taskPath, "script.js");
 
@@ -158,9 +160,12 @@ export async function runScript(
         originalConsoleLog(`Failed to write log: ${err}`)
       );
       
-      // Broadcast log message in real-time via WebSocket
-      if (profileId) {
-        broadcastLog(profileId, message, 'info');
+      // Send log message to parent process via IPC instead of calling broadcastLog directly
+      if (process.send) {
+        process.send({ 
+          type: 'log',
+          logData: { type, id, message, logType: 'info' }
+        });
       }
       
       // Use original console.log to avoid recursion
@@ -173,7 +178,7 @@ export async function runScript(
   await fs.mkdir(outputPath, { recursive: true });
 
   // Set up profile-specific paths
-  console.log(`${logPrefix} Using task directory: ${taskPath}`);
+  console.log(`Using task directory: ${taskPath}`);
   
   let result;
   try {
@@ -191,9 +196,9 @@ export async function runScript(
     // Close the browser after script execution
     try {
       await browser.close();
-      console.log(`${logPrefix} Browser closed successfully`);
+      console.log(`Browser closed successfully`);
     } catch (closeError) {
-      console.log(`${logPrefix} Error closing browser: ${closeError}`);
+      console.log(`Error closing browser: ${closeError}`);
     }
 
    
@@ -225,9 +230,9 @@ export async function runScript(
       // Remove profile directory
       try {
         await fs.rm(config.chromeProfilePath, { recursive: true, force: true });  
-        console.log(`${logPrefix} Profile directory removed successfully`);
+        console.log(`Profile directory removed successfully`);
       } catch (removeError) {
-        console.log(`${logPrefix} Error removing profile directory: ${removeError}`);
+        console.log(`Error removing profile directory: ${removeError}`);
       }
     }    
   }
@@ -444,11 +449,12 @@ process.on("message", async (params: {
   config: ExecutionConfig;
   profilePath: string;
   taskPath: string;
-  logPrefix: string;
+  type: string;
+  id: number;
 }) => {
   try {
     console.log(`PID: ${process.pid} of script received params:`, params);
-    const result = await runScript(params.config, params.profilePath, params.taskPath, params.logPrefix);
+    const result = await runScript(params.config, params.profilePath, params.taskPath, params.type, params.id);
     if (process.send) {
       process.send({ success: true, result });
     }

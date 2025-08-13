@@ -10,7 +10,6 @@ import {
   type Profile
 } from "../../shared/schema";
 import { 
-  executeScript,  
   killChromeProcessesUsingProfile,
 } from "../services/executions/execution";
 

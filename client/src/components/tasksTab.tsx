@@ -812,6 +812,8 @@ export default function TasksPanel({
         onClose={() => setIsLogModalOpen(false)}
         title={`Task Log - Task ${logDetails?.taskId}`}
         content={logDetails?.content || ""}
+        type="task"
+        id={logDetails?.taskId}
       />
 
       {/* Output Details Modal */}

@@ -8,6 +8,7 @@ import { promisify } from "util";
 import { fileURLToPath } from "url";
 import { storage } from '../storage';
 import { Task } from '@shared/schema';
+import { broadcastLog } from "../websocket";
 
 export async function killChromeProcessesUsingProfile(
   profilePath: string,
@@ -115,7 +116,8 @@ export async function executeScript(
   config: ExecutionConfig,
   profilePath: string,
   taskPath: string,
-  logPrefix: string,
+  type: string,
+  id: number,
 ): Promise<ExecutionResult> {
   try {
     console.log(`Killing Chrome processes using profile: ${profilePath}/chrome-profile`);
@@ -136,12 +138,21 @@ export async function executeScript(
         config,
         profilePath: absoluteProfilePath,
         taskPath,
-        logPrefix,
+        type,
+        id
       });
 
       // Wait for response from child process
       const result = await new Promise<ExecutionResult>((resolve, reject) => {
-        script.on("message", (message: { success: boolean; result?: ExecutionResult; error?: string }) => {
+        script.on("message", (message: any) => {
+          // Handle log messages from child process
+          if (message.type === 'log') {
+            const { type, id, message: logMessage, logType } = message.logData;
+            broadcastLog(type, id, logMessage, logType);
+            return;
+          }
+          
+          // Handle result messages
           if (message.success) {
             resolve(message.result!);
           } else {
@@ -166,9 +177,9 @@ export async function executeScript(
       
       // Close the browser in case of error
       try {      
-        console.log(`${logPrefix} Browser closed after error`);
+        console.log(`${type}-${id} Browser closed after error`);
       } catch (closeError: any) {
-        console.log(`${logPrefix} Error closing browser after script error: ${closeError}`);
+        console.log(`${type}-${id} Error closing browser after script error: ${closeError}`);
       }
       
       return {

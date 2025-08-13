@@ -349,7 +349,8 @@ export function registerProfileRoutes(app: Express) {
         executionConfig,
         profilePath,
         taskPath,
-        `[Profile ${id}]`
+        "profile",
+        id
       );
 
       // This will be updated after execution result

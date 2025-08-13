@@ -165,17 +165,18 @@ export async function runTaskById(task: Task) {
           proxyHost: profileConfig.proxyHost || '',
           proxyPort: profileConfig.proxyPort || '',
           proxyUsername: profileConfig.proxyUsername || '',
-          proxyPassword: profileConfig.proxyPassword || '',
-          chromeProfilePath,
-          scriptPath,
-          requestPath
+          proxyPassword: profileConfig.proxyPassword || '',          
+          chromeProfilePath: path.join(profilePath, "chrome-profile"),
+          scriptPath: path.join(taskPath, "script.js"),
+          requestPath: path.join(taskPath, "request.json")
+
         };
   
 
         // Update status as "RUNNING" in Task Center
         await updateTaskCenter(task.id.toString(), 'RUNNING', null);
         
-        const result = await executeScript(executionConfig, profilePath, taskPath, requestPath);
+        const result = await executeScript(executionConfig, profilePath, taskPath, "task", task.id);
                 
         // Update task status in local storage
         await storage.updateTask(task.id, {
