@@ -35,6 +35,7 @@ export async function setupAutoRun() {
       for (const task of tasks) {
         if (task.status === 'READY') {
           try {
+            console.log("start auto run...");
             await runTaskById(task as Task);
           } catch (error) {
             console.error(`Failed to auto-run task ${task.id}:`, error);
@@ -53,9 +54,11 @@ export async function setupAutoRun() {
 export async function runTaskById(task: Task) {
     let res: any;        
     try {    
-      
+    
+      console.log(task.profile );
+      console.log(task.script);
       const taskId: string = task.id.toString();
-      const profileData = task.profileData as TaskCenterTask['profile'] | null;
+      const profileData = task.profile as TaskCenterTask['profile'] | null;
       const dedicatedProfileId = profileData?.dedicatedProfileId ?? null;      
       
       // Profile management functionality is now handled directly in profiles.ts      
@@ -100,7 +103,7 @@ export async function runTaskById(task: Task) {
           await fs.promises.mkdir(profilePath, { recursive: true });
           console.log(`[Task ${taskId}] Created temporary profile directory: ${profilePath} (folder: ${profileId})`);
         
-          const profileData = task.profileData as any || {};
+          const profileData = task.profile as any || {};
           profileConfig = {
             id: profileId.toString(),
             isHeadless: profileData.isHeadless || false,
@@ -136,8 +139,8 @@ export async function runTaskById(task: Task) {
         await fs.promises.mkdir(taskPath, { recursive: true });
   
         // Write script file
-        const scriptData = task.scriptData as { content?: string } || {};
-        scriptContent = scriptData.content || '';
+        const script = task.script as { content?: string } || {};
+        scriptContent = script.content || '';
         const scriptPath = path.join(taskPath, 'script.js');
         await fs.promises.writeFile(scriptPath, scriptContent, 'utf8');
         console.log(`[Task ${taskId}] Created script.js`);

@@ -149,7 +149,7 @@ export default function TasksPanel({
   };
 
   const handleProfileClick = async (task: Task) => {
-    const profileData = task.profileData as TaskCenterTask['profile'] | null;
+    const profileData = task.profile as TaskCenterTask['profile'] | null;
     const isDedicated = profileData?.isDedicated ?? false;
     const dedicatedProfileId = profileData?.dedicatedProfileId ?? null;
     // If task has a dedicated profile, show profile details    
@@ -176,7 +176,7 @@ export default function TasksPanel({
       }
     } else if (!isDedicated) {
       // Load original profile data from API
-      setSelectedProfileData(task.profileData);
+      setSelectedProfileData(task.profile);
       setProfileDetailsOpen(true);
     } else {
       // Open profile selection modal
@@ -197,7 +197,7 @@ export default function TasksPanel({
   };
 
   const getDedicatedProfileName = (task: Task) => {
-    const profileData = task.profileData as TaskCenterTask['profile'] | null;
+    const profileData = task.profile as TaskCenterTask['profile'] | null;
     const dedicatedProfileId = profileData?.dedicatedProfileId ?? null;
     if (dedicatedProfileId) {
       const profile = profiles.find((p: any) => p.id === dedicatedProfileId);
@@ -305,7 +305,7 @@ export default function TasksPanel({
   const duplicateTaskMutation = useMutation({
     mutationFn: async (task: Task) => {
       // Create a profile from task data with name "Task [id] - copy"
-      const profile = task.profileData as TaskCenterTask['profile'] | null;
+      const profile = task.profile as TaskCenterTask['profile'] | null;
 
       const profileData = {
         name: `Task ${task.id} - copy`,
@@ -624,16 +624,16 @@ export default function TasksPanel({
                       <button
                         onClick={() => handleProfileClick(task)}
                         className={`font-medium hover:underline cursor-pointer truncate text-left ${
-                          (task.profileData as any).dedicatedProfileId 
+                          (task.profile as any).dedicatedProfileId 
                             ? "text-emerald-600 hover:text-emerald-800 bg-emerald-50 px-2 py-1 rounded" 
-                            : !(task.profileData as any).isDedicated 
+                            : !(task.profile as any).isDedicated 
                               ? "text-blue-600 hover:text-blue-800" 
                               : "text-gray-500 hover:text-blue-600"
                         }`}
                         title={
-                          (task.profileData as any).dedicatedProfileId 
+                          (task.profile as any).dedicatedProfileId 
                             ? "Dedicated profile assigned - click to view or change" 
-                            : !(task.profileData as any).isDedicated 
+                            : !(task.profile as any).isDedicated 
                               ? "Original profile from Task Center - click to view details" 
                               : "No profile assigned - click to select a profile"
                         }
@@ -658,24 +658,24 @@ export default function TasksPanel({
                       {/* Incognito Mode Indicator */}
                       <div 
                         className={`h-8 w-8 p-0 flex items-center justify-center rounded ${
-                          (task.profileData as any)?.isIncognito
+                          (task.profile as any)?.isIncognito
                             ? "text-blue-600 bg-blue-50"
                             : "text-gray-600 bg-gray-50"
                         }`}
-                        title={(task.profileData as any)?.isIncognito ? "Incognito profile" : "Regular profile"}
+                        title={(task.profile as any)?.isIncognito ? "Incognito profile" : "Regular profile"}
                       >
                         <Users className="h-4 w-4" />
                       </div>
                       {/* Headless Mode Indicator */}
                       <div 
                         className={`h-8 w-8 p-0 flex items-center justify-center rounded ${
-                          (task.profileData as any)?.isHeadless
+                          (task.profile as any)?.isHeadless
                             ? "text-blue-600 bg-blue-50"
                             : "text-gray-600 bg-gray-50"
                         }`}
-                        title={(task.profileData as any)?.isHeadless ? "Headless profile" : "Regular profile"}
+                        title={(task.profile as any)?.isHeadless ? "Headless profile" : "Regular profile"}
                       >
-                        {(task.profileData as any)?.isHeadless ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                        {(task.profile as any)?.isHeadless ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
                       </div>
                       
                       {/* Run/Stop Button */}
@@ -698,12 +698,12 @@ export default function TasksPanel({
                             taskId: task.id                            
                           })}
                           disabled={
-                            (!(task.profileData as any).dedicatedProfileId && (!task.profileData || !task.scriptData))
+                            (!(task.profile as any).dedicatedProfileId && (!task.profile || !task.script))
                           }
                           title={
-                            (task.profileData as any).dedicatedProfileId
+                            (task.profile as any).dedicatedProfileId
                               ? "Execute task with dedicated profile configuration"
-                              : (!task.profileData || !task.scriptData)
+                              : (!task.profile || !task.script)
                                 ? "Task missing profile or script data"
                                 : "Execute task script with profile configuration"
                           }
@@ -777,7 +777,7 @@ export default function TasksPanel({
 
       {/* Modal Components */}
       <TaskDetailsModal
-        task={selectedTask}
+        task={selectedTask as any}
         isOpen={taskDetailsOpen}
         onClose={() => setTaskDetailsOpen(false)}
       />

@@ -54,8 +54,8 @@ export class MemStorage implements IStorage {
       profileId: insertTask.profileId || null,
       scriptId: insertTask.scriptId || null,      
       status: insertTask.status || 'NEW',
-      profileData: typeof insertTask.profileData === 'string' ? JSON.parse(insertTask.profileData) : insertTask.profileData || null,
-      scriptData: typeof insertTask.scriptData === 'string' ? JSON.parse(insertTask.scriptData) : insertTask.scriptData || null,
+      profile: typeof insertTask.profile === 'string' ? JSON.parse(insertTask.profile) : insertTask.profile || null,
+      script: typeof insertTask.script === 'string' ? JSON.parse(insertTask.script) : insertTask.script || null,
       request: typeof insertTask.request === 'string' ? JSON.parse(insertTask.request) : insertTask.request || null,
       response: typeof insertTask.response === 'string' ? JSON.parse(insertTask.response) : insertTask.response || null,
       created: new Date(),
@@ -71,11 +71,11 @@ export class MemStorage implements IStorage {
     if (!task) return undefined;
     
     // Handle JSON string fields
-    if (updates.profileData && typeof updates.profileData === 'string') {
-      updates.profileData = JSON.parse(updates.profileData);
+    if (updates.profile && typeof updates.profile === 'string') {
+      updates.profile = JSON.parse(updates.profile);
     }
-    if (updates.scriptData && typeof updates.scriptData === 'string') {
-      updates.scriptData = JSON.parse(updates.scriptData);
+    if (updates.script && typeof updates.script === 'string') {
+      updates.script = JSON.parse(updates.script);
     }
     if (updates.request && typeof updates.request === 'string') {
       updates.request = JSON.parse(updates.request);

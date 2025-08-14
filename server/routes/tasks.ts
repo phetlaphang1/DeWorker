@@ -55,15 +55,15 @@ export function registerTaskRoutes(app: Express) {
     }
 
     // Check if task has dedicated profile or profile/script data
-    const profileData = task.profileData as TaskCenterTask['profile'] | null;
+    const profileData = task.profile as TaskCenterTask['profile'] | null;
     const dedicatedProfileId = profileData?.dedicatedProfileId ?? null;
-    if (!dedicatedProfileId && (!task.profileData || !task.scriptData)) {
+    if (!dedicatedProfileId && (!task.profile || !task.script)) {
       return res.status(400).json({ 
         message: "Task missing dedicated profile or profile/script data",
         details: {
           hasDedicatedProfile: !!dedicatedProfileId,
-          hasProfile: !!task.profileData,
-          hasScript: !!task.scriptData
+          hasProfile: !!task.profile,
+          hasScript: !!task.script
         }
       });
     }
@@ -136,9 +136,7 @@ export function registerTaskRoutes(app: Express) {
           }
         });
       }
-
-      console.log(`Fetching from: ${taskCenterUrl}/api/tasks`);
-      
+  
       const response = await fetch(`${taskCenterUrl}/api/users/${taskCetnerUserId}/tasks`, {
         method: "GET",
         headers: {
@@ -177,13 +175,13 @@ export function registerTaskRoutes(app: Express) {
             profileId: tcTask.profile?.id,
             scriptId: tcTask.script?.id,
             status: tcTask.status || 'NEW',                        
-            profileData: tcTask.profile ? {
+            profile: tcTask.profile ? {
               ...tcTask.profile,
               customField: typeof tcTask.profile.customField === 'string' ? 
                 JSON.parse(tcTask.profile.customField) : 
                 tcTask.profile.customField
             } : null,
-            scriptData: tcTask.script || null,
+            script: tcTask.script || null,
             request: typeof tcTask.request === 'string' ? JSON.parse(tcTask.request) : tcTask.request || null,
             response: typeof tcTask.response === 'string' ? JSON.parse(tcTask.response) : tcTask.response || null
           };

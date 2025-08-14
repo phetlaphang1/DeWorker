@@ -18,8 +18,8 @@ export const tasks = pgTable("tasks", {
   scriptId: integer("script_id"), // Script ID from Task Center
   description: text("description").notNull(),
   status: text("status").notNull(), // READY, RUNNING, COMPLETED, FAILED  
-  profileData: json("profile_data"), // Full profile object from API
-  scriptData: json("script_data"), // Full script object from API
+  profile: json("profile_data"), // Full profile object from API
+  script: json("script_data"), // Full script object from API
   request: json("request"), // Request data from Task Center
   response: json("response"), // Response data from Task Center
   created: timestamp("created").notNull(),

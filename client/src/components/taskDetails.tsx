@@ -55,7 +55,7 @@ const TaskDetailsModal = ({ task, isOpen, onClose }: TaskDetailsModalProps) => {
   const isDedicated = localProfileData?.isDedicated ?? false;
   const dedicatedProfileId = localProfileData?.dedicatedProfileId ?? null;
 
-  const scriptData = task.scriptData as TaskCenterTask['script'] | null;
+  const scriptData = (task as any).script;
   const scriptName = scriptData?.name ?? 'No script';
   // Fetch profiles for selection
   const { data: profiles = [] } = useQuery({
@@ -85,29 +85,29 @@ const TaskDetailsModal = ({ task, isOpen, onClose }: TaskDetailsModalProps) => {
   const queryClient = useQueryClient();
   
   const handleProfileAssigned = (newProfileId: number) => {
-    setLocalProfileData(prev => {
-      if (!prev) {
-        return {
-          id: 0,
-          userId: 0,
-          name: '',
-          browser: '',
-          userAgent: '',
-          proxy: null,
-          isDedicated: true,
-          dedicatedProfileId: newProfileId,
-          createdAt: new Date().toISOString(),
-          updatedAt: new Date().toISOString()
-        };
-      }
-      return {
-        ...prev,
-        isDedicated: true,
-        dedicatedProfileId: newProfileId
-      };
-    });
-    queryClient.invalidateQueries({ queryKey: ['/api/tasks'] });
-    setIsDedicatedProfileOpen(false);
+    // setLocalProfileData(prev => {
+    //   if (!prev) {
+    //     return {
+    //       id: 0,
+    //       userId: 0,
+    //       name: '',
+    //       browser: '',
+    //       userAgent: '',
+    //       proxy: null,
+    //       isDedicated: true,
+    //       dedicatedProfileId: newProfileId,
+    //       createdAt: new Date().toISOString(),
+    //       updatedAt: new Date().toISOString()
+    //     };
+    //   }
+    //   return {
+    //     ...prev,
+    //     isDedicated: true,
+    //     dedicatedProfileId: newProfileId
+    //   };
+    // });
+    // queryClient.invalidateQueries({ queryKey: ['/api/tasks'] });
+    // setIsDedicatedProfileOpen(false);
   };
 
   return (
@@ -324,7 +324,7 @@ const TaskDetailsModal = ({ task, isOpen, onClose }: TaskDetailsModalProps) => {
       <ProfileAssignment
         isOpen={isDedicatedProfileOpen}
         onOpenChange={setIsDedicatedProfileOpen}
-        task={task}
+        task={task as any}
         profiles={profiles}
         onSuccess={(profileId: number) => handleProfileAssigned(profileId)}
       />

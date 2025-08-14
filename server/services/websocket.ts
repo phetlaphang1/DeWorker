@@ -13,7 +13,7 @@ export function broadcastLog(type: string, id: number, logMessage: string, logTy
   const clients = logClients.get(key);
 
   if (!clients) {
-    originalConsoleLog('[WebSocket] logClients not initialized yet');
+    // originalConsoleLog('[WebSocket] logClients not initialized yet');
     return;
   }
    
@@ -72,7 +72,7 @@ export function initializeWebSocketServer() {
           logClients.get(key)!.add(ws);
           
           console.log(`[WebSocket] Client subscribed to ${key}`);
-          originalConsoleLog('logClients: ', logClients);                  
+          // originalConsoleLog('logClients: ', logClients);                  
         }
       } catch (error) {
         console.error('WebSocket message error:', error);
