@@ -54,7 +54,7 @@ import { useState, useEffect } from "react";
 import TaskDetailsModal from "./taskDetails";
 import ProfileDetailsModal from "./profileDetails";
 import ScriptDetailsModal from "./scriptDetails";
-import { RealtimeLogViewer, LogDetailsModal, OutputDetailsModal } from "./lib/actionsColumn";
+import {LogDetailsModal, OutputDetailsModal } from "./lib/actionsColumn";
 import {
   Dialog,
   DialogContent,
@@ -711,18 +711,7 @@ export default function TasksPanel({
                           <Play className="h-3 w-3" />
                         </Button>
                       )}
-                      
-                      {/* Real-time Log Button - changed to green */}
-                      <Button
-                        variant="ghost"
-                        size="sm"
-                        className="h-7 w-7 p-0 text-green-600 hover:text-green-700 hover:bg-green-50"
-                        onClick={() => handleTaskLiveLogsClick(task)}
-                        title="View real-time logs"
-                      >
-                        <Activity className="h-3 w-3" />
-                      </Button>
-
+                                            
                       {/* Log Button */}
                       <Button
                         variant="ghost"
@@ -731,7 +720,7 @@ export default function TasksPanel({
                         onClick={() => handleTaskLogClick(task)}
                         title="View log file"
                       >
-                        <FileText className="h-3 w-3" />
+                        <Activity className="h-3 w-3" />
                       </Button>
                       {/* Output Button */}
                       <Button
@@ -854,16 +843,7 @@ export default function TasksPanel({
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
-      </AlertDialog>
-
-      {/* Real-time Log Viewer */}
-      <RealtimeLogViewer
-        isOpen={isRealtimeLogOpen}
-        onClose={() => setIsRealtimeLogOpen(false)}
-        profileId={realtimeLogTask?.id || 0}
-        profileName={`Task ${realtimeLogTask?.id}`}
-        isRunning={realtimeLogTask ? runningTaskIds.has(realtimeLogTask.id) : false}
-      />
+      </AlertDialog>     
     </div>
   );
 }

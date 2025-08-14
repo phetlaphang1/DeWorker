@@ -52,7 +52,7 @@ import { api } from "@/libs/api";
 import { useToast } from "@/hooks/use-toast";
 // import CreateProfileModal from "@/components/create-profile-modal";
 import ProfileDetailsModal from "@/components/profileDetails";
-import { RealtimeLogViewer, LogDetailsModal, OutputDetailsModal } from "./lib/actionsColumn";
+import {LogDetailsModal, OutputDetailsModal } from "./lib/actionsColumn";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import {
   AlertDialog,
@@ -710,16 +710,7 @@ export default function ProfilesPanel({
                   <TableCell>
                     <div className="flex items-center space-x-1">
                       <ProfileIndicator profile={profile} />
-                      <RunButton profileId={profile.id} />
-                      <Button
-                        variant="ghost"
-                        size="sm"
-                        className="h-7 w-7 p-0 text-green-600 hover:text-green-700 hover:bg-green-50"
-                        onClick={() => handleLiveLogsClick(profile)}
-                        title="View real-time execution logs"
-                      >
-                        <Activity className="h-3 w-3" />
-                      </Button>
+                      <RunButton profileId={profile.id} />                     
                       <Button
                         variant="ghost"
                         size="sm"
@@ -727,7 +718,7 @@ export default function ProfilesPanel({
                         onClick={() => handleLogClick(profile)}
                         title="View log file"
                       >
-                        <FileText className="h-3 w-3" />
+                        <Activity className="h-3 w-3" />
                       </Button>
                       <Button
                         variant="ghost"
@@ -941,14 +932,6 @@ export default function ProfilesPanel({
         </AlertDialogContent>
       </AlertDialog>
 
-      {/* Real-time Log Viewer */}
-      <RealtimeLogViewer
-        isOpen={isRealtimeLogOpen}
-        onClose={() => setIsRealtimeLogOpen(false)}
-        profileId={realtimeLogProfile?.id || 0}
-        profileName={realtimeLogProfile?.name || ""}
-        isRunning={realtimeLogProfile ? isRunning(realtimeLogProfile.id) : false}
-      />
     </div>
   );
 }

@@ -12,8 +12,8 @@ import {
   killChromeProcessesUsingProfile
 } from "../services/executions/execution";
 import { ExecutionConfig } from "../services/executions/executionTypes";
-import { getLog, getOutput, getOutputFile } from "../services/api";
-import { ProfileManager } from "./profileManager";
+import { getLog, getOutput, getOutputFile } from "../middlewares/logAndOuput";
+import { ProfileManager } from "../middlewares/profileManager";
 
 // Create instance of ProfileManager
 const profileManager = new ProfileManager();
