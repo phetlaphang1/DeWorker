@@ -1,10 +1,6 @@
 import type { Express } from "express";
-import { killAllChromeProcesses } from "../services/executions/execution";
-import { runningTasks, runningProfiles } from '../services/executions/scriptRunner';
-
-let browserType: "puppeteer" | "playwright" = "puppeteer"; 
-export function getBrowserType() {return browserType};
-export function setBrowserType(value: "puppeteer" | "playwright") {browserType = value};
+import { killAllChromeProcesses } from "../executions/execution";
+import { runningTasks, runningProfiles } from '../executions/scriptRunner';
 
 export function registerSettingsRoutes(app: Express): void {
   // Add Chrome process termination endpoint

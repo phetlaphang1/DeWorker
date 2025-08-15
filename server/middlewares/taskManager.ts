@@ -1,9 +1,9 @@
 import { Task, TaskCenterTask } from "../../shared/schema";
 import * as fs from "fs";
 import * as path from "path";
-import { LOCAL_PROFILE, TASKS_PROFILE } from "../services/constants";
-import { ExecutionConfig } from "../services/executions/executionTypes";
-import { executeScript } from "../services/executions/execution";
+import { LOCAL_PROFILE, TASKS_PROFILE } from "../config";
+import { ExecutionConfig } from "../executions/executionTypes";
+import { executeScript } from "../executions/execution";
 import { storage } from "../services/storage";
 
 

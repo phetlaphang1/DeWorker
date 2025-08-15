@@ -1,9 +1,8 @@
 import { Request, Response } from 'express';
 import * as fs from 'fs/promises';
 import * as path from 'path';
-import { ORIGINAL_CWD, LOCAL_PROFILE, TASKS_PROFILE } from "../services/constants";
-import { Task as SchemaTask } from '../../shared/schema';
-import { storage } from '../services/storage'; // Assuming storage is imported from another file
+import { ORIGINAL_CWD, LOCAL_PROFILE, TASKS_PROFILE } from "../config";
+import { getTaskPathFromTaskId } from "./utils";
 
 interface FileInfo {
   name: string;
@@ -197,31 +196,3 @@ export async function getOutputFile(req: Request, res: Response, isTask: boolean
   }
 }
 
-/**
- * Get profile ID associated with a task ID
- */
-async function getTaskPathFromTaskId(taskId: number): Promise<string | null> {
-  try {
-    // Get task from storage directly instead of API call
-    const task = await storage.getTask(taskId);
-    
-    if (!task) {
-      console.error(`Task ${taskId} not found`);
-      return null;
-    }
-    
-    if ((task.profile as any).dedicatedProfileId) {      
-      return path.join(LOCAL_PROFILE, (task.profile as any).dedicatedProfileId.toString(), `task-${taskId}`);
-      
-    }
-    
-    if (task.profileId) {
-      return path.join(TASKS_PROFILE, task.profileId.toString(), `task-${taskId}`);
-    }
-    
-    return null;
-  } catch (error) {
-    console.error(`Error getting task path for task ${taskId}:`, error);
-    return null;
-  }
-}

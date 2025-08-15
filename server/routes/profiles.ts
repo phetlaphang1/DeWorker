@@ -1,7 +1,7 @@
 import fsPromises from "fs/promises";
 import path from "path";
 import type { Profile } from '@shared/schema';
-import { ORIGINAL_CWD, LOCAL_PROFILE } from "../services/constants";
+import { ORIGINAL_CWD, LOCAL_PROFILE } from "../config";
 import { Express, Request } from "express";
 import { storage } from "../services/storage";
 import fs from "fs";
@@ -10,8 +10,8 @@ import {
   readProfileConfig,
   validateScript,
   killChromeProcessesUsingProfile
-} from "../services/executions/execution";
-import { ExecutionConfig } from "../services/executions/executionTypes";
+} from "../executions/execution";
+import { ExecutionConfig } from "../executions/executionTypes";
 import { getLog, getOutput, getOutputFile } from "../middlewares/logAndOuput";
 import { ProfileManager } from "../middlewares/profileManager";
 

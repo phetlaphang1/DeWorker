@@ -1,7 +1,7 @@
 import fsPromises from "fs/promises";
 import path from "path";
 import type { Profile } from '@shared/schema';
-import { LOCAL_PROFILE } from "../services/constants";
+import { LOCAL_PROFILE } from "../config";
 
 export class ProfileManager {
   async ensureProfilesDirectory(): Promise<void> {

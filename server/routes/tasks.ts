@@ -12,14 +12,11 @@ import {
 } from "../../shared/schema";
 import { 
   killChromeProcessesUsingProfile,
-} from "../services/executions/execution";
+} from "../executions/execution";
 
 import { getLog, getOutput, getOutputFile } from "../middlewares/logAndOuput";
-import { ORIGINAL_CWD, LOCAL_PROFILE, TASKS_PROFILE } from "../services/constants";
-import { AArrowDown } from "lucide-react";
-import { appendErrors } from "react-hook-form";
+import { TASKS_PROFILE } from "../config";
 import { runTaskById, getTaskFromTaskCenter } from "../middlewares/taskManager";
-import { ConsoleLogWriter } from "drizzle-orm";
 
 export function registerTaskRoutes(app: Express) {
   // Task routes

@@ -5,7 +5,7 @@ import * as path from "path";
 import { loadES6Module } from "./scriptModule";
 import { ExecutionConfig, ExecutionResult } from "./executionTypes";
 import { createRequire } from "module";
-import { getBrowserType } from "server/routes/settings";
+import { browserType } from "../config";
 export let runningTasks = 0;
 export let runningProfiles = 0;
 
@@ -43,7 +43,7 @@ export async function runScript(
 
   let browser;
   let pages;
-  if(getBrowserType() == 'puppeteer'){
+  if(browserType == 'puppeteer'){
     // Configure browser launch options for local display
     const launchOptions: any = {   
       headless: process.platform === 'win32'? config.isHeadless : true,
