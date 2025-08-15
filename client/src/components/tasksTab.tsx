@@ -208,8 +208,8 @@ export default function TasksPanel({
 
   const handleScriptClick = async (task: Task) => {
     // Load script data from the task's script element stored in scriptData
-    if ((task as any).scriptData) {
-      setSelectedScriptData((task as any).scriptData);
+    if ((task as any).script) {
+      setSelectedScriptData((task as any).script);
       setScriptDetailsOpen(true);
     } else {
       toast({
@@ -332,8 +332,8 @@ export default function TasksPanel({
       const newProfile = await api.profiles.create(profileData);
       
       // If task has script data, copy it to the new profile
-      if ((task as any).scriptData && (task as any).scriptData.content) {
-        const scriptContent = (task as any).scriptData.content;
+      if ((task as any).script && (task as any).script.content) {
+        const scriptContent = (task as any).script.content;
         await fetch(`/api/profiles/${(newProfile as any).id}/script`, {
           method: 'PUT',
           headers: { 'Content-Type': 'application/json' },
@@ -638,7 +638,7 @@ export default function TasksPanel({
                               : "No profile assigned - click to select a profile"
                         }
                       >
-                        {getDedicatedProfileName(task as any) || ((task as any).profileData?.name) || "No Profile"}
+                        {getDedicatedProfileName(task as any) || (task.profile as any).name || "No Profile"}
                       </button>
                     </div>
                   </TableCell>            
@@ -647,9 +647,9 @@ export default function TasksPanel({
                       <button
                         onClick={() => handleScriptClick(task)}
                         className="font-medium hover:underline cursor-pointer truncate text-left text-blue-600 hover:text-blue-800"
-                        title={((task as any).scriptData?.name) || 'View script'}
+                        title={((task as any).script?.name) || 'View script'}
                       >
-                        {((task as any).scriptData?.name) || "No Script"}
+                        {((task as any).script?.name) || "No Script"}
                       </button>
                     </div>
                   </TableCell>
@@ -777,7 +777,7 @@ export default function TasksPanel({
 
       {/* Modal Components */}
       <TaskDetailsModal
-        task={selectedTask as any}
+        task={selectedTask as Task}
         isOpen={taskDetailsOpen}
         onClose={() => setTaskDetailsOpen(false)}
       />

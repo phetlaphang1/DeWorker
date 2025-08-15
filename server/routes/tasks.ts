@@ -2,6 +2,7 @@ import type { Express } from "express";
 import * as fs from "fs";
 import * as path from "path";
 import { storage } from "../services/storage";
+
 import {
   insertTaskSchema,
   type TaskCenterTask,
@@ -17,7 +18,7 @@ import { getLog, getOutput, getOutputFile } from "../middlewares/logAndOuput";
 import { ORIGINAL_CWD, LOCAL_PROFILE, TASKS_PROFILE } from "../services/constants";
 import { AArrowDown } from "lucide-react";
 import { appendErrors } from "react-hook-form";
-import { runTaskById } from "../middlewares/taskManager";
+import { runTaskById, getTaskFromTaskCenter } from "../middlewares/taskManager";
 import { ConsoleLogWriter } from "drizzle-orm";
 
 export function registerTaskRoutes(app: Express) {
@@ -115,52 +116,52 @@ export function registerTaskRoutes(app: Express) {
   // Fetch tasks from Task Center API
   app.post("/api/tasks/fetch-from-task-center", async (req, res) => {
     try {
-      console.log("Environment check:", {
-        hasUrl: !!process.env.TASK_CENTER_URL,
-        hasKey: !!process.env.TASK_CENTER_API_KEY,
-        url: process.env.TASK_CENTER_URL,
-        nodeEnv: process.env.NODE_ENV
-      });
+      // // console.log("Environment check:", {
+      // //   hasUrl: !!process.env.TASK_CENTER_URL,
+      // //   hasKey: !!process.env.TASK_CENTER_API_KEY,
+      // //   url: process.env.TASK_CENTER_URL,
+      // //   nodeEnv: process.env.NODE_ENV
+      // // });
 
-      const taskCenterUrl = process.env.TASK_CENTER_URL;
-      const taskCetnerUserId = process.env.TASK_CENTER_USER_ID;
-      const taskCenterApiKey = process.env.TASK_CENTER_API_KEY;
+      // const taskCenterUrl = process.env.TASK_CENTER_URL;
+      // const taskCetnerUserId = process.env.TASK_CENTER_USER_ID;
+      // const taskCenterApiKey = process.env.TASK_CENTER_API_KEY;
       
 
-      if (!taskCenterUrl || !taskCenterApiKey) {
-        return res.status(400).json({ 
-          message: "Task Center configuration missing",
-          details: {
-            hasUrl: !!taskCenterUrl,
-            hasKey: !!taskCenterApiKey
-          }
-        });
-      }
+      // if (!taskCenterUrl || !taskCenterApiKey) {
+      //   return res.status(400).json({ 
+      //     message: "Task Center configuration missing",
+      //     details: {
+      //       hasUrl: !!taskCenterUrl,
+      //       hasKey: !!taskCenterApiKey
+      //     }
+      //   });
+      // }
   
-      const response = await fetch(`${taskCenterUrl}/api/users/${taskCetnerUserId}/tasks`, {
-        method: "GET",
-        headers: {
-          "Authorization": `Bearer ${taskCenterApiKey}`,
-          "Content-Type": "application/json"
-        }
-      });
+      // const response = await fetch(`${taskCenterUrl}/api/users/${taskCetnerUserId}/tasks`, {
+      //   method: "GET",
+      //   headers: {
+      //     "api-key": taskCenterApiKey,
+      //     "Content-Type": "application/json"
+      //   }
+      // });
 
-      console.log(`Response status: ${response.status} ${response.statusText}`);
+      // console.log(`Response status: ${response.status} ${response.statusText}`);
       
-      if (!response.ok) {
-        const errorText = await response.text();
-        console.error("Task Center API error:", errorText);
-        return res.status(response.status).json({ 
-          message: `Task Center API error: ${response.statusText}`,
-          details: errorText
-        });
-      }
+      // if (!response.ok) {
+      //   const errorText = await response.text();
+      //   console.error("Task Center API error:", errorText);
+      //   return res.status(response.status).json({ 
+      //     message: `Task Center API error: ${response.statusText}`,
+      //     details: errorText
+      //   });
+      // }
 
-      const responseText = await response.text();
-      console.log(`Response text (first 200 chars): ${responseText.substring(0, 200)}`);
+      // const responseText = await response.text();
+      // console.log(`Response text (first 200 chars): ${responseText.substring(0, 200)}`);
       
-      const taskCenterTasks: TaskCenterTask[] = JSON.parse(responseText);
-      
+      // const taskCenterTasks: TaskCenterTask[] = JSON.parse(responseText);
+      const taskCenterTasks: TaskCenterTask[] = await getTaskFromTaskCenter();
       // Clear existing tasks first
       await storage.clearAllTasks();
       
@@ -194,12 +195,12 @@ export function registerTaskRoutes(app: Express) {
           console.log("tcTask.response", tcTask.response);
           // console.error("Task data:", tcTask);
         }
-      }
+      }    
 
       res.json({ 
         message: "Successfully fetched and stored tasks from Task Center",
-        count: createdTasks.length,
-        tasks: createdTasks
+        // count: createdTasks.length,
+        // tasks: createdTasks
       });
 
     } catch (error) {
@@ -212,46 +213,46 @@ export function registerTaskRoutes(app: Express) {
   });
 
   // Update task to Task Center
-  app.post('/api/tasks/update-to-task-center', async (req, res) => {
-    try {
-      const { taskId, status, response } = req.body;
+  // app.post('/api/tasks/update-to-task-center', async (req, res) => {
+  //   try {
+  //     const { taskId, status, response } = req.body;
       
-      if (!process.env.TASK_CENTER_URL || !process.env.TASK_CENTER_API_KEY) {
-        return res.status(400).json({ 
-          message: 'Task Center configuration missing',
-          details: {
-            hasUrl: !!process.env.TASK_CENTER_URL,
-            hasKey: !!process.env.TASK_CENTER_API_KEY
-          }
-        });
-      }
+  //     if (!process.env.TASK_CENTER_URL || !process.env.TASK_CENTER_API_KEY) {
+  //       return res.status(400).json({ 
+  //         message: 'Task Center configuration missing',
+  //         details: {
+  //           hasUrl: !!process.env.TASK_CENTER_URL,
+  //           hasKey: !!process.env.TASK_CENTER_API_KEY
+  //         }
+  //       });
+  //     }
       
-      const updateUrl = `${process.env.TASK_CENTER_URL}/api/tasks/${taskId}/update`;
-      const updateResponse = await fetch(updateUrl, {
-        method: 'POST',
-        headers: {
-          'Authorization': `Bearer ${process.env.TASK_CENTER_API_KEY}`,
-          'Content-Type': 'application/json'
-        },
-        body: JSON.stringify({
-          status,
-          response: typeof response === 'string' ? response : JSON.stringify(response)
-        })
-      });
+  //     const updateUrl = `${process.env.TASK_CENTER_URL}/api/tasks/${taskId}/update`;
+  //     const updateResponse = await fetch(updateUrl, {
+  //       method: 'POST',
+  //       headers: {
+  //         'Authorization': `Bearer ${process.env.TASK_CENTER_API_KEY}`,
+  //         'Content-Type': 'application/json'
+  //       },
+  //       body: JSON.stringify({
+  //         status,
+  //         response: typeof response === 'string' ? response : JSON.stringify(response)
+  //       })
+  //     });
       
-      if (!updateResponse.ok) {
-        throw new Error(`Task Center update failed with status ${updateResponse.status}`);
-      }
+  //     if (!updateResponse.ok) {
+  //       throw new Error(`Task Center update failed with status ${updateResponse.status}`);
+  //     }
       
-      res.json({ message: 'Task updated successfully in Task Center' });
-    } catch (error) {
-      console.error('Error updating task to Task Center:', error);
-      res.status(500).json({ 
-        message: 'Failed to update task to Task Center',
-        error: (error as Error).message
-      });
-    }
-  });
+  //     res.json({ message: 'Task updated successfully in Task Center' });
+  //   } catch (error) {
+  //     console.error('Error updating task to Task Center:', error);
+  //     res.status(500).json({ 
+  //       message: 'Failed to update task to Task Center',
+  //       error: (error as Error).message
+  //     });
+  //   }
+  // });
 
   // Get task log content
   app.get("/api/tasks/:id/log", (req, res) => getLog(req, res, true));

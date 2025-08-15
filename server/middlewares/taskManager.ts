@@ -16,21 +16,8 @@ export async function setupAutoRun() {
 
   const autoRun = async () => {
     console.log("Auto Run");
-    try {
-      // First fetch tasks from Task Center
-      const fetchUrl = `${process.env.TASK_CENTER_URL}/api/tasks`;
-      const response = await fetch(fetchUrl, {
-        headers: {
-          'Authorization': `Bearer ${process.env.TASK_CENTER_API_KEY}`
-        }
-      });
-      
-      if (!response.ok) {
-        throw new Error(`Failed to fetch tasks from Task Center: ${response.status}`);
-      }
-      
-      const tasks = await response.json();
-      
+    try {      
+      const tasks = await getTaskFromTaskCenter();      
       // Process tasks
       for (const task of tasks) {
         if (task.status === 'READY') {
@@ -49,6 +36,33 @@ export async function setupAutoRun() {
 
   autoRun();
   setInterval(autoRun, interval);
+}
+
+export async function getTaskFromTaskCenter() {
+  if (process.env.TASK_CENTER_URL) {
+    try {
+      const apiKey = process.env.TASK_CENTER_API_KEY;
+      if (!apiKey) {
+        return;
+      }
+      const updateUrl = `${process.env.TASK_CENTER_URL}/api/users/${process.env.TASK_CENTER_USER_ID}/tasks`;
+      const response = await fetch(updateUrl, {
+        method: 'GET',
+        headers: {
+          'api-key': apiKey,
+          'Content-Type': 'application/json'
+        }
+      });
+      if (!response.ok) {
+        throw new Error(`Failed to fetch task from Task Center: ${response.status}`);
+      }
+      const tasks = await response.json();
+      return tasks;
+    } catch (error) {
+      console.error(`[Failed to fetch task from Task Center:`, error);
+      return null;
+    }
+  }
 }
 
 export async function runTaskById(task: Task) {
@@ -202,24 +216,32 @@ export async function runTaskById(task: Task) {
     return res;
   }
 
-
-  async function updateTaskCenter(taskId: string, status: string, response: any) {
-    if (process.env.TASK_CENTER_URL) {
-      try {
-        const updateUrl = `${process.env.TASK_CENTER_URL}/api/tasks/${taskId}`;
-        await fetch(updateUrl, {
-          method: 'PUT',
-          headers: {
-            'Authorization': `Bearer ${process.env.TASK_CENTER_API_KEY}`,
-            'Content-Type': 'application/json'
-          },
-          body: JSON.stringify({
-            status: status,
-            response: response
-          })
-        });
-      } catch (error) {
-        console.error(`[Task ${taskId}] Failed to update Task Center:`, error);
+async function updateTaskCenter(taskId: string, status: string, response: any) {
+  console.log("Updating task to center.....")
+  if (process.env.TASK_CENTER_URL) {
+    try {
+      const apiKey = process.env.TASK_CENTER_API_KEY;
+      if (!apiKey) {
+        return;
       }
+      const updateUrl = `${process.env.TASK_CENTER_URL}/api/tasks/${taskId}`;
+      const resultUpdate = await fetch(updateUrl, {
+        method: 'PUT',
+        headers: {
+          'api-key': apiKey,
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify({
+          status: status,
+          response: response
+        })
+      });
+      console.log("resultUpdate",resultUpdate);
+      if (!resultUpdate.ok) {
+        throw new Error(`Failed to update task in Task Center: ${resultUpdate.status}`);
+      }
+    } catch (error) {
+      console.error(`[Task ${taskId}] Failed to update Task Center:`, error);
     }
   }
+}

@@ -31,8 +31,8 @@ interface Task {
   status: string; 
   profileId: number | null;
   scriptId: number | null;  
-  profileData: unknown;
-  scriptData: unknown;
+  profile: unknown;
+  script: unknown;
   request: unknown;
   response: unknown;
   created: Date;
@@ -48,7 +48,7 @@ interface TaskDetailsModalProps {
 const TaskDetailsModal = ({ task, isOpen, onClose }: TaskDetailsModalProps) => {
   if (!task) return null;
   const [localProfileData, setLocalProfileData] = useState<NonNullable<TaskCenterTask['profile']> | null>(
-    task.profileData ? { ...(task.profileData as NonNullable<TaskCenterTask['profile']>) } : null
+    task.profile ? { ...(task.profile as NonNullable<TaskCenterTask['profile']>) } : null
   );
   
   const profileName = localProfileData?.name ?? 'No profile';
@@ -258,10 +258,10 @@ const TaskDetailsModal = ({ task, isOpen, onClose }: TaskDetailsModalProps) => {
           </TabsContent>
 
           <TabsContent value="profile" className="space-y-4 w-full min-w-0">
-            {task.profileData ? (
+            {task.profile ? (
               <Textarea
                 className="font-mono text-sm"
-                value={JSON.stringify(task.profileData, null, 2)}
+                value={JSON.stringify(task.profile, null, 2)}
               />
             ) : (
               <p>No profile data available for this task</p>
@@ -270,10 +270,10 @@ const TaskDetailsModal = ({ task, isOpen, onClose }: TaskDetailsModalProps) => {
 
           <TabsContent value="script" className="space-y-4 w-full min-w-0">
 
-            {task.scriptData ? (
+            {task.script ? (
                 <Textarea
                   className="font-mono text-sm"
-                  value={JSON.stringify(task.scriptData, null, 2)}
+                  value={JSON.stringify(task.script, null, 2)}
                 />
               ) : (
                 <p>No script data available for this task</p>
@@ -306,8 +306,8 @@ const TaskDetailsModal = ({ task, isOpen, onClose }: TaskDetailsModalProps) => {
                   name: task.name,
                   description: task.description,
                   status: task.status,                  
-                  profileData: task.profileData,
-                  scriptData: task.scriptData,
+                  profileData: task.profile,
+                  scriptData: task.script,
                   request: task.request,
                   response: task.response,
                   created: task.created,
