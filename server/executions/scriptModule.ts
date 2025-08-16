@@ -1,5 +1,5 @@
 import * as path from "path";
-import { ORIGINAL_CWD } from "../config";
+import { ORIGINAL_CWD } from "../middlewares/scriptManager";
 
 
 // Simple mutex implementation for module loading

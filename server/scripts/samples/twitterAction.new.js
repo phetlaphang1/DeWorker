@@ -17,6 +17,8 @@ const postURL = requestData.URL;
 const content = requestData.content;
 const imageURL = requestData.imageURL;
 
+
+
 if (postURL) {
     // await page.goto(postURL);
     await twt.findPostURL(page, postURL);
@@ -54,4 +56,8 @@ if (postURL) {
 }
 
 await gen.takeScreen(page, path.join("output","result.png"));
+
+
+
+
 

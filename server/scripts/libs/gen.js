@@ -52,6 +52,29 @@ async function takeScreen(page, filePath) {
     });
 }
 
+export async function postToWebhook(url, postData) {
+    try {                            
+        const response = await fetch(url, {
+        method: 'POST',
+        headers: {
+            'Content-Type': 'application/json'
+        },
+        // Convert the JavaScript object to a JSON string.
+        body: JSON.stringify(postData)
+        });
+
+        // Check if the request was successful
+        if (response.ok) {
+        const data = await response.json();
+        console.log('Success:', data);
+        } else {
+        console.error('Request failed with status:', response);
+        }
+    } catch (error) {
+      console.error('An error occurred:', error);
+    }
+  }
+
 export async function saveFileFromURL(url, filepath) {
     return new Promise((resolve, reject) => {
         const file = fs.createWriteStream(filepath);
@@ -93,5 +116,6 @@ export function deleteFile(filepath) {
         });
     });
 }
+
 
 export { setupProxy, loadCookie, loadCookieFromConfig, saveCookie, takeScreen };

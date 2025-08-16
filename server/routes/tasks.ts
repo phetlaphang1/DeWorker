@@ -15,7 +15,7 @@ import {
 } from "../executions/execution";
 
 import { getLog, getOutput, getOutputFile } from "../middlewares/logAndOuput";
-import { TASKS_PROFILE } from "../config";
+import { TASKS_PROFILE } from "../middlewares/scriptManager";
 import { runTaskById, getTaskFromTaskCenter } from "../middlewares/taskManager";
 
 export function registerTaskRoutes(app: Express) {
@@ -310,8 +310,7 @@ export function registerTaskRoutes(app: Express) {
       }
 
       // Get task profile folder for Chrome process termination
-      const folderName = task.id.toString();
-      const taskProfilePath = path.join(TASKS_PROFILE, folderName);
+      const taskProfilePath = path.join(TASKS_PROFILE, (task.profileId as any).toString(), taskId.toString());
 
       // Terminate Chrome processes using this task's profile
       const profileDir = path.join(taskProfilePath, "chrome-profile");

@@ -9,6 +9,7 @@ async function pause(time) {
 }
 
 async function click(page, xpath, index = null) {
+    console.log("Click: " + xpath);
     try {
         const element = await getElement(page, xpath, index);
         await element.click();
@@ -20,6 +21,7 @@ async function click(page, xpath, index = null) {
 }
 
 async function type(page, xpath, text) {
+    console.log("Type: " + text + " in " + xpath);
     const element = await page.waitForSelector("::-p-xpath(" + xpath + ")");
     await element.type(text);
 }

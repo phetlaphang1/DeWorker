@@ -1,7 +1,6 @@
 import fsPromises from "fs/promises";
 import path from "path";
-import type { Profile } from '@shared/schema';
-import { ORIGINAL_CWD, LOCAL_PROFILE } from "../config";
+import { ORIGINAL_CWD, LOCAL_PROFILE } from "../middlewares/scriptManager";
 import { Express, Request } from "express";
 import { storage } from "../services/storage";
 import fs from "fs";
@@ -11,34 +10,17 @@ import {
   validateScript,
   killChromeProcessesUsingProfile
 } from "../executions/execution";
-import { ExecutionConfig } from "../executions/executionTypes";
+
 import { getLog, getOutput, getOutputFile } from "../middlewares/logAndOuput";
-import { ProfileManager } from "../middlewares/profileManager";
+import { ProfileManager, runProfileById } from "../middlewares/profileManager";
+import { ExecutionResult } from "../executions/executionTypes";
 
 // Create instance of ProfileManager
 const profileManager = new ProfileManager();
 
 export function registerProfileRoutes(app: Express) {
 
-  // Helper function to update profile status in config.json
-  async function updateProfileStatusInConfig(profileId: number, status: string) {
-    try {
-      const configPath = path.join(LOCAL_PROFILE, profileId.toString(), 'config.json');
-
-      // Read existing config
-      const configData = await fsPromises.readFile(configPath, 'utf8');
-      const config = JSON.parse(configData);
-
-      // Update status
-      config.status = status;
-
-      // Write back to file
-      await fsPromises.writeFile(configPath, JSON.stringify(config, null, 2));
-      console.log(`Updated profile ${profileId} status to ${status} in config.json`);
-    } catch (error) {
-      console.error(`Failed to update status in config.json for profile ${profileId}:`, error);
-    }
-  }
+ 
   // Create new profile
   app.post("/api/profiles", async (req, res) => {
     try {
@@ -291,112 +273,33 @@ export function registerProfileRoutes(app: Express) {
   app.post("/api/profiles/:id/launch", async (req: Request<{id: string}, any, any>, res) => {
     const id = parseInt(req.params.id);
     try {
-
-      // Update profile status to COMPLETED
-      await storage.updateProfile(id, { status: "RUNNING" });
-      await updateProfileStatusInConfig(id, "RUNNING");
-
-      const profile = await storage.getProfile(id);
-
-      if (!profile) {
-        return res.status(404).json({ message: "Profile not found" });
-      }
-
-      // Profile will be updated to COMPLETED or FAILED after execution
-
-      console.log(
-        `[Profile ${id}] Starting browser automation for: ${profile.name}`,
-      );
-
-      // Using local profileManager instance
-
-
-      // Read profile configuration
-      const profilePath = await profileManager.getProfileFolder(id);
-      if (!profilePath) {
-        return res.status(404).json({ message: "Profile folder not found" });
-      }
-      const taskPath = path.join(profilePath, "local");;
-
-      // Read profile configuration using shared utility
-      const profileConfig = await readProfileConfig(profilePath, profile);
-
-      // Prepare execution config
-      const executionConfig: ExecutionConfig = {
-        id: id.toString(),
-        profileId: id,
-        name: profile.name,
-        isHeadless: profileConfig.isHeadless || false,
-        isIncognito: profileConfig.isIncognito || false,
-        userAgent: profileConfig.userAgent || "chrome-windows",
-        viewportWidth: profileConfig.viewportWidth || 1280,
-        viewportHeight: profileConfig.viewportHeight || 720,
-        timezone: profileConfig.timezone || "UTC",
-        language: profileConfig.language || "en-US",
-        useProxy: profileConfig.useProxy || false,
-        proxyType: profileConfig.proxyType || "http",
-        proxyHost: profileConfig.proxyHost || "",
-        proxyPort: profileConfig.proxyPort || "",
-        proxyUsername: profileConfig.proxyUsername,
-        proxyPassword: profileConfig.proxyPassword,
-        chromeProfilePath: path.join(profilePath, "chrome-profile"),
-        scriptPath: path.join(taskPath, "script.js"),
-        requestPath: path.join(taskPath, "request.json")
-      };
-
-      // Execute script using shared function
-      const result = await executeScript(
-        executionConfig,
-        profilePath,
-        taskPath,
-        "profile",
-        id
-      );
-
-      // This will be updated after execution result
-
-      if (result && result.status === "COMPLETED") {
-        // Update profile status to COMPLETED
-        await storage.updateProfile(id, { status: "COMPLETED" });
-        await updateProfileStatusInConfig(id, "COMPLETED");
-
+      const result = await runProfileById(id);
+      
+      // Update profile status based on the result
+      await storage.updateProfile(id, { status: result.status });
+      await profileManager.updateProfileStatusInConfig(id, result.status);
+      
+      if (result.status === "COMPLETED") {
         res.json({
-          message: `Profile [${id}] Executed Completely`,
           status: "success",
-          execution: result,
-        });
-      } else if (result && result.status === "FAILED") {
-        // Update profile status to FAILED
-        await storage.updateProfile(id, { status: "FAILED" });
-        await updateProfileStatusInConfig(id, "FAILED");
-
-        res.status(500).json({
-          message: "Script execution failed",
-          error: result.error,
+          message: `Profile [${id}] Executed Completely`,
           execution: result,
         });
       } else {
-        // Update profile status to FAILED for unknown execution result
-        await storage.updateProfile(id, { status: "FAILED" });
-        await updateProfileStatusInConfig(id, "FAILED");
-
-        // Handle case where result is undefined or has unexpected structure
         res.status(500).json({
-          message: "Script execution failed",
-          error: "Unknown execution result",
+          message: `Profile [${id}] execution failed`,
+          error: result.error,
           execution: result,
         });
       }
     } catch (error) {
-      console.error("Launch profile error:", error);
-      // Update profile status to FAILED on error
-      try {
-        await storage.updateProfile(id, { status: "FAILED" });
-        await updateProfileStatusInConfig(id, "FAILED");
-      } catch (statusError) {
-        console.error("Failed to update profile status:", statusError);
-      }
-      res.status(500).json({ message: "Failed to launch profile" });
+      console.error('Error launching profile:', error);
+      const errorMessage = error instanceof Error ? error.message : String(error);
+      res.status(500).json({ 
+        message: 'Failed to launch profile',
+        error: errorMessage,
+        execution: error,
+      });
     }
   });
 
@@ -427,7 +330,7 @@ export function registerProfileRoutes(app: Express) {
 
       // Update profile status to FAILED when stopped by user
       await storage.updateProfile(id, { status: "FAILED" });
-      await updateProfileStatusInConfig(id, "FAILED");
+      await profileManager.updateProfileStatusInConfig(id, "FAILED");
 
       // Get profile folder for Chrome process termination
 

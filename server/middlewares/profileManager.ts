@@ -1,7 +1,16 @@
 import fsPromises from "fs/promises";
 import path from "path";
 import type { Profile } from '@shared/schema';
-import { LOCAL_PROFILE } from "../config";
+import {
+  executeScript,
+  readProfileConfig,
+  validateScript,
+  killChromeProcessesUsingProfile
+} from "../executions/execution";
+import { LOCAL_PROFILE } from "./scriptManager";
+import { storage } from "../services/storage";
+import { ExecutionResult, ExecutionConfig } from "../executions/executionTypes";
+
 
 export class ProfileManager {
   async ensureProfilesDirectory(): Promise<void> {
@@ -219,87 +228,23 @@ console.log("Screenshot saved successfully!");
     }
   }
 
-  async getOutputFolder(profileId: number): Promise<{ path: string; files: any[] }> {
+   // Helper function to update profile status in config.json
+  async updateProfileStatusInConfig(profileId: number, status: string) {
     try {
-      const profilePath = path.join(LOCAL_PROFILE, profileId.toString());
-      const outputPath = path.join(profilePath, 'output');
+      const configPath = path.join(LOCAL_PROFILE, profileId.toString(), 'config.json');
 
-      // Check if output folder exists
-      const outputExists = await fsPromises.access(outputPath).then(() => true).catch(() => false);
+      // Read existing config
+      const configData = await fsPromises.readFile(configPath, 'utf8');
+      const config = JSON.parse(configData);
 
-      if (!outputExists) {
-        return {
-          path: outputPath,
-          files: []
-        };
-      }
+      // Update status
+      config.status = status;
 
-      // Read all files in the output directory
-      const files = await fsPromises.readdir(outputPath, { withFileTypes: true });
-      const fileList = await Promise.all(
-        files.map(async (file) => {
-          try {
-            const filePath = path.join(outputPath, file.name);
-            const stats = await fsPromises.stat(filePath);
-            
-            return {
-              name: file.name,
-              size: stats.size,
-              type: file.isDirectory() ? 'directory' : 'file',
-              modified: stats.mtime,
-              isImage: ['.png', '.jpg', '.jpeg', '.gif'].includes(path.extname(file.name).toLowerCase())
-            };
-          } catch (error) {
-            console.error(`Error reading file stats for ${file.name}:`, error);
-            return {
-              name: file.name,
-              size: 0,
-              type: 'unknown',
-              modified: null,
-              isImage: false
-            };
-          }
-        })
-      );
-
-      return {
-        path: outputPath,
-        files: fileList.sort((a, b) => a.name.localeCompare(b.name))
-      };
+      // Write back to file
+      await fsPromises.writeFile(configPath, JSON.stringify(config, null, 2));
+      console.log(`Updated profile ${profileId} status to ${status} in config.json`);
     } catch (error) {
-      console.error(`Error reading output folder for profile ${profileId}:`, error);
-      return {
-        path: path.join(LOCAL_PROFILE, profileId.toString(), 'output'),
-        files: []
-      };
-    }
-  }
-
-  async getLogFile(profileId: number): Promise<string | null> {
-    const profilePath = path.join(LOCAL_PROFILE, profileId.toString());
-    const logPath = path.join(profilePath, 'script.log');
-
-    try {
-      const logContent = await fsPromises.readFile(logPath, 'utf-8');
-      return logContent;
-    } catch (error) {
-      // Log file doesn't exist or can't be read
-      return null;
-    }
-  }
-
-  async writeLogFile(profileId: number, logContent: string): Promise<void> {
-    const profilePath = path.join(LOCAL_PROFILE, profileId.toString());
-    const logPath = path.join(profilePath, 'script.log');
-
-    try {
-      // Append to existing log file or create new one
-      const timestamp = new Date().toISOString();
-      const logEntry = `\n=== Script Execution ${timestamp} ===\n${logContent}`;
-      await fsPromises.appendFile(logPath, logEntry);
-      console.log(`Log saved for profile ${profileId}`);
-    } catch (error) {
-      console.error(`Error writing log file for profile ${profileId}:`, error);
+      console.error(`Failed to update status in config.json for profile ${profileId}:`, error);
     }
   }
 
@@ -319,5 +264,112 @@ console.log("Screenshot saved successfully!");
     };
 
     return userAgents[profile.browser as keyof typeof userAgents] || userAgents['chrome-windows'];
-  }
+  }  
 }
+
+export async function runProfileById(id: number): Promise<ExecutionResult> {
+  const profileManager: ProfileManager = new ProfileManager();
+  try {
+    // Update profile status to RUNNING
+    await storage.updateProfile(id, { status: "RUNNING" });
+    await profileManager.updateProfileStatusInConfig(id, "RUNNING");
+
+    const profile = await storage.getProfile(id);
+
+    if (!profile) {
+      return {
+        status: "FAILED",
+        message: "Profile not found",
+        duration: 0,
+        timestamp: new Date().toISOString(),
+        browserType: "",
+        profileId: id,
+        profileName: "",
+        error: "Profile not found"
+      };
+    }
+
+      // Profile will be updated to COMPLETED or FAILED after execution
+
+      console.log(
+        `[Profile ${id}] Starting browser automation for: ${profile.name}`,
+      );
+
+      // Using local profileManager instance
+
+
+      // Read profile configuration
+      const profilePath = await profileManager.getProfileFolder(id);
+      if (!profilePath) {
+        return {
+          status: "FAILED",
+          message: "Profile folder not found",
+          duration: 0,
+          timestamp: new Date().toISOString(),
+          browserType: "",
+          profileId: id,
+          profileName: profile?.name || "",
+          error: "Profile folder not found"
+        };
+      }
+      const taskPath = path.join(profilePath, "local");;
+
+      // Read profile configuration using shared utility
+      const profileConfig = await readProfileConfig(profilePath, profile);
+
+      // Prepare execution config
+      const executionConfig: ExecutionConfig = {
+        id: id.toString(),
+        profileId: id,
+        name: profile.name,
+        isHeadless: profileConfig.isHeadless || false,
+        isIncognito: profileConfig.isIncognito || false,
+        userAgent: profileConfig.userAgent || "chrome-windows",
+        viewportWidth: profileConfig.viewportWidth || 1280,
+        viewportHeight: profileConfig.viewportHeight || 720,
+        timezone: profileConfig.timezone || "UTC",
+        language: profileConfig.language || "en-US",
+        useProxy: profileConfig.useProxy || false,
+        proxyType: profileConfig.proxyType || "http",
+        proxyHost: profileConfig.proxyHost || "",
+        proxyPort: profileConfig.proxyPort || "",
+        proxyUsername: profileConfig.proxyUsername,
+        proxyPassword: profileConfig.proxyPassword,
+        chromeProfilePath: path.join(profilePath, "chrome-profile"),
+        scriptPath: path.join(taskPath, "script.js"),
+        requestPath: path.join(taskPath, "request.json")
+      };
+
+      // Execute script using shared function
+      const result = await executeScript(
+        executionConfig,
+        profilePath,
+        taskPath,
+        "profile",
+        id
+      );
+
+      return result;      
+    } catch (error) {
+      console.error("Launch profile error:", error);
+      // Update profile status to FAILED on error
+      try {
+        await storage.updateProfile(id, { status: "FAILED" });
+        await profileManager.updateProfileStatusInConfig(id, "FAILED");
+      } catch (statusError) {
+        console.error("Failed to update profile status:", statusError);
+      }
+      const errorMessage = error instanceof Error ? error.message : String(error);
+      return {
+        status: "FAILED",
+        message: "Failed to launch profile",
+        duration: 0,
+        timestamp: new Date().toISOString(),
+        browserType: "",
+        profileId: id,
+        profileName: "",
+        error: errorMessage
+      };
+    }
+}
+  

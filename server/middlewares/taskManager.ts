@@ -1,12 +1,10 @@
 import { Task, TaskCenterTask } from "../../shared/schema";
 import * as fs from "fs";
 import * as path from "path";
-import { LOCAL_PROFILE, TASKS_PROFILE } from "../config";
+import { storage } from "../services/storage";
 import { ExecutionConfig } from "../executions/executionTypes";
 import { executeScript } from "../executions/execution";
-import { storage } from "../services/storage";
-
-
+import { LOCAL_PROFILE, TASKS_PROFILE, isTaskRunning, getRunningTaskCount } from "./scriptManager";
 
 export async function setupAutoRun() {
   const enabled = process.env.AUTO_RUN_ENABLE === 'true';
@@ -15,20 +13,37 @@ export async function setupAutoRun() {
   if (!enabled) return;
 
   const autoRun = async () => {
-    console.log("Auto Run");
     try {      
-      const tasks = await getTaskFromTaskCenter();      
-      // Process tasks
-      for (const task of tasks) {
-        if (task.status === 'READY') {
-          try {
-            console.log("start auto run...");
-            await runTaskById(task as Task);
-          } catch (error) {
-            console.error(`Failed to auto-run task ${task.id}:`, error);
-          }
+      const runningCount = await getRunningTaskCount();
+      if (runningCount > 0) {
+        console.log("Auto run is disabled because there are running scripts");
+        return;
+      }
+      const tasks = await getTaskFromTaskCenter();   
+      if(!tasks){
+        console.log("No tasks found");
+        return;
+      }   
+
+      let task: Task | undefined;
+      for (const centerTask of tasks) {
+        if (centerTask.status === 'READY') {
+          task = centerTask;
+          break;
         }
       }
+      if(!task){
+        console.log("No ready task found");
+        return;
+      }else{
+        try {            
+          console.log("start auto run...");
+          await runTaskById(task);
+        } catch (error) {
+          console.error(`Failed to auto-run task ${task.id}:`, error);
+        }
+      }     
+    
     } catch (error) {
       console.error('Auto-run error:', error);
     }
@@ -38,39 +53,13 @@ export async function setupAutoRun() {
   setInterval(autoRun, interval);
 }
 
-export async function getTaskFromTaskCenter() {
-  if (process.env.TASK_CENTER_URL) {
-    try {
-      const apiKey = process.env.TASK_CENTER_API_KEY;
-      if (!apiKey) {
-        return;
-      }
-      const updateUrl = `${process.env.TASK_CENTER_URL}/api/users/${process.env.TASK_CENTER_USER_ID}/tasks`;
-      const response = await fetch(updateUrl, {
-        method: 'GET',
-        headers: {
-          'api-key': apiKey,
-          'Content-Type': 'application/json'
-        }
-      });
-      if (!response.ok) {
-        throw new Error(`Failed to fetch task from Task Center: ${response.status}`);
-      }
-      const tasks = await response.json();
-      return tasks;
-    } catch (error) {
-      console.error(`[Failed to fetch task from Task Center:`, error);
-      return null;
-    }
-  }
-}
-
-export async function runTaskById(task: Task) {
-    let res: any;        
+export async function runTaskById(task: Task) {        
     try {    
-    
-      console.log(task.profile );
-      console.log(task.script);
+      if(await isTaskRunning(task.id)){
+        throw new Error(`Task ${task.id} is already running`);
+      }
+      // console.log(task.profile );
+      // console.log(task.script);
       const taskId: string = task.id.toString();
       const profileData = task.profile as TaskCenterTask['profile'] | null;
       const dedicatedProfileId = profileData?.dedicatedProfileId ?? null;      
@@ -159,10 +148,12 @@ export async function runTaskById(task: Task) {
         await fs.promises.writeFile(scriptPath, scriptContent, 'utf8');
         console.log(`[Task ${taskId}] Created script.js`);
   
-        // Write script file
+        // Write request file
         const request = task.request;
         const requestPath = path.join(taskPath, 'request.json');
-        await fs.promises.writeFile(requestPath,  JSON.stringify(request, null, 2), 'utf8');
+        // Handle both string and object formats
+        const requestData = typeof request === 'string' ? request : JSON.stringify(request, null, 2);
+        await fs.promises.writeFile(requestPath, requestData, 'utf8');
         console.log(`[Task ${taskId}] Created request.json`);
   
         // Prepare execution config
@@ -213,19 +204,48 @@ export async function runTaskById(task: Task) {
       throw error;
     }
   
-    return res;
   }
 
-async function updateTaskCenter(taskId: string, status: string, response: any) {
-  console.log("Updating task to center.....")
+export async function getTaskFromTaskCenter() {
   if (process.env.TASK_CENTER_URL) {
     try {
       const apiKey = process.env.TASK_CENTER_API_KEY;
       if (!apiKey) {
         return;
       }
-      const updateUrl = `${process.env.TASK_CENTER_URL}/api/tasks/${taskId}`;
-      const resultUpdate = await fetch(updateUrl, {
+      const updateUrl = `${process.env.TASK_CENTER_URL}/api/users/${process.env.TASK_CENTER_USER_ID}/tasks`;
+      const response = await fetch(updateUrl, {
+        method: 'GET',
+        headers: {
+          'api-key': apiKey,
+          'Content-Type': 'application/json'
+        }
+      });
+      if (!response.ok) {
+        console.log(`Failed to fetch task from Task Center`);
+        return null;
+      }
+      const tasks = await response.json();
+      return tasks;
+    } catch (error) {
+      console.log(`Failed to fetch task from Task Center`);
+      return null;
+    }
+  }
+}
+
+async function updateTaskCenter(taskId: string, status: string, response: any) {
+  
+  if (process.env.TASK_CENTER_URL) {
+    try {
+      const apiKey = process.env.TASK_CENTER_API_KEY;
+      const userId = process.env.TASK_CENTER_USER_ID;
+      if (!apiKey) {
+        return;
+      }      
+      const updateUrl = `${process.env.TASK_CENTER_URL}/api/users/${userId}/tasks/${taskId}`;
+      console.log("Updating task to center.....", updateUrl)
+      const updateResult = await fetch(updateUrl, {
         method: 'PUT',
         headers: {
           'api-key': apiKey,
@@ -234,11 +254,10 @@ async function updateTaskCenter(taskId: string, status: string, response: any) {
         body: JSON.stringify({
           status: status,
           response: response
-        })
+        }),
       });
-      console.log("resultUpdate",resultUpdate);
-      if (!resultUpdate.ok) {
-        throw new Error(`Failed to update task in Task Center: ${resultUpdate.status}`);
+      if (!updateResult.ok) {
+        throw new Error(`Failed to update task in Task Center: ${updateResult.status}`);
       }
     } catch (error) {
       console.error(`[Task ${taskId}] Failed to update Task Center:`, error);

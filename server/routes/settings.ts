@@ -1,6 +1,6 @@
 import type { Express } from "express";
 import { killAllChromeProcesses } from "../executions/execution";
-import { runningTasks, runningProfiles } from '../executions/scriptRunner';
+import { getRunningProfileCount, getRunningTaskCount } from '../middlewares/scriptManager';
 
 export function registerSettingsRoutes(app: Express): void {
   // Add Chrome process termination endpoint
@@ -19,10 +19,19 @@ export function registerSettingsRoutes(app: Express): void {
   });
 
   // Add execution status endpoint
-  app.get('/api/execution-status', (req, res) => {
-    res.json({
-      runningTasks,
-      runningProfiles
-    });
+  app.get('/api/execution-status', async (req, res) => {
+    try {
+      const runningTasks = await getRunningTaskCount();
+      const runningProfiles = await getRunningProfileCount();
+      res.json({
+        runningTasks,
+        runningProfiles
+      });
+    } catch (error) {
+      console.error('Error getting execution status:', error);
+      res.status(500).json({
+        error: 'Failed to get execution status'
+      });
+    }
   });
 }

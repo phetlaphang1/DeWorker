@@ -1,6 +1,6 @@
 import { storage } from "../services/storage";
 import path from "path";
-import { LOCAL_PROFILE, TASKS_PROFILE } from "../config";
+import { LOCAL_PROFILE, TASKS_PROFILE } from "./scriptManager";
 
 /**
  * Get profile ID associated with a task ID

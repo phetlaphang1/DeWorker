@@ -1,7 +1,7 @@
 import { promises as fs } from "fs";
 import path from "path";
 import { ExecutionConfig, ExecutionResult } from "./executionTypes";
-import { ORIGINAL_CWD } from "../config";
+import { ORIGINAL_CWD } from "../middlewares/scriptManager";
 import { Profile } from "@shared/schema";
 import { exec, fork } from "child_process";
 import { promisify } from "util";
@@ -131,7 +131,7 @@ export async function executeScript(
       
       // Fork executionScript.ts as a child process
       // const script = fork(path.join(path.dirname(fileURLToPath(import.meta.url)), "scriptRunner"));
-      const script = fork(path.join(ORIGINAL_CWD, "server", "services", "executions", "scriptRunner"));
+      const script = fork(path.join(ORIGINAL_CWD, "server", "executions", "scriptRunner"));
       
       // Send execution parameters to child process
       script.send({
