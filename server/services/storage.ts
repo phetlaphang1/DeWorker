@@ -117,11 +117,9 @@ export class MemStorage implements IStorage {
     const profile: Profile = {
       id: insertProfile.id!,        
       name: insertProfile.name,      
-      description: insertProfile.description || null,
-      status: 'READY',
+      description: insertProfile.description || null,      
       isHeadless: insertProfile.isHeadless || false,
-      isIncognito: insertProfile.isIncognito || false,
-      created: new Date(),
+      isIncognito: insertProfile.isIncognito || false,      
       browser: insertProfile.browser || 'chrome-windows',
       userAgent: insertProfile.userAgent || null,
       customUserAgent: insertProfile.customUserAgent || null,
@@ -138,6 +136,8 @@ export class MemStorage implements IStorage {
       customField: typeof insertProfile.customField === 'string' ? 
         JSON.parse(insertProfile.customField) : 
         insertProfile.customField || {},
+        status: 'READY',
+      created: new Date(),
       lastUsed: null
     };
     

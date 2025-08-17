@@ -31,30 +31,12 @@ export class ProfileManager {
       await fsPromises.mkdir(profilePath, { recursive: true });
       await fsPromises.mkdir(path.join(profilePath, "local"), { recursive: true });
 
-      // Create config.json with profile information
-      const configData = {
-        id: profile.id.toString(),
-        name: profile.name,
-        isHeadless: profile.isHeadless || false,
-        isIncognito: profile.isIncognito || false,
-        description: profile.description || `Automatically generated profile ${profile.id}`,
-        userAgent: this.getProfileUserAgent(profile),
-        customUserAgent: profile.customUserAgent || "",
-        viewportWidth: profile.viewportWidth || 1280,
-        viewportHeight: profile.viewportHeight || 720,
-        timezone: profile.timezone || "America/New_York",
-        language: profile.language || "en-US",
-        useProxy: profile.useProxy || false,
-        proxyType: profile.proxyType || "http",
-        proxyHost: profile.proxyHost || "",
-        proxyPort: profile.proxyPort || "",
-        proxyUsername: profile.proxyUsername || "",
-        proxyPassword: profile.proxyPassword || "",
-        customField: profile.customField ?? {},
-        created: new Date(profile.created).toISOString(),
-        lastModified: new Date().toISOString(),
-        status: "READY"
-      };
+      // Create config.json with profile information    
+      let configData: any = profile;
+      configData.created = new Date(profile.created).toISOString(),
+      configData.lastModified = new Date().toISOString(),
+      configData.status = "READY";
+
 
       await fsPromises.writeFile(
         path.join(profilePath, 'config.json'),
@@ -100,32 +82,7 @@ console.log("Screenshot saved successfully!");
         try {
           // Check if config.json exists
           const configData = await fsPromises.readFile(configPath, 'utf8');
-          const config = JSON.parse(configData);
-
-          const profile: Profile = {
-            id: parseInt(config.id),
-            name: config.name,
-            description: config.description || null,
-            isHeadless: config.isHeadless || false,
-            isIncognito: config.isIncognito || false,
-            browser: config.browser || 'chrome-windows',
-            userAgent: config.userAgent || null,
-            customUserAgent: config.customUserAgent || null,
-            viewportWidth: config.viewportWidth || 1280,
-            viewportHeight: config.viewportHeight || 720,
-            timezone: config.timezone || "America/New_York",
-            language: config.language || "en-US",
-            useProxy: config.useProxy || false,
-            proxyType: config.proxyType || "http",
-            proxyHost: config.proxyHost || null,
-            proxyPort: config.proxyPort || null,
-            proxyUsername: config.proxyUsername || null,
-            proxyPassword: config.proxyPassword || null,
-            customField: config.customField ?? {},
-            status: config.status || 'READY', // Load status from config or default
-            created: new Date(config.created || new Date().toISOString()),
-            lastUsed: null
-          };
+          const profile = JSON.parse(configData);
 
           profiles.push(profile);
         } catch (error) {
@@ -198,31 +155,8 @@ console.log("Screenshot saved successfully!");
     if (!profilePath) return;
 
     try {
-      const configPath = path.join(profilePath, 'config.json');
-      const configData = {
-        id: profile.id.toString(),
-        name: profile.name,
-        description: profile.description || `Automatically generated profile ${profile.id}`,
-        isHeadless: profile.isHeadless || false,
-        isIncognito: profile.isIncognito || false,
-        userAgent: this.getProfileUserAgent(profile),
-        customUserAgent: profile.customUserAgent || "",
-        viewportWidth: profile.viewportWidth || 1280,
-        viewportHeight: profile.viewportHeight || 720,
-        timezone: profile.timezone || "America/New_York",
-        language: profile.language || "en-US",
-        useProxy: profile.useProxy || false,
-        proxyType: profile.proxyType || "http",
-        proxyHost: profile.proxyHost || "",
-        proxyPort: profile.proxyPort || "",
-        proxyUsername: profile.proxyUsername || "",
-        proxyPassword: profile.proxyPassword || "",
-        customField: profile.customField ?? {},
-        created: new Date(profile.created).toISOString(),
-        lastModified: new Date().toISOString()
-      };
-
-      await fsPromises.writeFile(configPath, JSON.stringify(configData, null, 2), 'utf8');
+      const configPath = path.join(profilePath, 'config.json');      
+      await fsPromises.writeFile(configPath, JSON.stringify(profile, null, 2), 'utf8');
     } catch (error) {
       console.error(`Failed to update profile info for ID ${profile.id}:`, error);
     }
@@ -316,29 +250,10 @@ export async function runProfileById(id: number): Promise<ExecutionResult> {
 
       // Read profile configuration using shared utility
       const profileConfig = await readProfileConfig(profilePath, profile);
-
-      // Prepare execution config
-      const executionConfig: ExecutionConfig = {
-        id: id.toString(),
-        profileId: id,
-        name: profile.name,
-        isHeadless: profileConfig.isHeadless || false,
-        isIncognito: profileConfig.isIncognito || false,
-        userAgent: profileConfig.userAgent || "chrome-windows",
-        viewportWidth: profileConfig.viewportWidth || 1280,
-        viewportHeight: profileConfig.viewportHeight || 720,
-        timezone: profileConfig.timezone || "UTC",
-        language: profileConfig.language || "en-US",
-        useProxy: profileConfig.useProxy || false,
-        proxyType: profileConfig.proxyType || "http",
-        proxyHost: profileConfig.proxyHost || "",
-        proxyPort: profileConfig.proxyPort || "",
-        proxyUsername: profileConfig.proxyUsername,
-        proxyPassword: profileConfig.proxyPassword,
-        chromeProfilePath: path.join(profilePath, "chrome-profile"),
-        scriptPath: path.join(taskPath, "script.js"),
-        requestPath: path.join(taskPath, "request.json")
-      };
+      const executionConfig: ExecutionConfig = profileConfig;
+      executionConfig.chromeProfilePath = path.join(profilePath, "chrome-profile"),
+      executionConfig.scriptPath = path.join(taskPath, "script.js"),
+      executionConfig.requestPath = path.join(taskPath, "request.json")
 
       // Execute script using shared function
       const result = await executeScript(
@@ -372,4 +287,5 @@ export async function runProfileById(id: number): Promise<ExecutionResult> {
       };
     }
 }
+
   

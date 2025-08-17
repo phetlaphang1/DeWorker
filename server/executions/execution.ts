@@ -120,7 +120,7 @@ export async function executeScript(
   id: number,
 ): Promise<ExecutionResult> {
   try {
-    console.log(`Killing Chrome processes using profile: ${profilePath}/chrome-profile`);
+    console.log(`Killing Chrome processes using profile: ${profilePath}\\chrome-profile`);
     await killChromeProcessesUsingProfile(path.join(profilePath, "chrome-profile"));
 
     try {

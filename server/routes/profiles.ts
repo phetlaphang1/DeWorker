@@ -1,6 +1,6 @@
 import fsPromises from "fs/promises";
 import path from "path";
-import { ORIGINAL_CWD, LOCAL_PROFILE } from "../middlewares/scriptManager";
+
 import { Express, Request } from "express";
 import { storage } from "../services/storage";
 import fs from "fs";
@@ -13,7 +13,9 @@ import {
 
 import { getLog, getOutput, getOutputFile } from "../middlewares/logAndOuput";
 import { ProfileManager, runProfileById } from "../middlewares/profileManager";
+import { ORIGINAL_CWD, LOCAL_PROFILE } from "../middlewares/scriptManager";
 import { ExecutionResult } from "../executions/executionTypes";
+
 
 // Create instance of ProfileManager
 const profileManager = new ProfileManager();
@@ -63,26 +65,7 @@ export function registerProfileRoutes(app: Express) {
         const existingProfile = await storage.getProfile(profile.id);
         if (!existingProfile) {
           // Profile exists in file system but not in memory, add it to storage with original ID
-          await storage.createProfile({
-            ...profile, // This includes the original profile.id
-            id:profile.id,
-            name: profile.name,
-            description: profile.description,
-            browser: profile.browser,
-            userAgent: profile.userAgent,
-            customUserAgent: profile.customUserAgent,
-            viewportWidth: profile.viewportWidth,
-            viewportHeight: profile.viewportHeight,
-            timezone: profile.timezone,
-            language: profile.language,
-            useProxy: profile.useProxy,
-            proxyType: profile.proxyType,
-            proxyHost: profile.proxyHost,
-            proxyPort: profile.proxyPort,
-            proxyUsername: profile.proxyUsername,
-            proxyPassword: profile.proxyPassword,
-            customField: profile.customField
-          } as any);
+          await storage.createProfile(profile as any);          
         }
       }
 
@@ -327,33 +310,26 @@ export function registerProfileRoutes(app: Express) {
       if (!profile) {
         return res.status(404).json({ message: "Profile not found" });
       }
+     
+      // Terminate Chrome processes using this profile
+      const chromeProfile = path.join(LOCAL_PROFILE, id.toString(), "chrome-profile");
+      await killChromeProcessesUsingProfile(chromeProfile);
+      console.log(`[Profile ${id}] Chrome processes terminated`);
 
+      // Log stop action to script.log
+      try {          
+        const logPath = path.join(LOCAL_PROFILE, id.toString(), "script.log");
+        const timestamp = new Date().toISOString();
+        const stopMessage = `\n=== Script Execution STOPPED ${timestamp} ===\nExecution was manually stopped by user.\nChrome processes terminated.\n=== End Stop Log ===\n`;        
+        await fs.promises.appendFile(logPath, stopMessage, "utf8");
+        console.log(`[Profile ${id}] Stop action logged to script.log`);
+      } catch (logError) {
+        console.error(`[Profile ${id}] Failed to log stop action:`, logError);
+      }
+    
       // Update profile status to FAILED when stopped by user
       await storage.updateProfile(id, { status: "FAILED" });
       await profileManager.updateProfileStatusInConfig(id, "FAILED");
-
-      // Get profile folder for Chrome process termination
-
-      const profileFolder = await profileManager.getProfileFolder(id);
-
-      if (profileFolder) {
-        // Terminate Chrome processes using this profile
-        const chromeProfile = path.join(profileFolder, "chrome-profile");
-        await killChromeProcessesUsingProfile(chromeProfile);
-        console.log(`[Profile ${id}] Chrome processes terminated`);
-
-        // Log stop action to script.log
-        const logPath = path.join(profileFolder, "script.log");
-        const timestamp = new Date().toISOString();
-        const stopMessage = `\n=== Script Execution STOPPED ${timestamp} ===\nExecution was manually stopped by user.\nChrome processes terminated.\n=== End Stop Log ===\n`;
-
-        try {
-          await fs.promises.appendFile(logPath, stopMessage, "utf8");
-          console.log(`[Profile ${id}] Stop action logged to script.log`);
-        } catch (logError) {
-          console.error(`[Profile ${id}] Failed to log stop action:`, logError);
-        }
-      }
 
       res.json({ message: "Profile execution stopped" });
     } catch (error) {

@@ -306,28 +306,9 @@ export default function TasksPanel({
     mutationFn: async (task: Task) => {
       // Create a profile from task data with name "Task [id] - copy"
       const profile = task.profile as TaskCenterTask['profile'] | null;
-
-      const profileData = {
-        name: `Task ${task.id} - copy`,
-        description: (profile as any).description || "",
-        isHeadless: (profile as any).isHeadless || false,  
-        isIncognito: (profile as any).isIncognito || false,
-        browser: (profile as any).browser,
-        userAgent: (profile as any).userAgent,
-        customUserAgent: (profile as any).customUserAgent || "",
-        viewportWidth: (profile as any).viewportWidth,
-        viewportHeight: (profile as any).viewportHeight,
-        timezone: (profile as any).timezone,
-        language: (profile as any).language,
-        useProxy: (profile as any).useProxy,
-        proxyType: (profile as any).proxyType,
-        proxyHost: (profile as any).proxyHost || "",
-        proxyPort: (profile as any).proxyPort || "",
-        proxyUsername: (profile as any).proxyUsername || "",
-        proxyPassword: (profile as any).proxyPassword || "",
-        customField: (profile as any).customField || null,      
-      };
-      
+      let profileData: any = profile;
+      profileData.name = `Task ${task.id} - copy`;
+    
       // Create the profile
       const newProfile = await api.profiles.create(profileData);
       

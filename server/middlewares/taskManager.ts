@@ -87,13 +87,7 @@ export async function runTaskById(task: Task) {
             profileConfig = {
               id: taskId.toString(),
               name: `Task ${taskId} Profile`,
-              description: `Profile for task ${taskId}`,
-              userAgent: 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36',
-              viewportWidth: 1280,
-              viewportHeight: 720,
-              timezone: 'America/New_York',
-              language: 'en-US',
-              useProxy: false,
+              description: `Profile for task ${taskId}`,              
               created: new Date().toISOString(),
               lastModified: new Date().toISOString()
             };
@@ -106,30 +100,8 @@ export async function runTaskById(task: Task) {
           await fs.promises.mkdir(profilePath, { recursive: true });
           console.log(`[Task ${taskId}] Created temporary profile directory: ${profilePath} (folder: ${profileId})`);
         
-          const profileData = task.profile as any || {};
-          profileConfig = {
-            id: profileId.toString(),
-            isHeadless: profileData.isHeadless || false,
-            isIncognito: profileData.isIncognito || false,
-            name: profileData.name || `Task ${taskId} Profile`,
-            description: profileData.description || `Profile for task ${taskId}`,
-            userAgent: profileData.userAgent || 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36',
-            customUserAgent: profileData.customUserAgent || '',
-            viewportWidth: profileData.viewportWidth || 1280,
-            viewportHeight: profileData.viewportHeight || 720,
-            timezone: profileData.timezone || 'America/New_York',
-            language: profileData.language || 'en-US',
-            useProxy: profileData.useProxy || false,
-            proxyType: profileData.proxyType || 'http',
-            proxyHost: profileData.proxyHost || '',
-            proxyPort: profileData.proxyPort || '',
-            proxyUsername: profileData.proxyUsername || '',
-            proxyPassword: profileData.proxyPassword || '',
-            customField: JSON.parse(profileData.customField) || null,
-            created: new Date().toISOString(),
-            lastModified: new Date().toISOString()
-          };
-  
+          profileConfig = task.profile as any || {};
+          console.log(profileConfig.customField)
           const configPath = path.join(profilePath, 'config.json');
           await fs.promises.writeFile(configPath, JSON.stringify(profileConfig, null, 2), 'utf8');
           console.log(`[Task ${taskId}] Created config.json from task profile data`);
@@ -155,30 +127,11 @@ export async function runTaskById(task: Task) {
         const requestData = typeof request === 'string' ? request : JSON.stringify(request, null, 2);
         await fs.promises.writeFile(requestPath, requestData, 'utf8');
         console.log(`[Task ${taskId}] Created request.json`);
-  
-        // Prepare execution config
-        const executionConfig: ExecutionConfig = {
-          id: task.id.toString(),
-          profileId: profileConfig.id,
-          name: profileConfig.name,
-          isHeadless: profileConfig.isHeadless || false,
-          isIncognito: profileConfig.isIncognito || false,
-          userAgent: profileConfig.userAgent || 'chrome-linux',
-          viewportWidth: profileConfig.viewportWidth || 1280,
-          viewportHeight: profileConfig.viewportHeight || 720,
-          timezone: profileConfig.timezone || 'America/New_York',
-          language: profileConfig.language || 'en-US',
-          useProxy: profileConfig.useProxy || false,
-          proxyType: profileConfig.proxyType || 'http',
-          proxyHost: profileConfig.proxyHost || '',
-          proxyPort: profileConfig.proxyPort || '',
-          proxyUsername: profileConfig.proxyUsername || '',
-          proxyPassword: profileConfig.proxyPassword || '',          
-          chromeProfilePath: path.join(profilePath, "chrome-profile"),
-          scriptPath: path.join(taskPath, "script.js"),
-          requestPath: path.join(taskPath, "request.json")
-
-        };
+           
+        const executionConfig: ExecutionConfig = profileConfig;
+        executionConfig.chromeProfilePath = path.join(profilePath, "chrome-profile"),
+        executionConfig.scriptPath = path.join(taskPath, "script.js"),
+        executionConfig.requestPath = path.join(taskPath, "request.json")
   
 
         // Update status as "RUNNING" in Task Center
@@ -234,7 +187,7 @@ export async function getTaskFromTaskCenter() {
   }
 }
 
-async function updateTaskCenter(taskId: string, status: string, response: any) {
+export async function updateTaskCenter(taskId: string, status: string, response: any) {
   
   if (process.env.TASK_CENTER_URL) {
     try {

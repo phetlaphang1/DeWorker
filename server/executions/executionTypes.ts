@@ -2,22 +2,25 @@ export interface ExecutionConfig {
   id: string;
   profileId: string | number;
   name: string;
-  isHeadless: boolean;
-  isIncognito: boolean;
-  userAgent: string;
-  viewportWidth: number;
-  viewportHeight: number;
-  timezone: string;
-  language: string;
-  useProxy: boolean;
-  proxyType: string;
-  proxyHost: string;
-  proxyPort: string;
-  proxyUsername?: string;
-  proxyPassword?: string;
+  description: string | null;
+  isHeadless: boolean | false;
+  isIncognito: boolean | false;
+  userAgent: string | null;
+  customUserAgent: string | null;
+  viewportWidth: number | 1280;
+  viewportHeight: number | 720;
+  timezone: string | "America/New_York";
+  language: string | "en-US";
+  useProxy: boolean | false;
+  proxyType: string | "http";
+  proxyHost: string | null;
+  proxyPort: string | null;
+  proxyUsername?: string | null;
+  proxyPassword?: string | null;
+  customField: JSON | {};
   chromeProfilePath: string;
   scriptPath: string;
-  requestPath: string;
+  requestPath: string;    
 }
 
 export interface ExecutionResult {

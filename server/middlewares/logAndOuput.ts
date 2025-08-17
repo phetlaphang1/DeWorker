@@ -195,4 +195,3 @@ export async function getOutputFile(req: Request, res: Response, isTask: boolean
     res.status(500).json({ error: 'Failed to serve output file' });
   }
 }
-

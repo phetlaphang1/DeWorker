@@ -14,9 +14,11 @@ import {
   killChromeProcessesUsingProfile,
 } from "../executions/execution";
 
+
 import { getLog, getOutput, getOutputFile } from "../middlewares/logAndOuput";
 import { TASKS_PROFILE } from "../middlewares/scriptManager";
-import { runTaskById, getTaskFromTaskCenter } from "../middlewares/taskManager";
+import { runTaskById, getTaskFromTaskCenter, updateTaskCenter } from "../middlewares/taskManager";
+import { getTaskPathFromTaskId } from "server/middlewares/utils";
 
 export function registerTaskRoutes(app: Express) {
   // Task routes
@@ -176,8 +178,8 @@ export function registerTaskRoutes(app: Express) {
             profile: tcTask.profile ? {
               ...tcTask.profile,
               customField: typeof tcTask.profile.customField === 'string' ? 
-                JSON.parse(tcTask.profile.customField) : 
-                tcTask.profile.customField
+              JSON.parse(tcTask.profile.customField) : 
+              tcTask.profile.customField
             } : null,
             script: tcTask.script || null,
             request: typeof tcTask.request === 'string' ? JSON.parse(tcTask.request) : tcTask.request || null,
@@ -304,32 +306,35 @@ export function registerTaskRoutes(app: Express) {
     try {
       const taskId = parseInt(req.params.id);
       const task = await storage.getTask(taskId);
-
       if (!task) {
         return res.status(404).json({ message: "Task not found" });
       }
-
-      await storage.updateTask(taskId, { status: "FAILED" });            
-
-      // Get task profile folder for Chrome process termination
-      const taskProfilePath = path.join(TASKS_PROFILE, (task.profileId as any).toString(), taskId.toString());
-
+              
       // Terminate Chrome processes using this task's profile
-      const profileDir = path.join(taskProfilePath, "chrome-profile");
-      await killChromeProcessesUsingProfile(profileDir);
-      console.log(`[Task ${taskId}] Chrome processes terminated`);
-
-      // Log stop action to script.log
+      if(task.profileId){
+        const profileDir = path.join(TASKS_PROFILE, task.profileId?.toString() || "", "chrome-profile");
+        await killChromeProcessesUsingProfile(profileDir);
+        console.log(`[Task ${taskId}] Chrome processes terminated`);
+      }
+         
+      // Log stop action to script.log      
       try {
-        const logPath = path.join(taskProfilePath, "script.log");
-        const timestamp = new Date().toISOString();
-        const stopMessage = `\n=== Task Execution STOPPED ${timestamp} ===\nExecution was manually stopped by user.\nChrome processes terminated.\n=== End Stop Log ===\n`;
+        const taskPath = await getTaskPathFromTaskId(taskId);
+        if(taskPath){
+          const logPath = path.join(taskPath, "script.log");
+          const timestamp = new Date().toISOString();
+          const stopMessage = `\n=== Task Execution STOPPED ${timestamp} ===\nExecution was manually stopped by user.\nChrome processes terminated.\n=== End Stop Log ===\n`;
 
-        await fs.promises.appendFile(logPath, stopMessage, "utf8");
-        console.log(`[Task ${taskId}] Stop action logged to script.log`);
+          await fs.promises.appendFile(logPath, stopMessage, "utf8");
+          console.log(`[Task ${taskId}] Stop action logged to script.log`);
+        }
       } catch (logError) {
         console.error(`[Task ${taskId}] Failed to log stop action:`, logError);
       }
+
+      // Update status to storage and Task Center
+      await storage.updateTask(taskId, { status: "FAILED" });
+      await updateTaskCenter(taskId.toString(), "FAILED", null);
 
       res.json({ message: "Task execution stopped" });
     } catch (error) {
