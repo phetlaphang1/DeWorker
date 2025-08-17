@@ -679,7 +679,7 @@ export default function TasksPanel({
                       </div>
                       
                       {/* Run/Stop Button */}
-                      {runningTaskIds.has(task.id) ? (
+                      {task.status === 'RUNNING' ? (
                         <Button
                           variant="ghost"
                           size="sm"

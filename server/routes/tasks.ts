@@ -309,6 +309,8 @@ export function registerTaskRoutes(app: Express) {
         return res.status(404).json({ message: "Task not found" });
       }
 
+      await storage.updateTask(taskId, { status: "FAILED" });            
+
       // Get task profile folder for Chrome process termination
       const taskProfilePath = path.join(TASKS_PROFILE, (task.profileId as any).toString(), taskId.toString());
 

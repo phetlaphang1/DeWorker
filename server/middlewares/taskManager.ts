@@ -125,7 +125,7 @@ export async function runTaskById(task: Task) {
             proxyPort: profileData.proxyPort || '',
             proxyUsername: profileData.proxyUsername || '',
             proxyPassword: profileData.proxyPassword || '',
-            customField: profileData.customField || null,
+            customField: JSON.parse(profileData.customField) || null,
             created: new Date().toISOString(),
             lastModified: new Date().toISOString()
           };

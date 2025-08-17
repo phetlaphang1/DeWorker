@@ -7,55 +7,47 @@ import * as roxaneAI from "../rai.js";
 
 const xpathTweet = "//article[@data-testid='tweet']";
 
-async function login(page, configPath, cookiePath = null) {
-    let twitterUsername, twitterPassword, twitterEmail, twitter2FA, cookies;
+export async function getTwitterAccount(configPath){
+    try {
+        const configData = fs.readFileSync(configPath, "utf8");
+        const profileData = JSON.parse(configData);
+        twitterUsername = profileData.customField?.twitter_account?.username;
+        twitterPassword = profileData.customField?.twitter_account?.password;
+        twitterEmail = profileData.customField?.twitter_account?.email;
+        twitter2FA = profileData.customField?.twitter_account?.["2fa"];
+        cookies = profileData.customField?.twitter_account?.cookies;
+        if(!twitterUsername){
+            console.log("Can not get twitter account")   
+            return false;
+        }
+        return [twitterUsername, twitterPassword, twitterEmail, twitter2FA, cookies];
+    } catch (error) {
+        console.log("Error: when reading config file",error);
+        return false;
+    }
+}
+
+export async function login(page, configPath, cookiePath = null) {
+    await page.goto("https://x.com");
     if (await isLoggedIn(page)) {
         return true;
     }
-
+    
+    const [twitterUsername, twitterPassword, twitterEmail, twitter2FA, cookies] = await getTwitterAccount(configPath)
     if (cookiePath) {
-        const cookieData = fs.readFileSync(cookiePath, "utf8");
-        cookies = JSON.parse(cookieData);
-    }
-
-    if (configPath) {
-        try {
-            const configData = fs.readFileSync(configPath, "utf8");
-            const profileData = JSON.parse(configData);
-            console.log("Profile Data: ", profileData);
-            const customField = JSON.parse(profileData.customField);
-            console.log("Profile Data Custom Field: ", profileData.customField);
-            const twitterAccount = customField.twitter_account;            
-            console.log("Twitter Account: ", twitterAccount);
-            console.log("Twitter Username: ", twitterAccount.username);
-            console.log("Twitter Password: ", twitterAccount.password);
-            console.log("Twitter Email: ", twitterAccount.email);
-            console.log("Twitter 2FA: ", twitterAccount["2fa"]);
-            console.log("Twitter Cookies: ", twitterAccount.cookies);
-            twitterUsername = twitterAccount?.username;
-            twitterPassword = twitterAccount.password;
-            twitterEmail = twitterAccount.email;
-            twitter2FA = twitterAccount["2fa"];
-            cookies = twitterAccount.cookies;
-            
-        } catch (error) {
-            console.log("Error: when reading config file",error);
-            return false;
-        }
+        cookies = await loadCookie(page, cookiePath);
     }
 
     if (cookies) {
         await page.deleteCookie();
         await page.setCookie(...cookies);
-        await page.goto("https://www.twitter.com");
+        await page.goto("https://x.com");
 
         if (await isLoggedIn(page)) {
             return true;
         }
-    } else {        
-    }
+    } 
 
-    await page.goto("https://www.twitter.com");
     if (!(await isLoggedIn(page))) {
         await page.goto("https://x.com/i/flow/login");        
         await act.type(
@@ -118,7 +110,7 @@ async function login(page, configPath, cookiePath = null) {
     // }
 }
 
-async function isLoggedIn(page) {
+export async function isLoggedIn(page) {
     return await act.waitForTrueElement(
         page,
         20,
@@ -127,7 +119,7 @@ async function isLoggedIn(page) {
     );
 }
 
-async function getAllTweetsInPage(page) {
+export async function getAllTweetsInPage(page) {
     return await page.evaluate(() => {
         const playlists = []; // Store objects with name and link
 
@@ -150,7 +142,7 @@ async function getAllTweetsInPage(page) {
     });
 }
 
-async function getURLOfTweetByIndex(page, index) {
+export async function getURLOfTweetByIndex(page, index) {
     const xpathHref = "//a[contains(@href,'/status/') and time]";
     const tweetURL = await act.getAttribute(
         page,
@@ -161,13 +153,13 @@ async function getURLOfTweetByIndex(page, index) {
     console.log(tweetURL);
 }
 
-async function likeTweetByIndex(page, index) {
+export async function likeTweetByIndex(page, index) {
     const xpathLikeTweet = "//button[@data-testid='like']";
     await act.click(page, xpathTweet + xpathLikeTweet, index);
     await act.pause(1000);
 }
 
-async function repostTweetByIndex(page, index) {
+export async function repostTweetByIndex(page, index) {
     const xpathRetweetTweet = "//button[@data-testid='retweet']";
     const xpathRepostTweet = "//span[text()='Repost']";
 
@@ -176,7 +168,7 @@ async function repostTweetByIndex(page, index) {
     await act.pause(1000);
 }
 
-async function quoteTweetByIndex(page, index) {
+export async function quoteTweetByIndex(page, index) {
     const xpathRetweetTweet = "//button[@data-testid='retweet']";
     const xpathQuoteTweet = "//span[text()='Quote']";
     const xpathComment = "//div[div[text()='Add a comment']]";
@@ -192,7 +184,7 @@ async function quoteTweetByIndex(page, index) {
     await act.pause(1000);
 }
 
-async function replyTweetByIndex(page, index) {
+export async function replyTweetByIndex(page, index) {
     const xpathReplyTweet = "//button[@data-testId='reply']";
     await act.click(page, xpathTweet + xpathReplyTweet, index);
     const tweetText = await getTextOfTweet(page);
@@ -202,7 +194,7 @@ async function replyTweetByIndex(page, index) {
     await act.pause(1000);
 }
 
-async function getTextOfTweet(page) {
+export async function getTextOfTweet(page) {
     const tweetText = act.getAttribute(
         page,
         "//div[@data-testid='tweetText']",
@@ -254,33 +246,10 @@ export async function extractUserFromURL(url) {
     }
 }
 
-export async function postResult(page, configPath, url, comment_task_id){
-    const configData = fs.readFileSync(configPath, "utf8");
-    const profileData = JSON.parse(configData);
-    const customField = JSON.parse(profileData.customField);
-    const twitterAccount = customField.twitter_account;                    
-    const twitterUsername = twitterAccount?.username;
-    console.log("Twitter Username: ", twitterUsername);
-    
-    // Use waitForSelector and $ to get the element handle
-    const xpath = `//a[contains(@href,'${twitterUsername}/status')]`;
-    const href = await getAttribute(page, xpath, "href");
-    let fullHref =  `https://x.com${href}`;    
+export async function postResult(postURL, url, comment_task_id){
     const postData = {
         comment_task_id: comment_task_id,
-        url: fullHref,
+        url: postURL,
     };
     await gen.postToWebhook(url, postData);
 }
-
-export {
-    login,
-    isLoggedIn,
-    getAllTweetsInPage,
-    getURLOfTweetByIndex,
-    getTextOfTweet,
-    replyTweetByIndex,
-    repostTweetByIndex,
-    quoteTweetByIndex,
-    likeTweetByIndex,
-};

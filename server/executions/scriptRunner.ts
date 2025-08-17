@@ -124,6 +124,7 @@ export async function runScript(
 
 
   const page = pages[0] as any; // Get the first page
+  await page.setViewport({ width: config.viewportWidth, height: config.viewportHeight });
   if (config.proxyUsername && config.proxyPassword) {
     await page.authenticate({
       username: config.proxyUsername,

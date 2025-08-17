@@ -7,7 +7,9 @@
     "#gen": "./server/scripts/libs/gen.js",
     "#rai": "./server/scripts/libs/rai.js",
     "#act": "./server/scripts/libs/act.js",
-    "#actTwitter": "./server/scripts/libs/acts/actTwitter.js"
+    "#actTwitter": "./server/scripts/libs/acts/actTwitter.js",
+    "#twitterCarring": "./server/scripts/libs/acts/twitterCarring.js",
+    "#twitterAction": "./server/scripts/libs/acts/twitterAction.js"
   },
   "scripts": {
     "dev": "tsx server/index.ts",

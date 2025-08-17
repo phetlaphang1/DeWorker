@@ -20,7 +20,6 @@ const imageURL = requestData.imageURL;
 
 
 if (postURL) {
-    // await page.goto(postURL);
     await twt.findPostURL(page, postURL);
 }
 if (imageURL) {

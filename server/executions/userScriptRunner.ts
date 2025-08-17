@@ -168,6 +168,7 @@ export async function runUserScript(
     await writeLogToFile(`Script execution error: ${errorMessage}`);
     if (errorStack) {
       await  writeLogToFile(`Error stack: ${errorStack}`);
+      console.log(errorStack);
     }
 
     // Capture error screenshot to output folder
