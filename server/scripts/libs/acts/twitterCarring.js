@@ -1,7 +1,7 @@
 import * as gen from "#gen";
 import * as act from "#act";
 import * as twt from "#actTwitter";
-
+async function twitterCarring(page, path){
 let round = 0;
 // const ACT_RATE = [70, 80, 90];
 const ACT_RATE = [40, 60, 80];
@@ -91,6 +91,7 @@ function getActionRandomly(actRate) {
             }
         }
     }
+}
 }
 
 async function waitForNextRound(timeForNextRound) {

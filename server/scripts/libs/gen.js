@@ -66,7 +66,7 @@ export async function postToWebhook(url, postData) {
         // Check if the request was successful
         if (response.ok) {
         const data = await response.json();
-        console.log('Success:', data);
+        console.log(`Success: ${postData.comment_task_id}}`, data);
         } else {
         console.error('Request failed with status:', response);
         }
