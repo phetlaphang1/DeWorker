@@ -1,7 +1,7 @@
 import { promises as fs } from "fs";
 import path from "path";
 import { ExecutionConfig, ExecutionResult } from "./executionTypes";
-import { ORIGINAL_CWD } from "../middlewares/scriptManager";
+import { ORIGINAL_CWD } from "../config";
 import { Profile } from "@shared/schema";
 import { exec, fork } from "child_process";
 import { promisify } from "util";

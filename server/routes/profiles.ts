@@ -13,7 +13,7 @@ import {
 
 import { getLog, getOutput, getOutputFile } from "../middlewares/logAndOuput";
 import { ProfileManager, runProfileById } from "../middlewares/profileManager";
-import { ORIGINAL_CWD, LOCAL_PROFILE } from "../middlewares/scriptManager";
+import { ORIGINAL_CWD, LOCAL_PROFILE } from "../middlewares/utils";
 import { ExecutionResult } from "../executions/executionTypes";
 
 

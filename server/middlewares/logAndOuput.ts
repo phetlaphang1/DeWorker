@@ -1,7 +1,7 @@
 import { Request, Response } from 'express';
 import * as fs from 'fs/promises';
 import * as path from 'path';
-import { ORIGINAL_CWD, LOCAL_PROFILE, TASKS_PROFILE } from "./scriptManager";
+import { ORIGINAL_CWD, LOCAL_PROFILE, TASKS_PROFILE } from "./utils";
 import { getTaskPathFromTaskId } from "./utils";
 
 interface FileInfo {

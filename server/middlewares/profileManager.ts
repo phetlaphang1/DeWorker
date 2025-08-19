@@ -5,7 +5,7 @@ import {
   executeScript,
   readProfileConfig,
 } from "../executions/execution";
-import { LOCAL_PROFILE } from "./scriptManager";
+import { LOCAL_PROFILE } from "./utils";
 import { storage } from "../services/storage";
 import { ExecutionResult, ExecutionConfig } from "../executions/executionTypes";
 

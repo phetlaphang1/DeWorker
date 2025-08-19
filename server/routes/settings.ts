@@ -1,6 +1,6 @@
 import type { Express } from "express";
 import { killAllChromeProcesses } from "../executions/execution";
-import { getRunningProfileCount, getRunningTaskCount } from '../middlewares/scriptManager';
+import { getRunningProfileCount, getRunningTaskCount } from '../middlewares/utils';
 
 export function registerSettingsRoutes(app: Express): void {
   // Add Chrome process termination endpoint

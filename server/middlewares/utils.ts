@@ -1,10 +1,33 @@
-import { storage } from "../services/storage";
 import path from "path";
-import { LOCAL_PROFILE, TASKS_PROFILE } from "./scriptManager";
+import { LOCAL_PROFILE, TASKS_PROFILE } from "../config";
+import { storage } from "../services/storage";
+// Changable states
 
-/**
- * Get profile ID associated with a task ID
- */
+export async function isRunningTask(taskId: number): Promise<boolean> {
+    const tasks = await storage.getTasks();
+    return tasks.filter((task: any) => task.id === taskId && task.status === 'RUNNING').length > 0;
+}
+
+export async function isProfileReady(profileId: number): Promise<boolean> {
+    const tasks = await storage.getTasks();
+    return tasks.filter((task: any) => task.profile === profileId && task.status === 'READY').length > 0;
+}
+
+export async function isRunningProfile(profileId: number): Promise<boolean> {
+    const profiles = await storage.getProfiles();
+    return profiles.filter((profile: any) => profile.id === profileId && profile.status === 'RUNNING').length > 0;
+}
+
+export async function getRunningTaskCount(): Promise<number> {
+    const tasks = await storage.getTasks();
+    return tasks.filter((task: any) => task.status === 'RUNNING').length;
+}
+
+export async function getRunningProfileCount(): Promise<number> {
+    const profiles = await storage.getProfiles();
+    return profiles.filter((profile: any) => profile.status === 'RUNNING').length;
+}
+
 export async function getTaskPathFromTaskId(taskId: number): Promise<string | null> {
     try {
       // Get task from storage directly instead of API call
@@ -30,3 +53,6 @@ export async function getTaskPathFromTaskId(taskId: number): Promise<string | nu
       return null;
     }
   }
+
+
+

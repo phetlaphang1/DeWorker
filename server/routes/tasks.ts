@@ -1,20 +1,14 @@
 import type { Express } from "express";
 import * as fs from "fs";
 import * as path from "path";
+
+import { type TaskCenterTask} from "../../shared/schema";
 import { storage } from "../services/storage";
-
-import {
-  type TaskCenterTask,
-} from "../../shared/schema";
-import { 
-  killChromeProcessesUsingProfile,
-} from "../executions/execution";
-
-
+import { TASKS_PROFILE } from "../config";
+import { killChromeProcessesUsingProfile} from "../executions/execution";
 import { getLog, getOutput, getOutputFile } from "../middlewares/logAndOuput";
-import { TASKS_PROFILE } from "../middlewares/scriptManager";
 import { runTaskById, getTaskFromTaskCenter, updateTaskCenter } from "../middlewares/taskManager";
-import { getTaskPathFromTaskId } from "server/middlewares/utils";
+import { getTaskPathFromTaskId } from "../middlewares/utils";
 
 // Initialize tasks from Task Center at startup
 export async function initializeTasks() {

@@ -1,8 +1,8 @@
 import puppeteer from "puppeteer";
 import playwright from "playwright";
 import * as path from "path";
-import * as ScriptManager from "../middlewares/scriptManager";
 import { promises as fs } from "fs";
+import {BROWSER_TYPE} from "../config";
 import { ExecutionConfig, ExecutionResult } from "./executionTypes";
 import { runUserScript } from "./userScriptRunner";
 
@@ -20,7 +20,7 @@ export async function runScript(
   const scriptContent = await fs.readFile(scriptPath, "utf8");
   let browser;
   let pages;
-  if(ScriptManager.browserType == 'puppeteer'){
+  if(BROWSER_TYPE == 'puppeteer'){
     // Configure browser launch options for local display
     const launchOptions: any = {   
       headless: process.platform === 'win32'? config.isHeadless : true,

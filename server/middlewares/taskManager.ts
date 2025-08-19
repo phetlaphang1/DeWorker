@@ -1,10 +1,12 @@
-import { Task, TaskCenterTask } from "../../shared/schema";
 import * as fs from "fs";
 import * as path from "path";
+import { Task, TaskCenterTask } from "../../shared/schema";
+import { TASKS_PROFILE, LOCAL_PROFILE } from "../config";
 import { storage } from "../services/storage";
 import { ExecutionConfig } from "../executions/executionTypes";
 import { executeScript } from "../executions/execution";
-import { LOCAL_PROFILE, TASKS_PROFILE, isTaskRunning, getRunningTaskCount } from "./scriptManager";
+import { isRunningTask, getRunningTaskCount } from "./utils";
+
 
 export async function setupAutoRun() {
   const enabled = process.env.AUTO_RUN_ENABLE === 'true';
@@ -60,7 +62,7 @@ export async function runTaskById(id: number) {
         console.log(`Task ${id} not found`);
         return;
       }
-      if(await isTaskRunning(id)){
+      if(await isRunningTask(id)){
         throw new Error(`Task ${id} is already running`);
       }
       // console.log(task.profile );
