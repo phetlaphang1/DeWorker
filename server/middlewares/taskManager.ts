@@ -1,7 +1,7 @@
 import * as fs from "fs";
 import * as path from "path";
 import { Task, TaskCenterTask } from "../../shared/schema";
-import { TASKS_PROFILE, LOCAL_PROFILE } from "../config";
+import { TASKS_PROFILE, LOCAL_PROFILE, AUTO_RUN_ENABLE, AUTO_RUN_TIME_INTERVAL, MAXIMUM_RUNNING_TASKS } from "../config";
 import { storage } from "../services/storage";
 import { ExecutionConfig } from "../executions/executionTypes";
 import { executeScript } from "../executions/execution";
@@ -9,15 +9,11 @@ import { isRunningTask, getRunningTaskCount } from "./utils";
 
 
 export async function setupAutoRun() {
-  const enabled = process.env.AUTO_RUN_ENABLE === 'true';
-  const interval = parseInt(process.env.AUTO_RUN_TIME_INTERVAL || '60') * 1000;
-
-  if (!enabled) return;
-
+  if (AUTO_RUN_ENABLE != true) {return}
+  const interval = (AUTO_RUN_TIME_INTERVAL || 60) * 1000;
   const autoRun = async () => {
     try {      
-      const runningCount = await getRunningTaskCount();
-      if (runningCount > 0) {
+      if (await getRunningTaskCount() > MAXIMUM_RUNNING_TASKS) {
         console.log("Auto run is disabled because there are running scripts");
         return;
       }

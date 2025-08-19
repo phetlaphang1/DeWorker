@@ -2,7 +2,7 @@ import puppeteer from "puppeteer";
 import playwright from "playwright";
 import * as path from "path";
 import { promises as fs } from "fs";
-import {BROWSER_TYPE} from "../config";
+import {BROWSER_TYPE, PATH_OF_CHROME_WIN32, PATH_OF_CHROME_OTHER} from "../config";
 import { ExecutionConfig, ExecutionResult } from "./executionTypes";
 import { runUserScript } from "./userScriptRunner";
 
@@ -24,7 +24,7 @@ export async function runScript(
     // Configure browser launch options for local display
     const launchOptions: any = {   
       headless: process.platform === 'win32'? config.isHeadless : true,
-      executablePath: process.platform === 'win32'? process.env.PATH_OF_CHROME_WIN32 : puppeteer.executablePath(),
+      executablePath: process.platform === 'win32'? PATH_OF_CHROME_WIN32 : puppeteer.executablePath(),
       userDataDir: path.join(profilePath, "chrome-profile"),
       ignoreDefaultArgs: ["--disable-extensions"],    
       args: [
