@@ -85,6 +85,8 @@ interface TasksPanelProps {
   isLoading: boolean;
   onFetchTasks: () => void;
   isFetching: boolean;
+  onRefresh?: () => void;
+  isRefreshing?: boolean;
 }
 
 export default function TasksPanel({
@@ -92,6 +94,8 @@ export default function TasksPanel({
   isLoading,
   onFetchTasks,
   isFetching,
+  onRefresh,
+  isRefreshing = false,
 }: TasksPanelProps) {
   const { toast } = useToast();
   const queryClient = useQueryClient();
@@ -128,10 +132,12 @@ export default function TasksPanel({
   const [isRealtimeLogOpen, setIsRealtimeLogOpen] = useState(false);
   const [realtimeLogTask, setRealtimeLogTask] = useState<Task | null>(null);
 
-  // Fetch profiles for selection
+  // Fetch profiles for selection - cached for longer since they change less frequently
   const { data: profiles = [] } = useQuery({
     queryKey: ["/api/profiles"],
     queryFn: () => fetch("/api/profiles").then(res => res.json()),
+    staleTime: 1000 * 60 * 5, // 5 minutes cache
+    refetchOnWindowFocus: false,
   });
 
   // Always enable all View/Show buttons
@@ -281,8 +287,12 @@ export default function TasksPanel({
       // Then delete the task
       return api.tasks.delete(taskId);
     },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["/api/tasks"] });
+    onSuccess: (_, taskId) => {
+      // Optimistically remove the task from cache instead of full refetch
+      queryClient.setQueryData(["/api/tasks"], (oldData: Task[] | undefined) => {
+        if (!oldData) return oldData;
+        return oldData.filter(task => task.id !== taskId);
+      });
       toast({
         title: "Task Cleared",
         description: "Task and all associated data have been cleared successfully",
@@ -325,6 +335,7 @@ export default function TasksPanel({
       return newProfile;
     },
     onSuccess: () => {
+      // Only invalidate profiles cache if needed
       queryClient.invalidateQueries({ queryKey: ["/api/profiles"] });
       toast({
         title: "Task Duplicated",
@@ -531,12 +542,21 @@ export default function TasksPanel({
       <div className="mb-6 flex items-center justify-between">
         <div className="flex items-center space-x-4">
           <Button
+            onClick={onRefresh || onFetchTasks}
+            disabled={isRefreshing || isFetching}
+            variant="outline"
+            className="bg-white hover:bg-gray-50"
+          >
+            <RefreshCw className={`h-4 w-4 mr-2 ${isRefreshing ? "animate-spin" : ""}`} />
+            {isRefreshing ? "Refreshing..." : "Quick Refresh"}
+          </Button>
+          <Button
             onClick={onFetchTasks}
-            disabled={isFetching}
+            disabled={isFetching || isRefreshing}
             className="bg-accent text-white hover:bg-emerald-600"
           >
-            <RefreshCw className="h-4 w-4 mr-2" />
-            {isFetching ? "Refreshing..." : "Refresh"}
+            <RefreshCw className={`h-4 w-4 mr-2 ${isFetching ? "animate-spin" : ""}`} />
+            {isFetching ? "Syncing..." : "Sync from Task Center"}
           </Button>
           <div className="relative">
             <Input
@@ -559,13 +579,25 @@ export default function TasksPanel({
           <p className="text-gray-500 mb-6">
             Refresh tasks from Task Center to get started
           </p>
-          <Button
-            onClick={onFetchTasks}
-            disabled={isFetching}
-            className="bg-primary text-white hover:bg-blue-700"
-          >
-            {isFetching ? "Refreshing..." : "Refresh Tasks from Task Center"}
-          </Button>
+          <div className="flex gap-2">
+            <Button
+              onClick={onRefresh || onFetchTasks}
+              disabled={isRefreshing || isFetching}
+              variant="outline"
+              className="bg-white hover:bg-gray-50"
+            >
+              <RefreshCw className={`h-4 w-4 mr-2 ${isRefreshing ? "animate-spin" : ""}`} />
+              {isRefreshing ? "Refreshing..." : "Quick Refresh"}
+            </Button>
+            <Button
+              onClick={onFetchTasks}
+              disabled={isFetching || isRefreshing}
+              className="bg-primary text-white hover:bg-blue-700"
+            >
+              <RefreshCw className={`h-4 w-4 mr-2 ${isFetching ? "animate-spin" : ""}`} />
+              {isFetching ? "Syncing..." : "Sync from Task Center"}
+            </Button>
+          </div>
         </div>
       ) : (
         <div className="bg-white rounded-lg border border-gray-200 overflow-hidden overflow-x-auto">

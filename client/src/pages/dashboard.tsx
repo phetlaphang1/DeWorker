@@ -57,11 +57,17 @@ export default function Dashboard() {
   const { data: tasks = [], isLoading: tasksLoading } = useQuery({
     queryKey: ["/api/tasks"],
     queryFn: api.tasks.list,
+    staleTime: 1000 * 30, // Consider data fresh for 30 seconds
+    refetchOnWindowFocus: false, // Don't refetch on window focus
+    refetchOnMount: false, // Don't refetch on component mount if data exists
   });
 
   const { data: profiles = [], isLoading: profilesLoading } = useQuery({
     queryKey: ["/api/profiles"],
     queryFn: api.profiles.list,
+    staleTime: 1000 * 60, // Consider data fresh for 1 minute
+    refetchOnWindowFocus: false,
+    refetchOnMount: false,
   });
 
   const fetchTasksMutation = useMutation({
@@ -82,9 +88,19 @@ export default function Dashboard() {
     },
   });
 
-  const refreshTasks = () => {
-    queryClient.invalidateQueries({ queryKey: ["/api/tasks"] });
-    queryClient.invalidateQueries({ queryKey: ["/api/profiles"] });
+  // Debounced refresh to prevent rapid successive calls
+  const [isRefreshing, setIsRefreshing] = useState(false);
+  const refreshTasks = async () => {
+    if (isRefreshing) return; // Prevent multiple simultaneous refreshes
+    
+    setIsRefreshing(true);
+    try {
+      // Only invalidate tasks query - profiles don't need frequent updates
+      await queryClient.invalidateQueries({ queryKey: ["/api/tasks"] });
+    } finally {
+      // Add minimum delay to prevent UI flashing
+      setTimeout(() => setIsRefreshing(false), 500);
+    }
   };
 
   const getLastSyncTime = () => {
@@ -138,6 +154,8 @@ export default function Dashboard() {
               isLoading={tasksLoading}
               onFetchTasks={() => fetchTasksMutation.mutate()}
               isFetching={fetchTasksMutation.isPending}
+              onRefresh={refreshTasks}
+              isRefreshing={isRefreshing}
             />
           )}
           {activeTab === "profiles" && (

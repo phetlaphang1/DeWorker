@@ -12,6 +12,11 @@ export async function isTaskRunning(taskId: number): Promise<boolean> {
     return tasks.filter((task: any) => task.id === taskId && task.status === 'RUNNING').length > 0;
 }
 
+export async function isProfileReady(profileId: number): Promise<boolean> {
+    const tasks = await storage.getTasks();
+    return tasks.filter((task: any) => task.profile === profileId && task.status === 'READY').length > 0;
+}
+
 export async function isProfileRunning(profileId: number): Promise<boolean> {
     const profiles = await storage.getProfiles();
     return profiles.filter((profile: any) => profile.id === profileId && profile.status === 'RUNNING').length > 0;

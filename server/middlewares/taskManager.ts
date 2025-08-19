@@ -222,11 +222,7 @@ export async function getTaskFromTaskCenter() {
       return null;
     }
   }
-
-  
 }
-
-
 
 export async function updateTaskCenter(id: string, status: string, response: any) {
   

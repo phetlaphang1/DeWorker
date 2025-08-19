@@ -27,31 +27,14 @@ export async function initializeTasks() {
 }
 
 export function registerTaskRoutes(app: Express) {
-  // Task routes
+  // Task routes - Fast endpoint that only reads from local storage
   app.get("/api/tasks", async (req, res) => {
     try {
-      // Load tasks from Task Center API to ensure all tasks are included
-      const taskCenterTasks = await getTaskFromTaskCenter();
-      
-      if (taskCenterTasks && taskCenterTasks.length > 0) {
-        // Sync loaded tasks with in-memory storage
-        for (const task of taskCenterTasks) {
-          const existingTask = await storage.getTask(task.id);
-          if (!existingTask) {
-            // Task exists in Task Center but not in memory, add it to storage
-            await storage.createTask(task as any);
-            console.log(`Loaded task ${task.id} from Task Center`);
-          } else {
-            // Update existing task with latest data from Task Center
-            await storage.updateTask(task.id, task as any);
-          }
-        }
-      }
-      
-      // Return tasks from storage
+      // Return tasks from storage without external API calls
       const tasks = await storage.getTasks();
       res.json(tasks);
     } catch (error) {
+      console.error("Failed to fetch tasks from storage:", error);
       res.status(500).json({ message: "Failed to fetch tasks" });
     }
   });
@@ -137,14 +120,37 @@ export function registerTaskRoutes(app: Express) {
     }
   });
 
-  // Fetch tasks from Task Center API
+  // Fetch tasks from Task Center API and sync with storage
   app.post("/api/tasks/fetch-from-task-center", async (req, res) => {
     try {     
-      await getTaskFromTaskCenter();     
+      const taskCenterTasks = await getTaskFromTaskCenter();
+      let syncedCount = 0;
+      let newCount = 0;
+      
+      if (taskCenterTasks && taskCenterTasks.length > 0) {
+        // Sync loaded tasks with in-memory storage
+        for (const task of taskCenterTasks) {
+          const existingTask = await storage.getTask(task.id);
+          if (!existingTask) {
+            // Task exists in Task Center but not in memory, add it to storage
+            await storage.createTask(task as any);
+            newCount++;
+            console.log(`Added new task ${task.id} from Task Center`);
+          } else {
+            // Update existing task with latest data from Task Center
+            await storage.updateTask(task.id, task as any);
+            syncedCount++;
+          }
+        }
+      }
+      
       res.json({ 
         message: "Successfully fetched and stored tasks from Task Center",
-        // count: createdTasks.length,
-        // tasks: createdTasks
+        stats: {
+          total: taskCenterTasks?.length || 0,
+          new: newCount,
+          synced: syncedCount
+        }
       });
 
     } catch (error) {
