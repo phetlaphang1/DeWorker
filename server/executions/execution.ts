@@ -190,7 +190,7 @@ export async function executeScript(
         browserType: "puppeteer" as const,
         profileId: config.profileId,
         profileName: config.name,
-        error: (error as Error).message,
+        error: (error as Error).message,        
       };
     }
   } finally {

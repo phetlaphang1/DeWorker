@@ -4,8 +4,6 @@ import type { Profile } from '@shared/schema';
 import {
   executeScript,
   readProfileConfig,
-  validateScript,
-  killChromeProcessesUsingProfile
 } from "../executions/execution";
 import { LOCAL_PROFILE } from "./scriptManager";
 import { storage } from "../services/storage";

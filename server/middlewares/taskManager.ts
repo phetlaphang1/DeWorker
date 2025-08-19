@@ -26,7 +26,7 @@ export async function setupAutoRun() {
       }   
 
       let task: Task | undefined;
-      for (const centerTask of tasks) {
+      for (const centerTask of tasks ) {
         if (centerTask.status === 'READY') {
           task = centerTask;
           break;
@@ -38,7 +38,7 @@ export async function setupAutoRun() {
       }else{
         try {            
           console.log("start auto run...");
-          await runTaskById(task);
+          await runTaskById(task.id);
         } catch (error) {
           console.error(`Failed to auto-run task ${task.id}:`, error);
         }
@@ -53,14 +53,19 @@ export async function setupAutoRun() {
   setInterval(autoRun, interval);
 }
 
-export async function runTaskById(task: Task) {        
+export async function runTaskById(id: number) {          
     try {    
-      if(await isTaskRunning(task.id)){
-        throw new Error(`Task ${task.id} is already running`);
+      const task: Task | undefined = await storage.getTask(id);
+      if(!task){
+        console.log(`Task ${id} not found`);
+        return;
+      }
+      if(await isTaskRunning(id)){
+        throw new Error(`Task ${id} is already running`);
       }
       // console.log(task.profile );
       // console.log(task.script);
-      const taskId: string = task.id.toString();
+      // const id: string = id.toString();
       const profileData = task.profile as TaskCenterTask['profile'] | null;
       const dedicatedProfileId = profileData?.dedicatedProfileId ?? null;      
       
@@ -75,19 +80,19 @@ export async function runTaskById(task: Task) {
           const profileId = dedicatedProfileId.toString();
           profilePath = path.join(LOCAL_PROFILE, profileId);
           const configPath = path.join(profilePath, 'config.json');
-          console.log(`[Task ${taskId}] Using dedicated profile ${profileId} from ${profilePath}`);
+          console.log(`[Task ${id}] Using dedicated profile ${profileId} from ${profilePath}`);
           
           try {
             const dedicatedConfigData = await fs.promises.readFile(profilePath, 'utf8');
             profileConfig = JSON.parse(dedicatedConfigData);
-            console.log(`[Task ${taskId}] Read config.json from dedicated profile`);
+            console.log(`[Task ${id}] Read config.json from dedicated profile`);
           } catch (configError) {
-            console.error(`[Task ${taskId}] Failed to read config from dedicated profile:`, configError);
+            console.error(`[Task ${id}] Failed to read config from dedicated profile:`, configError);
             // Fallback to default config
             profileConfig = {
-              id: taskId.toString(),
-              name: `Task ${taskId} Profile`,
-              description: `Profile for task ${taskId}`,              
+              id: id.toString(),
+              name: `Task ${id} Profile`,
+              description: `Profile for task ${id}`,              
               created: new Date().toISOString(),
               lastModified: new Date().toISOString()
             };
@@ -98,19 +103,25 @@ export async function runTaskById(task: Task) {
           const profileId = task.profileId?.toString()||"Unknown";        
           profilePath = path.join(TASKS_PROFILE, profileId);
           await fs.promises.mkdir(profilePath, { recursive: true });
-          console.log(`[Task ${taskId}] Created temporary profile directory: ${profilePath} (folder: ${profileId})`);
+          console.log(`[Task ${id}] Created temporary profile directory: ${profilePath} (folder: ${profileId})`);
         
           profileConfig = task.profile as any || {};
-          console.log(profileConfig.customField)
+
+          try{
+            profileConfig.customField = JSON.parse(profileConfig.customField);
+          }catch(error){
+            console.log(profileConfig.customField)
+            // console.error(`[Task ${id}] Failed to parse customField:`, error);
+          }
           const configPath = path.join(profilePath, 'config.json');
           await fs.promises.writeFile(configPath, JSON.stringify(profileConfig, null, 2), 'utf8');
-          console.log(`[Task ${taskId}] Created config.json from task profile data`);
+          console.log(`[Task ${id}] Created config.json from task profile data`);
         }
        
         // Create chrome-profile directory for browser session data
         const chromeProfilePath = path.join(profilePath, 'chrome-profile');
         await fs.promises.mkdir(chromeProfilePath, { recursive: true });
-        const taskPath = path.join(profilePath, "task-" + taskId.toString());
+        const taskPath = path.join(profilePath, "task-" + id.toString());
         await fs.promises.mkdir(taskPath, { recursive: true });
   
         // Write script file
@@ -118,7 +129,7 @@ export async function runTaskById(task: Task) {
         scriptContent = script.content || '';
         const scriptPath = path.join(taskPath, 'script.js');
         await fs.promises.writeFile(scriptPath, scriptContent, 'utf8');
-        console.log(`[Task ${taskId}] Created script.js`);
+        console.log(`[Task ${id}] Created script.js`);
   
         // Write request file
         const request = task.request;
@@ -126,7 +137,7 @@ export async function runTaskById(task: Task) {
         // Handle both string and object formats
         const requestData = typeof request === 'string' ? request : JSON.stringify(request, null, 2);
         await fs.promises.writeFile(requestPath, requestData, 'utf8');
-        console.log(`[Task ${taskId}] Created request.json`);
+        console.log(`[Task ${id}] Created request.json`);
            
         const executionConfig: ExecutionConfig = profileConfig;
         executionConfig.chromeProfilePath = path.join(profilePath, "chrome-profile"),
@@ -135,25 +146,30 @@ export async function runTaskById(task: Task) {
   
 
         // Update status as "RUNNING" in Task Center
-        await updateTaskCenter(task.id.toString(), 'RUNNING', null);
+        await updateTaskCenter(id.toString(), 'RUNNING', null);
         
-        const result = await executeScript(executionConfig, profilePath, taskPath, "task", task.id);
+        // Update task status in local storage
+        await storage.updateTask(id, {
+          status: "RUNNING",
+        });      
+                
+        const result = await executeScript(executionConfig, profilePath, taskPath, "task", id);
                 
         // Update task status in local storage
-        await storage.updateTask(task.id, {
+        await storage.updateTask(id, {
           status: result.status,
           response: result
         });
     
         // Update task in Task Center if URL is configured
-        await updateTaskCenter(task.id.toString(), result.status , result);
+        await updateTaskCenter(id.toString(), result.status , result);
        
       } catch (error) {
-        console.error(`[Task ${taskId}] Error during execution:`, error);
+        console.error(`[Task ${id}] Error during execution:`, error);
         throw error;
       }
     } catch (error) {
-      console.error(`[Task ${task.id}] Error during task execution:`, error);
+      console.error(`[Task ${id}] Error during task execution:`, error);
       throw error;
     }
   
@@ -178,16 +194,41 @@ export async function getTaskFromTaskCenter() {
         console.log(`Failed to fetch task from Task Center`);
         return null;
       }
-      const tasks = await response.json();
+
+      const taskCenterTasks = await response.json();
+      if (taskCenterTasks && taskCenterTasks.length > 0) {
+        // Sync loaded tasks with in-memory storage
+        for (const task of taskCenterTasks) {
+          const existingTask = await storage.getTask(task.id);
+          if (!existingTask) {
+            // Task exists in Task Center but not in memory, add it to storage
+            await storage.createTask(task as any);
+            // console.log(`Loaded task ${task.id} from Task Center`);
+          } else {
+            if(existingTask.status === "RUNNING"){
+              task.status = "RUNNING";
+            }
+            // Update existing task with latest data from Task Center
+            await storage.updateTask(task.id, task as any);
+          }
+        }
+      }
+
+      const tasks = await storage.getTasks();
+      tasks.sort((a: any, b: any) => a.id - b.id);
       return tasks;
     } catch (error) {
       console.log(`Failed to fetch task from Task Center`);
       return null;
     }
   }
+
+  
 }
 
-export async function updateTaskCenter(taskId: string, status: string, response: any) {
+
+
+export async function updateTaskCenter(id: string, status: string, response: any) {
   
   if (process.env.TASK_CENTER_URL) {
     try {
@@ -196,7 +237,7 @@ export async function updateTaskCenter(taskId: string, status: string, response:
       if (!apiKey) {
         return;
       }      
-      const updateUrl = `${process.env.TASK_CENTER_URL}/api/users/${userId}/tasks/${taskId}`;
+      const updateUrl = `${process.env.TASK_CENTER_URL}/api/users/${userId}/tasks/${id}`;
       console.log("Updating task to center.....", updateUrl)
       const updateResult = await fetch(updateUrl, {
         method: 'PUT',
@@ -213,7 +254,7 @@ export async function updateTaskCenter(taskId: string, status: string, response:
         throw new Error(`Failed to update task in Task Center: ${updateResult.status}`);
       }
     } catch (error) {
-      console.error(`[Task ${taskId}] Failed to update Task Center:`, error);
+      console.error(`[Task ${id}] Failed to update Task Center:`, error);
     }
   }
 }

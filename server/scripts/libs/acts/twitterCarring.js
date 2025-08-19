@@ -100,5 +100,5 @@ async function waitForNextRound(timeForNextRound) {
     const waitingTime = timeForNextRound[0] + Math.floor(timeForNextRound[1] * Math.random());
     console.log("Waiting for next round in " + waitingTime + " seconds...");
     await act.pause(waitingTime * 1000);
-    page.goto("https://x.com");
+    await page.goto("https://x.com");
 }

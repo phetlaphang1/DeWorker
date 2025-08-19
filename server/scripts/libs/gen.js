@@ -65,11 +65,16 @@ export async function postToWebhook(url, postData) {
 
         // Check if the request was successful
         if (response.ok) {
-        const data = await response.json();
-        console.log(`Success: ${postData.comment_task_id}}`, data);
+            const data = await response.json();
+            console.log(`Success: ${postData.comment_task_id}`, data);         
+            return data;
         } else {
-        console.error('Request failed with status:', response);
+            console.error('Request failed with status:', response);
+            return {
+                "success": false
+              };
         }
+          
     } catch (error) {
       console.error('An error occurred:', error);
     }
@@ -106,6 +111,7 @@ export async function saveFileFromURL(url, filepath) {
 }
 
 export function deleteFile(filepath) {
+    if (!filepath) return;
     return new Promise((resolve, reject) => {
         fs.unlink(filepath, (err) => {
             if (err) {

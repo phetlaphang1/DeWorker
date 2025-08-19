@@ -2,26 +2,60 @@ import * as gen from "#gen";
 import * as act from "#act";
 import * as twt from "#actTwitter";
 import fs from "fs/promises";
-
-const N8N_ROXANE_URL = 'https://n8n.roxane.one/webhook/459504fa-ac07-4b1f-b335-f8deef0e9718';
-
+let res = {};
 export async function twtAction(page, path){
-    if (await twt.login(page, path.join("../config.json"))){    
-        console.log("Logged in twitter");
-    } else {
-        throw new Error("Can not log in twitter");
-    }
+    
+    // Before 
+    const req = await getRequestInfo(path);   
+    await twt.login(page, path.join("../config.json"));
 
-    const req = await getRequestInfo(path.join("./request.json")); 
-    if (req.postURL) {
-        await twt.findPostURL(page, req.postURL);
-        await act.pause(2000);
-        await act.type(page, "//div[@data-testid='tweetTextarea_0']", req.content);    
+    // Body    
+    await findPost(page, req.postURL);
+    await uploadImage(page, req.imageURL);
+    await replyOrPostContent(page, req.postURL, req.content);    
+
+    
+    await finishScript(page, path, req.content, req.imageURL);
+    
+    // After        
+    await postResultToN8N();    
+    await postToTaskCenter();    
+}
+
+async function getRequestInfo(path){
+    const [twitterUsername, twitterEmail, twitterPassword, twitter2FA, cookies] = await twt.getTwitterAccount(path.join("../config.json"));     
+    const requestPath = path.join("./request.json");
+    const requestData = JSON.parse(await fs.readFile(requestPath, "utf-8"));
+    const postURL = requestData?.URL;
+    const content = requestData?.content;
+    const imageURL = requestData?.imageURL;
+    const comment_task_id = requestData?.comment_task_id;
+    const requestInfo = {
+        postURL: postURL,
+        content: content,
+        imageURL: imageURL,
+        comment_task_id: comment_task_id,
+    };
+
+    res.account = twitterUsername;
+    res.taskId = extractTaskId(requestPath);
+    console.log("Task ID: ", res.taskId);
+    res.comment_task_id = comment_task_id;
+    return requestInfo;
+}
+
+async function findPost(page, postURL){
+    if (postURL) {
+        await twt.findPostURL(page, postURL);
+        await act.pause(2000);  
     }
-    let imagePath = null;    
-    if (req.imageURL) {
-        imagePath = path.join("attachedImage.jpeg");
-        await gen.saveFileFromURL(req.imageURL, imagePath);
+}
+
+
+
+async function uploadImage(page, imageURL){
+    if (imageURL) {
+        await gen.saveFileFromURL(req.imageURL, path.join("attachedImage.jpeg"));
         // --- Select Image from Desktop ---
         console.log(`Attempting to upload image from: ${imagePath}`);
         // Upload file
@@ -37,51 +71,140 @@ export async function twtAction(page, path){
         });
         console.log("Image preview appeared in composer.");    
     }
+}
 
-    if (req.postURL) {
-        await act.click(page, "//button/div/span/span[text()='Reply']");
-        await act.pause(2000);
+async function replyOrPostContent(page, postURL, content){
+    if (postURL) {
+        await act.type(page, "//div[@data-testid='tweetTextarea_0']", content);  
+        
+            // page.click() is the action that triggers the request
+            await act.click(page, "//button/div/span/span[text()='Reply']")        
     } else {
-        await act.type(page, "//div[@data-testid='tweetTextarea_0']", req.content);
-        await act.click(page, "//button/div/span/span[text()='Post']");
-        await act.pause(2000);
+        await act.type(page, "//div[@data-testid='tweetTextarea_0']", content);
+        await act.click(page, "//button/div/span/span[text()='Post']");        
     }
-
-    await gen.takeScreen(page, path.join("output","result.png"));
-
-    if(req.imageURL){
-        await gen.deleteFile(imagePath);
+    
+    const response = await page.waitForResponse(response => response.url().includes("CreateTweet"));
+    const responseBody = await response.json();
+    postId = responseBody.data.create_tweet.tweet_results.result.rest_id;
+    if(postId){
+        console.log("Post ID: ", postId);
+        res.newPostURL = `https://twitter.com/${res.account}/status/${postId}`;
+    }else{
+        console.log("Post ID not found", responseBody.errors);        
     }
-     
-    if(req.comment_task_id){                  
-        const [twitterUsername, twitterEmail, twitterPassword, twitter2FA, cookies] = await twt.getTwitterAccount(path.join("../config.json")); 
-        console.log("Twitter Username: ", twitterUsername);
-        const xpath = `//a[contains(@href,'${twitterUsername}/status')]`;
-        const postURL = await act.getAttribute(page, xpath, "href");        
-        console.log("Post URL: ", postURL);
-        if(postURL){
-            await twt.postResult(postURL, N8N_ROXANE_URL, req.comment_task_id);
-            await act.pause(2000);
+       
+}
+
+async function finishScript(page, path,account,  content, imageURL){    
+    // console.log("Check  Reply");
+    // await act.click(page, `//a[@href='/${account}']`);
+    // await act.pause(2000);
+    // await act.click(page, "//span[text()='Replies']");
+    // await act.pause(2000);
+    // // await page.goto("https://twitter.com/" + account + "/with_replies");
+    // const xpath = `//div[div[div[span[text()='${content}']]]]//a[contains(@href,'${account}/status')]`;
+
+    // await act.waitForTrueElement(page, 20, xpath);        
+    // res.newPostURL = await act.getAttribute(page, xpath, "href");   
+    await gen.takeScreen(page, path.join("output","result.png"));  
+    console.log("New Post URL: ", res.newPostURL);
+    if(imageURL){
+        await gen.deleteFile(path.join("attachedImage.jpeg"));
+    }
+}
+
+async function postResultToN8N(){
+    if(res.comment_task_id){    
+        const N8N_ROXANE_URL = 'https://n8n.roxane.one/webhook/459504fa-ac07-4b1f-b335-f8deef0e9718';                      
+        if(res.newPostURL){
+            const result  = await twt.postResult(res.newPostURL, N8N_ROXANE_URL, res.comment_task_id);
+            console.log("Result: ", result);
+            res.postResultToN8N = result;
         }else{
             console.log("Post URL not found");
-        }
-        
-    }else{
-        console.log("No comment task id", req.comment_task_id);
+        }        
     }
 }
 
-async function getRequestInfo(requestPath){
-    const requestData = JSON.parse(await fs.readFile(requestPath, "utf-8"));
-    const postURL = requestData?.URL;
-    const content = requestData?.content;
-    const imageURL = requestData?.imageURL;
-    const comment_task_id = requestData?.comment_task_id;
-    const requestInfo = {
-        postURL: postURL,
-        content: content,
-        imageURL: imageURL,
-        comment_task_id: comment_task_id,
-    };
-    return requestInfo;
+async function postToTaskCenter(){    
+    if (process.env.TASK_CENTER_URL) {
+        try {
+          const apiKey = process.env.TASK_CENTER_API_KEY;
+          const userId = process.env.TASK_CENTER_USER_ID;
+          if (!apiKey) {
+            return;
+          }      
+          
+          const account =  await twt.extractUserFromURL(res.newPostURL);
+          let status = "FAIL";
+          if (res.newPostURL) {
+            if(res.postResultToN8N.success == 'true'){
+                status = "PASS";
+            }
+          }
+
+          const socialAccount = {            
+            type: "TWITTER",
+            account: account.username,
+            userId: parseInt(userId),
+            taskId: parseInt(res.taskId),
+            scriptId: 10,
+            actionType: "REPLY",
+            postURL: res.newPostURL,
+            status: status,
+            result: JSON.stringify(res),                 
+          }
+        
+          console.log("result", socialAccount.result);
+          console.log("socialAccount", socialAccount);
+          const updateUrl = `${process.env.TASK_CENTER_URL}/api/social-accounts`;
+          console.log("Updating task to center.....", updateUrl)
+          const updateResult = await fetch(updateUrl, {
+            method: 'POST',
+            headers: {
+              'api-key': apiKey,
+              'Content-Type': 'application/json'
+            },
+            body: JSON.stringify(socialAccount),
+          });
+          if (!updateResult.ok) {
+            throw new Error(`Failed to update social account in Task Center: ${updateResult.status}`);
+          }
+        } catch (error) {
+          console.error(`Error happened when update social account in Task Center:`, error);
+        }
+      }
 }
+
+function extractTasksProfileId(pathString) {
+    // Use a regular expression to find the number after 'tasks\'
+    const tasksFolderRegex = /tasks\\(\d+)/i;
+    
+    // The 'match' method returns an array of the matched groups.
+    const match = pathString.match(tasksFolderRegex);
+  
+    if (match && match.length === 2) {
+      // The second group (index 1) is the number we want.
+      const tasksId = match[1];
+      return tasksId;
+    } else {
+      return null; // Return null if the pattern is not found.
+    }
+  }
+
+function extractTaskId(pathString) {
+    // Use a regular expression to find the number after 'task-'
+    const taskIdRegex = /task-(\d+)/i;
+    
+    // The 'match' method returns an array of the matched groups.
+    const match = pathString.match(taskIdRegex);
+  
+    if (match && match.length === 2) {
+      // The second group (index 1) is the number we want.
+      const taskId = match[1];
+      return taskId;
+    } else {
+      return null; // Return null if the pattern is not found.
+    }
+  }

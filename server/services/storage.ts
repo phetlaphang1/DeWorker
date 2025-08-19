@@ -21,20 +21,30 @@ export class MemStorage implements IStorage {
   private tasks: Map<number, Task>;
   private profiles: Map<number, Profile>;
   private currentProfileId: number;
+  private currentTaskId: number;
 
   constructor() {
     this.tasks = new Map();
     this.profiles = new Map();
     this.currentProfileId = 1;
+    this.currentTaskId = 1;
     
     // Initialize profile ID counter based on existing profiles
     this.initializeProfileCounter();
+    // Initialize task ID counter
+    this.initializeTaskCounter();
   }
 
   private async initializeProfileCounter() {
     // Profile loading is now handled by the profiles route
     // The counter starts at 1 and will be incremented when profiles are created
     console.log(`Profile counter initialized, starting ID: ${this.currentProfileId}`);
+  }
+
+  private async initializeTaskCounter() {
+    // Task loading is now handled by the tasks route
+    // The counter starts at 1 and will be incremented when tasks are created
+    console.log(`Task counter initialized, starting ID: ${this.currentTaskId}`);
   }
 
   // Task operations
@@ -67,7 +77,7 @@ export class MemStorage implements IStorage {
   }
 
   async updateTask(id: number, updates: Partial<InsertTask> & { request?: any; response?: any }): Promise<Task | undefined> {
-    const task = this.tasks.get(id);
+    const task = this.tasks.get(id);    
     if (!task) return undefined;
     
     // Handle JSON string fields

@@ -211,7 +211,7 @@ export async function findPostURL(page, postURL){
     await act.pause(2000);
     await act.click(page, `//span[text()='@${info.username}']`);
     await act.pause(2000);
-    const  NO_SCROLL = 10;
+    const  NO_SCROLL = 2;
     for (let index = 0; index < NO_SCROLL; index++) {
         const xpathPost = `//a[contains(@href,'${info.username}/status/${info.statusId}')]`
         if(await act.checkElement(page, xpathPost)){
@@ -223,6 +223,25 @@ export async function findPostURL(page, postURL){
             await act.pause(1000);
         }
     }
+
+    await act.click(page, "//span[text()='Replies']");
+    await act.pause(2000);
+    
+    for (let index = 0; index < NO_SCROLL; index++) {
+        const xpathPost = `//a[contains(@href,'${info.username}/status/${info.statusId}')]`
+        if(await act.checkElement(page, xpathPost)){
+            await act.click(page, xpathPost);            
+            await act.pause(2000);
+            return true;
+        }else{
+            await act.scrollToEndOfPage(page);
+            await act.pause(1000);
+        }
+    }
+
+
+
+    
 }
 
 export async function extractUserFromURL(url) {
@@ -247,9 +266,15 @@ export async function extractUserFromURL(url) {
 }
 
 export async function postResult(postURL, url, comment_task_id){
-    const postData = {
-        comment_task_id: comment_task_id,
-        url: postURL,
-    };
-    await gen.postToWebhook(url, postData);
+    try {
+        const postData = {
+            comment_task_id: comment_task_id,
+            url: postURL,
+        };
+
+        return await gen.postToWebhook(url, postData);
+    } catch (error) {
+        console.error("Error posting result:", error);
+        return error;
+    }
 }

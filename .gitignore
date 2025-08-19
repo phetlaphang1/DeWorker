@@ -2,6 +2,7 @@ storage
 server/scripts/local
 node_modules
 dist
+index.js
 .env
 .DS_Store
 server/public
