@@ -211,10 +211,8 @@ export async function getTaskFromTaskCenter() {
             await storage.createTask(task as any);
             // console.log(`Loaded task ${task.id} from Task Center`);
           } else {
-            if(existingTask.status === "RUNNING"){
-              task.status = "RUNNING";
-            }
             // Update existing task with latest data from Task Center
+            // Task Center is the authoritative source for task status
             await storage.updateTask(task.id, task as any);
           }
         }

@@ -115,7 +115,7 @@ export default function TasksPanel({
   
   // Pagination state
   const [currentPage, setCurrentPage] = useState(1);
-  const [itemsPerPage, setItemsPerPage] = useState(10);
+  const [itemsPerPage, setItemsPerPage] = useState(20);
 
   // Modal states
   const [selectedTask, setSelectedTask] = useState<Task | null>(null);
@@ -676,41 +676,35 @@ export default function TasksPanel({
   return (
     <div className="p-6">
       {/* Task Controls */}
-      <div className="mb-6 flex items-center justify-between">
-        <div className="flex items-center space-x-4">
+      <div className="mb-6 flex items-center justify-between">                
+        <div className="flex items-center space-x-4 w-full">           
           <Button
-            onClick={onFetchTasks}
-            disabled={isFetching || isRefreshing}
-            className="bg-accent text-white hover:bg-emerald-600"
-          >
-            <RefreshCw className={`h-4 w-4 mr-2 ${isFetching ? "animate-spin" : ""}`} />
-            {isFetching ? "Syncing..." : "Sync"}
-          </Button>
-          <div className="relative">
-            <Input
-              type="text"
-              placeholder="Search tasks..."
-              value={searchTerm}
-              onChange={(e) => setSearchTerm(e.target.value)}
-              className="pl-10 w-64"
-            />
-            <Search className="absolute left-3 top-2.5 h-4 w-4 text-gray-400" />
+              onClick={onFetchTasks}
+              disabled={isFetching || isRefreshing}
+              className="bg-accent text-white hover:bg-emerald-600"
+              >
+              <RefreshCw className={`h-4 w-4 mr-2 ${isFetching ? "animate-spin" : ""}`} />
+              {isFetching ? "Syncing..." : "Sync"}
+            </Button>       
+
+            <div className="relative">
+           <Input
+             type="text"
+             placeholder="Search tasks..."
+             value={searchTerm}
+             onChange={(e) => setSearchTerm(e.target.value)}
+             className="pl-10 w-64"
+           />
+           <Search className="absolute left-3 top-2.5 h-4 w-4 text-gray-400" />
+         </div>
+
+          <div className="text-sm text-gray-600 font-medium">
+            Showing {startIndex + 1} to {Math.min(startIndex + itemsPerPage, filteredAndSortedTasks.length)} of {filteredAndSortedTasks.length} tasks
           </div>
-        </div>
-        
+        </div>                          
         {/* Filters and Info */}
         <div className="flex items-center justify-between w-full">
-          {/* Left: Spacer for balance */}
-          <div className="w-[320px]"></div>
-
-          {/* Center: Showing info */}
-          {filteredAndSortedTasks.length > 0 && (
-            <div className="text-sm text-gray-600 font-medium">
-              Showing {startIndex + 1} to {Math.min(startIndex + itemsPerPage, filteredAndSortedTasks.length)} of {filteredAndSortedTasks.length} tasks
-            </div>
-          )}
-
-          {/* Right: Filters */}
+          <div></div>
           <div className="flex items-center space-x-2">
             <Filter className="h-4 w-4 text-gray-500" />
             <Select value={profileFilter} onValueChange={setProfileFilter}>
@@ -750,6 +744,7 @@ export default function TasksPanel({
             </Select>
           </div>
         </div>
+
       </div>
 
 
@@ -776,8 +771,8 @@ export default function TasksPanel({
         <div className="bg-white rounded-lg border border-gray-200 overflow-hidden overflow-x-auto">
           <Table>
             <TableHeader>
-              <TableRow className="bg-gray-50">
-                <TableHead className="w-[50px]">
+              <TableRow className="bg-gray-50 h-6">
+                <TableHead className="w-[50px] py-1">
                   <button
                     onClick={() => handleSort('id')}
                     className={`flex items-center space-x-1 hover:text-blue-600 transition-colors ${
@@ -792,7 +787,7 @@ export default function TasksPanel({
                     )}
                   </button>
                 </TableHead>
-                <TableHead className="w-[200px]">
+                <TableHead className="w-[200px] py-1">
                   <button
                     onClick={() => handleSort('name')}
                     className={`flex items-center space-x-1 hover:text-blue-600 transition-colors ${
@@ -807,7 +802,7 @@ export default function TasksPanel({
                     )}
                   </button>
                 </TableHead>
-                <TableHead className="w-[200px]">
+                <TableHead className="w-[200px] py-1">
                   <button
                     onClick={() => handleSort('profile')}
                     className={`flex items-center space-x-1 hover:text-blue-600 transition-colors ${
@@ -822,7 +817,7 @@ export default function TasksPanel({
                     )}
                   </button>
                 </TableHead>
-                <TableHead className="w-[200px]">
+                <TableHead className="w-[200px] py-1">
                   <button
                     onClick={() => handleSort('script')}
                     className={`flex items-center space-x-1 hover:text-blue-600 transition-colors ${
@@ -837,8 +832,8 @@ export default function TasksPanel({
                     )}
                   </button>
                 </TableHead>
-                <TableHead className="w-[200px] text-gray-500">Actions</TableHead>
-                <TableHead className="w-[50px]">
+                <TableHead className="w-[200px] text-gray-500 py-1">Actions</TableHead>
+                <TableHead className="w-[50px] py-1">
                   <button
                     onClick={() => handleSort('status')}
                     className={`flex items-center space-x-1 hover:text-blue-600 transition-colors ${
@@ -853,7 +848,7 @@ export default function TasksPanel({
                     )}
                   </button>
                 </TableHead>
-                <TableHead className="w-[50px]">Handle</TableHead>
+                <TableHead className="w-[50px] py-1">Handle</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -862,7 +857,7 @@ export default function TasksPanel({
                   key={task.id}
                   className={`hover:bg-gray-100 h-6 ${index % 2 === 0 ? "bg-white" : "bg-gray-50"}`}
                 >
-                  <TableCell className="font-medium text-sm">
+                  <TableCell className="font-medium text-sm py-1">
                     <button
                       onClick={() => handleTaskIdClick(task)}
                       className="text-blue-600 hover:text-blue-800 hover:underline cursor-pointer"
@@ -870,12 +865,12 @@ export default function TasksPanel({
                       {task.id}
                     </button>
                   </TableCell>
-                  <TableCell className="text-sm text-left">
+                  <TableCell className="text-sm text-left py-1">
                     <div className="max-w-md">
                       {task.name}
                     </div>
                   </TableCell>
-                  <TableCell className="text-sm text-left">
+                  <TableCell className="text-sm text-left py-1">
                     <div className="max-w-md flex items-center gap-2">                     
                       <button
                         onClick={() => handleProfileClick(task)}
@@ -898,7 +893,7 @@ export default function TasksPanel({
                       </button>
                     </div>
                   </TableCell>            
-                  <TableCell className="text-sm text-left">
+                  <TableCell className="text-sm text-left py-1">
                     <div className="max-w-md">
                       <button
                         onClick={() => handleScriptClick(task)}
@@ -909,7 +904,7 @@ export default function TasksPanel({
                       </button>
                     </div>
                   </TableCell>
-                  <TableCell className="text-right">
+                  <TableCell className="text-right py-1">
                     <div className="flex items-center space-x-1">
                       {/* Incognito Mode Indicator */}
                       <div 
@@ -990,7 +985,7 @@ export default function TasksPanel({
                       </Button>
                     </div>
                   </TableCell>
-                  <TableCell className="text-sm text-left">
+                  <TableCell className="text-sm text-left py-1">
                     <div className="max-w-md">
                       <Badge
                         variant={getStatusBadgeVariant(mapLegacyStatus(task.status))}
@@ -1002,7 +997,7 @@ export default function TasksPanel({
                       </Badge>
                     </div>
                   </TableCell>
-                  <TableCell className="text-right">
+                  <TableCell className="text-right py-1">
                     <div className="flex items-center space-x-1">
                       {/* Open Browser for Testing */}
                       <Button
@@ -1069,9 +1064,9 @@ export default function TasksPanel({
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="10">10</SelectItem>
-                <SelectItem value="25">25</SelectItem>
+                <SelectItem value="20">20</SelectItem>
                 <SelectItem value="50">50</SelectItem>
+                <SelectItem value="100">100</SelectItem>
               </SelectContent>
             </Select>
           </div>

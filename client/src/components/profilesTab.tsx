@@ -130,7 +130,7 @@ export default function ProfilesPanel({
   
   // Pagination state
   const [currentPage, setCurrentPage] = useState(1);
-  const [itemsPerPage, setItemsPerPage] = useState(10);
+  const [itemsPerPage, setItemsPerPage] = useState(20);
 
 
   const launchProfileMutation = useMutation({
@@ -716,7 +716,7 @@ export default function ProfilesPanel({
     <div className="p-6">
       {/* Profile Controls */}
       <div className="mb-6 flex items-center justify-between">
-        <div className="flex items-center space-x-4">
+        <div className="flex items-center space-x-4 w-full">       
           <Button
             onClick={() => createNewProfileMutation.mutate()}
             disabled={createNewProfileMutation.isPending}
@@ -724,8 +724,7 @@ export default function ProfilesPanel({
           >
             <Plus className="h-4 w-4 mr-2" />
             {createNewProfileMutation.isPending ? "Creating..." : "New"}
-          </Button>
-          <div className="relative">
+          </Button>          
             <Input
               type="text"
               placeholder="Search profiles..."
@@ -733,22 +732,15 @@ export default function ProfilesPanel({
               onChange={(e) => setSearchTerm(e.target.value)}
               className="pl-10 w-64"
             />
-            <Search className="absolute left-3 top-2.5 h-4 w-4 text-gray-400" />
-          </div>
+            <Search className="absolute left-3 top-2.5 h-4 w-4 text-gray-400" />          
+            <div className="text-sm text-gray-600 font-medium">
+              Showing {startIndex + 1} to {Math.min(startIndex + itemsPerPage, filteredAndSortedProfiles.length)} of {filteredAndSortedProfiles.length} profiles
+            </div>
         </div>
         
         {/* Filters and Info */}
         <div className="flex items-center justify-between w-full">
-          {/* Left: Spacer for balance */}
-          <div className="w-[156px]"></div>
-
-          {/* Center: Showing info */}
-          {filteredAndSortedProfiles.length > 0 && (
-            <div className="text-sm text-gray-600 font-medium">
-              Showing {startIndex + 1} to {Math.min(startIndex + itemsPerPage, filteredAndSortedProfiles.length)} of {filteredAndSortedProfiles.length} profiles
-            </div>
-          )}
-
+         <div></div>
           {/* Right: Filters */}
           <div className="flex items-center space-x-2">
             <Filter className="h-4 w-4 text-gray-500" />
@@ -766,8 +758,7 @@ export default function ProfilesPanel({
           </div>
         </div>
       </div>
-
-
+      
       {/* Profiles Table */}
       {filteredAndSortedProfiles.length === 0 ? (
         <div className="text-center py-12">
@@ -791,8 +782,8 @@ export default function ProfilesPanel({
                               
           <Table>
             <TableHeader>
-              <TableRow className="bg-gray-50">
-                <TableHead className="w-[50px]">
+              <TableRow className="bg-gray-50 h-6">
+                <TableHead className="w-[50px] py-1">
                   <button
                     onClick={() => handleSort('id')}
                     className={`flex items-center space-x-1 hover:text-blue-600 transition-colors ${
@@ -807,7 +798,7 @@ export default function ProfilesPanel({
                     )}
                   </button>
                 </TableHead>
-                <TableHead className="w-200">
+                <TableHead className="w-200 py-1">
                   <button
                     onClick={() => handleSort('name')}
                     className={`flex items-center space-x-1 hover:text-blue-600 transition-colors ${
@@ -822,9 +813,9 @@ export default function ProfilesPanel({
                     )}
                   </button>
                 </TableHead>
-                <TableHead className="w-200 text-gray-500">Script</TableHead>
-                <TableHead className="w-200 text-gray-500">Actions</TableHead>
-                <TableHead className="w-50">
+                <TableHead className="w-200 text-gray-500 py-1">Script</TableHead>
+                <TableHead className="w-200 text-gray-500 py-1">Actions</TableHead>
+                <TableHead className="w-50 py-1">
                   <button
                     onClick={() => handleSort('status')}
                     className={`flex items-center space-x-1 hover:text-blue-600 transition-colors ${
@@ -839,7 +830,7 @@ export default function ProfilesPanel({
                     )}
                   </button>
                 </TableHead>
-                <TableHead className="w-50">Handle</TableHead>
+                <TableHead className="w-50 py-1">Handle</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -848,10 +839,10 @@ export default function ProfilesPanel({
                   key={profile.id}
                   className={`hover:bg-gray-100 h-6 ${index % 2 === 0 ? "bg-white" : "bg-gray-50"}`}
                 >
-                  <TableCell className="font-medium text-sm text-left w-[50px]">
+                  <TableCell className="font-medium text-sm text-left w-[50px] py-1">
                     {profile.id}
                   </TableCell>
-                  <TableCell className="text-sm text-left">
+                  <TableCell className="text-sm text-left py-1">
                     <div className="max-w-md">
                       <button
                         onClick={() => handleProfileDetailsClick(profile)}
@@ -862,7 +853,7 @@ export default function ProfilesPanel({
                       </button>
                     </div>
                   </TableCell>
-                  <TableCell className="text-sm text-left">
+                  <TableCell className="text-sm text-left py-1">
 
                   <div className="max-w-md">
                       <button
@@ -874,7 +865,7 @@ export default function ProfilesPanel({
                       </button>
                     </div>                    
                   </TableCell>
-                  <TableCell>
+                  <TableCell className="text-right py-1">
                     <div className="flex items-center space-x-1">
                       <ProfileIndicator profile={profile} />
                       <RunButton profileId={profile.id} />                     
@@ -900,7 +891,7 @@ export default function ProfilesPanel({
                   </TableCell>
                   
                   {/* Status Column */}
-                  <TableCell>
+                  <TableCell className="text-sm text-left py-1">
                     <Badge
                       variant={getStatusBadgeVariant(profile.status)}
                       className={`text-xs ${getStatusBadgeClasses(profile.status)}`}
@@ -910,7 +901,7 @@ export default function ProfilesPanel({
                   </TableCell>
                   
                   {/* Handle Column */}
-                  <TableCell>
+                  <TableCell className="text-right py-1">
                     <div className="flex items-center space-x-1">
                       {/* Open Browser for Testing */}
                       <Button
@@ -973,9 +964,9 @@ export default function ProfilesPanel({
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="10">10</SelectItem>
-                <SelectItem value="25">25</SelectItem>
+                <SelectItem value="20">20</SelectItem>
                 <SelectItem value="50">50</SelectItem>
+                <SelectItem value="100">100</SelectItem>
               </SelectContent>
             </Select>
           </div>

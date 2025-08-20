@@ -131,20 +131,18 @@ export default function Dashboard() {
       
       <div className="flex-1 flex flex-col overflow-hidden">
         {/* Header Bar */}
-        <header className="bg-white border-b border-gray-200 px-6 py-4">
-          <div className="flex items-center justify-between">
-            <div>
-              <h2 className="text-2xl font-semibold text-neutral-800">
-                {activeTab === "tasks" ? "Tasks" : 
-                 activeTab === "profiles" ? "Profiles" : "Settings"}
-              </h2>
-              <p className="text-sm text-secondary mt-1">
-                Manage tasks from Center
-              </p>
+        {activeTab === 'settings' && (
+          <header className="bg-white border-b border-gray-200 px-6 py-4">
+            <div className="flex items-center justify-between">
+              <div>
+                <h2 className="text-2xl font-semibold text-neutral-800">
+                  Settings
+                </h2>
+              </div>
             </div>
-           
-          </div>
-        </header>
+          </header>
+        )}
+      
 
         {/* Main Content Area */}
         <main className="flex-1 overflow-auto">

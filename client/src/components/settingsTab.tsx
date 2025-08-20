@@ -18,7 +18,11 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 
-interface SettingsPanelProps {}
+interface SettingsPanelProps {
+  autoFetchInterval: number;
+  isAutoFetchEnabled: boolean;
+  onAutoFetchChange: (interval: number, enabled: boolean) => void;
+}
 
 interface TaskSettings {
   isAutoRunTask: boolean;
@@ -32,7 +36,11 @@ interface ProfileSettings {
   parallelRunningProfile: number;
 }
 
-export default function SettingsPanel({}: SettingsPanelProps) {
+export default function SettingsPanel({
+  autoFetchInterval,
+  isAutoFetchEnabled,
+  onAutoFetchChange
+}: SettingsPanelProps) {
   const [isTerminatingChrome, setIsTerminatingChrome] = useState<boolean>(false);
   const [showConfirmDialog, setShowConfirmDialog] = useState<boolean>(false);
   const [executionStatus, setExecutionStatus] = useState({
