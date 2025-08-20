@@ -231,17 +231,14 @@ export async function findPostURL(page, postURL){
         const xpathPost = `//a[contains(@href,'${info.username}/status/${info.statusId}')]`
         if(await act.checkElement(page, xpathPost)){
             await act.click(page, xpathPost);            
-            await act.pause(2000);
+            await act.pause(2000);            
             return true;
         }else{
             await act.scrollToEndOfPage(page);
             await act.pause(1000);
         }
     }
-
-
-
-    
+    return false;
 }
 
 export async function extractUserFromURL(url) {

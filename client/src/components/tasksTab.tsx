@@ -20,7 +20,6 @@ import {
   Download,
   UserPlus,
   Check,
-  X,
   Square,
   Activity,
   Copy,
@@ -31,6 +30,7 @@ import {
   Filter,
   ChevronLeft,
   ChevronRight,
+  Chrome,
 } from "lucide-react";
 import {
   Table,
@@ -143,7 +143,9 @@ export default function TasksPanel({
   const [taskToBeCleared, setTaskToBeCleared] = useState<Task | null>(null);
   
   // Task running state management - allow multiple tasks to run simultaneously
-  const [runningTaskIds, setRunningTaskIds] = useState<Set<number>>(new Set());  
+  const [runningTaskIds, setRunningTaskIds] = useState<Set<number>>(new Set());
+  
+  
 
   // Real-time log viewer states
   const [isRealtimeLogOpen, setIsRealtimeLogOpen] = useState(false);
@@ -506,6 +508,47 @@ export default function TasksPanel({
     stopTaskMutation.mutate(taskId);
   };
 
+  // Browser management functions
+  const openBrowserMutation = useMutation({
+    mutationFn: async (task: Task) => {
+      const profileData = task.profile as TaskCenterTask['profile'] | null;
+      const dedicatedProfileId = profileData?.dedicatedProfileId;
+      
+      if (dedicatedProfileId) {
+        // Use dedicated profile
+        const response = await fetch(`/api/profiles/${dedicatedProfileId}/open-browser`, {
+          method: 'POST'
+        });
+        if (!response.ok) {
+          throw new Error('Failed to open browser with dedicated profile');
+        }
+        return { taskId: task.id, profileId: dedicatedProfileId };
+      } else {
+        // Use task profile data
+        const response = await fetch(`/api/tasks/${task.id}/open-browser`, {
+          method: 'POST'
+        });
+        if (!response.ok) {
+          throw new Error('Failed to open browser with task profile');
+        }
+        return { taskId: task.id };
+      }
+    },
+    onSuccess: (data) => {
+      toast({
+        title: "Browser Opened",
+        description: "Chrome browser opened with profile configuration",
+      });
+    },
+    onError: (error: any) => {
+      toast({
+        title: "Failed to Open Browser",
+        description: error.message || "Could not open Chrome browser",
+        variant: "destructive",
+      });
+    },
+  });
+
   const getPriorityBadgeVariant = (priority: string) => {
     if (!priority) return "outline";
     switch (priority.toLowerCase()) {
@@ -817,7 +860,7 @@ export default function TasksPanel({
               {paginatedTasks.map((task, index) => (
                 <TableRow
                   key={task.id}
-                  className={`hover:bg-gray-100 h-8 ${index % 2 === 0 ? "bg-white" : "bg-gray-50"}`}
+                  className={`hover:bg-gray-100 h-6 ${index % 2 === 0 ? "bg-white" : "bg-gray-50"}`}
                 >
                   <TableCell className="font-medium text-sm">
                     <button
@@ -961,6 +1004,30 @@ export default function TasksPanel({
                   </TableCell>
                   <TableCell className="text-right">
                     <div className="flex items-center space-x-1">
+                      {/* Open Browser for Testing */}
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        className="h-7 w-7 p-0 text-blue-600 hover:text-blue-700 hover:bg-blue-50 disabled:text-gray-300 disabled:cursor-not-allowed"
+                        onClick={() => openBrowserMutation.mutate(task)}
+                        disabled={
+                          task.status === 'RUNNING' || 
+                          openBrowserMutation.isPending ||
+                          (!(task.profile as any).dedicatedProfileId && (!task.profile || !task.script))
+                        }
+                        title={
+                          task.status === 'RUNNING' 
+                            ? "Cannot open browser while task is running"
+                            : (task.profile as any).dedicatedProfileId
+                              ? "Open Chrome browser for testing with dedicated profile"
+                              : (!task.profile || !task.script)
+                                ? "Task missing profile or script data"
+                                : "Open Chrome browser for testing with profile configuration"
+                        }
+                      >
+                        <Chrome className="h-3 w-3" />
+                      </Button>
+                      
                       <Button
                         variant="ghost"
                         size="sm"

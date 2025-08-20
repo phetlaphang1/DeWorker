@@ -34,6 +34,7 @@ import {
   Settings,
   FileText,
   Save,
+  Copy,
 } from "lucide-react";
 import { useState, useEffect } from "react";
 import { useToast } from "@/hooks/use-toast";
@@ -214,6 +215,22 @@ export default function ProfileDetailsModal({
       ...prev,
       [field]: value,
     }));
+  };
+
+  const handleCopyPassword = async () => {
+    try {
+      await navigator.clipboard.writeText(formData.proxyPassword);
+      toast({
+        title: "Copied to Clipboard",
+        description: "Proxy password copied successfully",
+      });
+    } catch (error) {
+      toast({
+        title: "Copy Failed",
+        description: "Failed to copy password to clipboard",
+        variant: "destructive",
+      });
+    }
   };
 
   const handleUpdate = async () => {
@@ -646,18 +663,32 @@ export default function ProfileDetailsModal({
                               <Label htmlFor="proxy-password">
                                 Password (Optional)
                               </Label>
-                              <Input
-                                id="proxy-password"
-                                type="password"
-                                value={formData.proxyPassword}
-                                onChange={(e) =>
-                                  handleInputChange(
-                                    "proxyPassword",
-                                    e.target.value,
-                                  )
-                                }
-                                placeholder="Leave empty if no auth required"
-                              />
+                              <div className="flex items-center space-x-2">
+                                <Input
+                                  id="proxy-password"
+                                  type="password"
+                                  value={formData.proxyPassword}
+                                  onChange={(e) =>
+                                    handleInputChange(
+                                      "proxyPassword",
+                                      e.target.value,
+                                    )
+                                  }
+                                  placeholder="Leave empty if no auth required"
+                                  className="flex-1"
+                                />
+                                {formData.proxyPassword && (
+                                  <Button
+                                    variant="outline"
+                                    size="sm"
+                                    onClick={handleCopyPassword}
+                                    className="h-9 w-9 p-0"
+                                    title="Copy password to clipboard"
+                                  >
+                                    <Copy className="h-4 w-4" />
+                                  </Button>
+                                )}
+                              </div>
                             </div>
                           </div>
 

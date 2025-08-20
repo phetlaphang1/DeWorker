@@ -12,7 +12,7 @@ import { broadcastLog } from "../services/websocket";
 
 export async function killChromeProcessesUsingProfile(
   profilePath: string,
-): Promise<void> {
+): Promise<{ killed: number; message?: string }> {
   try {
     const execAsync = promisify(exec);
 
@@ -37,9 +37,10 @@ export async function killChromeProcessesUsingProfile(
 
     if (pids.length === 0) {
       console.log(`No Chrome processes found for profile: ${profilePath}`);
-      return;
+      return { killed: 0, message: "No Chrome processes found for this profile" };
     }
 
+    let killedCount = 0;
     // Kill each process
     for (const pid of pids) {
       if (pid && pid !== "") {
@@ -48,14 +49,23 @@ export async function killChromeProcessesUsingProfile(
             ? `taskkill /F /PID ${pid}`
             : `kill -9 ${pid}`);
           console.log(`Killed Chrome process with PID: ${pid}`);
+          killedCount++;
         } catch (error) {
           console.error(`Failed to kill process ${pid}:`, error);
         }
       }
     }
+    
+    return { 
+      killed: killedCount, 
+      message: `Successfully killed ${killedCount} Chrome process(es) for profile: ${profilePath}` 
+    };
   } catch (error) {
     console.error('Error killing Chrome processes:', error);
-    throw error;
+    return { 
+      killed: 0, 
+      message: `Error killing Chrome processes: ${(error as Error).message}` 
+    };
   }
 }
 
@@ -78,6 +88,81 @@ export async function killAllChromeProcesses(): Promise<{ killed: number; messag
   } catch (error: any) {
     console.error('Error killing Chrome processes:', error);
     return { killed: 0, message: error.message };
+  }
+}
+
+export async function openChromeWithProfile(
+  profilePath: string,
+  profileConfig: any
+): Promise<void> {
+  try {
+    const execAsync = promisify(exec);
+    
+    // Ensure the profile directory exists
+    await fs.mkdir(profilePath, { recursive: true });
+    
+    // Determine Chrome executable path based on platform
+    const chromeExecutable = process.platform === 'win32'
+      ? 'C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe'
+      : process.platform === 'darwin'
+        ? '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome'
+        : 'google-chrome';
+
+    // Build Chrome launch arguments
+    const chromeArgs = [
+      `--user-data-dir="${profilePath}"`,
+      '--no-first-run',
+      '--no-default-browser-check',
+      '--disable-background-timer-throttling',
+      '--disable-renderer-backgrounding',
+      '--disable-backgrounding-occluded-windows',
+      '--disable-features=TranslateUI',
+      '--disable-ipc-flooding-protection'
+    ];
+
+    // Add profile-specific configurations
+    if (profileConfig.isHeadless) {
+      chromeArgs.push('--headless=new');
+    }
+
+    if (profileConfig.isIncognito) {
+      chromeArgs.push('--incognito');
+    }
+
+    if (profileConfig.customUserAgent) {
+      chromeArgs.push(`--user-agent="${profileConfig.customUserAgent}"`);
+    }
+
+    if (profileConfig.viewportWidth && profileConfig.viewportHeight) {
+      chromeArgs.push(`--window-size=${profileConfig.viewportWidth},${profileConfig.viewportHeight}`);
+    }
+
+    if (profileConfig.useProxy && profileConfig.proxyHost && profileConfig.proxyPort) {
+      const proxyUrl = `${profileConfig.proxyType || 'http'}://${profileConfig.proxyHost}:${profileConfig.proxyPort}`;
+      chromeArgs.push(`--proxy-server=${proxyUrl}`);
+      
+      if (profileConfig.proxyUsername && profileConfig.proxyPassword) {
+        chromeArgs.push(`--proxy-auth=${profileConfig.proxyUsername}:${profileConfig.proxyPassword}`);
+      }
+    }
+
+    // Construct the command
+    const command = `"${chromeExecutable}" ${chromeArgs.join(' ')}`;
+    
+    console.log(`Opening Chrome with profile: ${profilePath}`);
+    console.log(`Command: ${command}`);
+
+    // Launch Chrome in background (detached)
+    if (process.platform === 'win32') {
+      await execAsync(`start "" ${command}`, { windowsHide: true });
+    } else {
+      await execAsync(`nohup ${command} > /dev/null 2>&1 &`);
+    }
+
+    console.log(`Chrome browser opened successfully with profile: ${profilePath}`);
+  } catch (error) {
+    console.error('Error opening Chrome with profile:', error);
+    throw new Error(`Failed to open Chrome browser: ${(error as Error).message}`);
   }
 }
 
@@ -121,7 +206,8 @@ export async function executeScript(
 ): Promise<ExecutionResult> {
   try {
     console.log(`Killing Chrome processes using profile: ${profilePath}\\chrome-profile`);
-    await killChromeProcessesUsingProfile(path.join(profilePath, "chrome-profile"));
+    const killResult = await killChromeProcessesUsingProfile(path.join(profilePath, "chrome-profile"));
+    console.log(`Kill result: ${killResult.message}`);
 
     try {
       // Ensure profilePath is absolute and normalized

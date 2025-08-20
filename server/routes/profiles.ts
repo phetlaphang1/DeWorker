@@ -9,7 +9,8 @@ import {
   executeScript,
   readProfileConfig,
   validateScript,
-  killChromeProcessesUsingProfile
+  killChromeProcessesUsingProfile,
+  openChromeWithProfile
 } from "../executions/execution";
 
 // Create instance of ProfileManager
@@ -306,8 +307,8 @@ export function registerProfileRoutes(app: Express) {
      
       // Terminate Chrome processes using this profile
       const chromeProfile = path.join(LOCAL_PROFILE, id.toString(), "chrome-profile");
-      await killChromeProcessesUsingProfile(chromeProfile);
-      console.log(`[Profile ${id}] Chrome processes terminated`);
+      const killResult = await killChromeProcessesUsingProfile(chromeProfile);
+      console.log(`[Profile ${id}] Chrome processes terminated: ${killResult.message}`);
 
       // Log stop action to script.log
       try {          
@@ -330,4 +331,31 @@ export function registerProfileRoutes(app: Express) {
       res.status(500).json({ message: "Failed to stop profile" });
     }
   });
+
+  // Open browser with profile
+  app.post("/api/profiles/:id/open-browser", async (req, res) => {
+    try {
+      const profileId = parseInt(req.params.id);
+      const profile = await storage.getProfile(profileId);
+      if (!profile) {
+        return res.status(404).json({ message: "Profile not found" });
+      }
+
+      // Use profile-specific Chrome profile folder
+      const chromeProfileDir = path.join(LOCAL_PROFILE, profileId.toString(), "chrome-profile");
+      await openChromeWithProfile(chromeProfileDir, profile);
+      
+      res.json({ 
+        message: "Browser opened with profile configuration",
+        profileId: profileId
+      });
+    } catch (error) {
+      console.error("Open browser error:", error);
+      res.status(500).json({ 
+        message: "Failed to open browser",
+        error: (error as Error)?.message || 'Unknown error'
+      });
+    }
+  });
+
 }

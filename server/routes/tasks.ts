@@ -5,7 +5,7 @@ import * as path from "path";
 import { type TaskCenterTask} from "../../shared/schema";
 import { storage } from "../services/storage";
 import { TASKS_PROFILE } from "../config";
-import { killChromeProcessesUsingProfile} from "../executions/execution";
+import { killChromeProcessesUsingProfile, openChromeWithProfile} from "../executions/execution";
 import { getLog, getOutput, getOutputFile } from "../middlewares/logAndOuput";
 import { runTaskById, getTaskFromTaskCenter, updateTaskCenter } from "../middlewares/taskManager";
 import { getTaskPathFromTaskId } from "../middlewares/utils";
@@ -258,8 +258,8 @@ export function registerTaskRoutes(app: Express) {
       // Terminate Chrome processes using this task's profile
       if(task.profileId){
         const profileDir = path.join(TASKS_PROFILE, task.profileId?.toString() || "", "chrome-profile");
-        await killChromeProcessesUsingProfile(profileDir);
-        console.log(`[Task ${taskId}] Chrome processes terminated`);
+        const killResult = await killChromeProcessesUsingProfile(profileDir);
+        console.log(`[Task ${taskId}] Chrome processes terminated: ${killResult.message}`);
       }
          
       // Log stop action to script.log      
@@ -287,4 +287,45 @@ export function registerTaskRoutes(app: Express) {
       res.status(500).json({ message: "Failed to stop task" });
     }
   });
+
+  // Open browser with task profile
+  app.post("/api/tasks/:id/open-browser", async (req, res) => {
+    try {
+      const taskId = parseInt(req.params.id);
+      const task = await storage.getTask(taskId);
+      if (!task) {
+        return res.status(404).json({ message: "Task not found" });
+      }
+
+      const profileData = task.profile as TaskCenterTask['profile'] | null;
+      const dedicatedProfileId = profileData?.dedicatedProfileId ?? null;
+
+      if (dedicatedProfileId) {
+        // Use dedicated profile folder
+        const profileDir = path.join(TASKS_PROFILE, dedicatedProfileId.toString(), "chrome-profile");
+        await openChromeWithProfile(profileDir, profileData);
+        res.json({ 
+          message: "Browser opened with dedicated profile",
+          profileId: dedicatedProfileId
+        });
+      } else if (task.profile) {
+        // Use task-specific profile folder
+        const taskProfileDir = path.join(TASKS_PROFILE, taskId.toString(), "chrome-profile");
+        await openChromeWithProfile(taskProfileDir, task.profile);
+        res.json({ 
+          message: "Browser opened with task profile",
+          taskId: taskId
+        });
+      } else {
+        return res.status(400).json({ message: "Task has no profile configuration" });
+      }
+    } catch (error) {
+      console.error("Open browser error:", error);
+      res.status(500).json({ 
+        message: "Failed to open browser",
+        error: (error as Error)?.message || 'Unknown error'
+      });
+    }
+  });
+
 }

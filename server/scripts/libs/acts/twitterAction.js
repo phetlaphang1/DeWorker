@@ -46,8 +46,9 @@ async function getRequestInfo(path){
 
 async function findPost(page, postURL){
     if (postURL) {
-        await twt.findPostURL(page, postURL);
-        await act.pause(2000);  
+        if(!await twt.findPostURL(page, postURL)){
+          await page.goto(postURL);          
+        }        
     }
 }
 
@@ -105,7 +106,7 @@ async function replyOrPostContent(page, postURL, content){
     console.log("Post ID not found", message);
     
   }        
-       
+  await act.pause(2000);  
 }
 
 async function finishScript(page, path,account,  content, imageURL){    

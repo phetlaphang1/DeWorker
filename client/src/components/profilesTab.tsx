@@ -132,6 +132,7 @@ export default function ProfilesPanel({
   const [currentPage, setCurrentPage] = useState(1);
   const [itemsPerPage, setItemsPerPage] = useState(10);
 
+
   const launchProfileMutation = useMutation({
     mutationFn: async (params: { profileId: number }) => {
       // Optimistically update the profile status
@@ -510,6 +511,32 @@ export default function ProfilesPanel({
     },
   });
 
+  // Browser management functions
+  const openBrowserMutation = useMutation({
+    mutationFn: async (profile: Profile) => {
+      const response = await fetch(`/api/profiles/${profile.id}/open-browser`, {
+        method: 'POST'
+      });
+      if (!response.ok) {
+        throw new Error('Failed to open browser with profile');
+      }
+      return { profileId: profile.id };
+    },
+    onSuccess: (data) => {
+      toast({
+        title: "Browser Opened",
+        description: "Chrome browser opened with profile configuration",
+      });
+    },
+    onError: (error: any) => {
+      toast({
+        title: "Failed to Open Browser",
+        description: error.message || "Could not open Chrome browser",
+        variant: "destructive",
+      });
+    },
+  });
+
   const getBrowserIcon = (browser: string) => {
     switch (browser.toLowerCase()) {
       case "chrome":
@@ -819,7 +846,7 @@ export default function ProfilesPanel({
               {paginatedProfiles.map((profile, index) => (
                 <TableRow
                   key={profile.id}
-                  className={`hover:bg-gray-100 h-8 ${index % 2 === 0 ? "bg-white" : "bg-gray-50"}`}
+                  className={`hover:bg-gray-100 h-6 ${index % 2 === 0 ? "bg-white" : "bg-gray-50"}`}
                 >
                   <TableCell className="font-medium text-sm text-left w-[50px]">
                     {profile.id}
@@ -885,6 +912,25 @@ export default function ProfilesPanel({
                   {/* Handle Column */}
                   <TableCell>
                     <div className="flex items-center space-x-1">
+                      {/* Open Browser for Testing */}
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        className="h-7 w-7 p-0 text-blue-600 hover:text-blue-700 hover:bg-blue-50 disabled:text-gray-300 disabled:cursor-not-allowed"
+                        onClick={() => openBrowserMutation.mutate(profile)}
+                        disabled={
+                          profile.status === 'RUNNING' || 
+                          openBrowserMutation.isPending
+                        }
+                        title={
+                          profile.status === 'RUNNING' 
+                            ? "Cannot open browser while profile is running"
+                            : "Open Chrome browser for testing with profile configuration"
+                        }
+                      >
+                        <Chrome className="h-3 w-3" />
+                      </Button>
+                      
                       <Button
                         variant="ghost"
                         size="sm"
