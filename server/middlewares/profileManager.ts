@@ -5,7 +5,7 @@ import {
   executeScript,
   readProfileConfig,
 } from "../executions/execution";
-import { LOCAL_PROFILE } from "./utils";
+import * as config from "../config";
 import { storage } from "../services/storage";
 import { ExecutionResult, ExecutionConfig } from "../executions/executionTypes";
 
@@ -13,9 +13,9 @@ import { ExecutionResult, ExecutionConfig } from "../executions/executionTypes";
 export class ProfileManager {
   async ensureProfilesDirectory(): Promise<void> {
     try {
-      await fsPromises.access(LOCAL_PROFILE);
+      await fsPromises.access(config.LOCAL_PROFILE);
     } catch {
-      await fsPromises.mkdir(LOCAL_PROFILE, { recursive: true });
+      await fsPromises.mkdir(config.LOCAL_PROFILE, { recursive: true });
     }
   }
 
@@ -23,7 +23,7 @@ export class ProfileManager {
     await this.ensureProfilesDirectory();
 
     // Create folder name using only profile ID
-    const profilePath = path.join(LOCAL_PROFILE, profile.id.toString());
+    const profilePath = path.join( config.LOCAL_PROFILE, profile.id.toString());
 
     try {
       await fsPromises.mkdir(profilePath, { recursive: true });
@@ -42,20 +42,20 @@ export class ProfileManager {
         'utf8'
       );
 
+      const scriptPath = path.join(config.ORIGINAL_CWD,"server","scripts","samples");
+      let scriptContent = `// Browser Automation Script for ${profile.name}\n`;
+      if(config.IS_AUTO_TWITTER_PROFILE){
+        scriptContent += await fsPromises.readFile(path.join(scriptPath, 'twitterCarring.js'), 'utf8');
+      }else{
+        scriptContent += await fsPromises.readFile(path.join(scriptPath, 'example.js'), 'utf8');
+      }
+
+      console.log(scriptContent);
       // Create default script.js
       await fsPromises.writeFile(
-        path.join(profilePath,"local", 'script.js'),
-        `// Browser Automation Script for ${profile.name}
-await page.goto("https://example.com");
-console.log("Page title:", await page.title());
-
-await page.screenshot({
-  path: "output/screenshot-${profile.id}.png",
-  fullPage: true,
-});
-console.log("Screenshot saved successfully!");
-`,
-        'utf8'
+        path.join(profilePath,"local", 'script.js'), 
+        scriptContent, 
+        'utf8'  
       );
 
       return profilePath;
@@ -69,12 +69,12 @@ console.log("Screenshot saved successfully!");
     try {
       await this.ensureProfilesDirectory();
       const profiles: Profile[] = [];
-      const items = await fsPromises.readdir(LOCAL_PROFILE);
+      const items = await fsPromises.readdir(config.LOCAL_PROFILE);
 
       for (const item of items) {
         // Skip non-numeric folder names and files
         if (!item.match(/^\d+$/)) continue;
-        const profilePath = path.join(LOCAL_PROFILE, item);
+        const profilePath = path.join(config.LOCAL_PROFILE, item);
         const configPath = path.join(profilePath, 'config.json');
 
         try {
@@ -101,7 +101,7 @@ console.log("Screenshot saved successfully!");
       await this.ensureProfilesDirectory();
 
       // First try the simple ID format (1, 2, 3, etc.)
-      const simplePath = path.join(LOCAL_PROFILE, profileId.toString());
+      const simplePath = path.join(config.LOCAL_PROFILE, profileId.toString());
       try {
         await fsPromises.access(simplePath);
         return simplePath;
@@ -110,9 +110,9 @@ console.log("Screenshot saved successfully!");
       }
 
       // Search all folders to find profile by ID in config.json
-      const items = await fsPromises.readdir(LOCAL_PROFILE);
+      const items = await fsPromises.readdir(config.LOCAL_PROFILE);
       for (const item of items) {
-        const profilePath = path.join(LOCAL_PROFILE, item);
+        const profilePath = path.join(config.LOCAL_PROFILE, item);
         const configPath = path.join(profilePath, 'config.json');
 
         try {
@@ -139,7 +139,7 @@ console.log("Screenshot saved successfully!");
 
   async deleteProfileFolder(profileId: number): Promise<void> {
     try {
-      const profilePath = path.join(LOCAL_PROFILE, profileId.toString());
+      const profilePath = path.join(config.LOCAL_PROFILE, profileId.toString());
       await fsPromises.rm(profilePath, { recursive: true, force: true });
       console.log(`Deleted profile folder: ${profilePath}`);
     } catch (error) {
@@ -163,17 +163,17 @@ console.log("Screenshot saved successfully!");
    // Helper function to update profile status in config.json
   async updateProfileStatusInConfig(profileId: number, status: string) {
     try {
-      const configPath = path.join(LOCAL_PROFILE, profileId.toString(), 'config.json');
+      const configPath = path.join(config.LOCAL_PROFILE, profileId.toString(), 'config.json');
 
       // Read existing config
       const configData = await fsPromises.readFile(configPath, 'utf8');
-      const config = JSON.parse(configData);
+      const profileConfig = JSON.parse(configData);
 
       // Update status
-      config.status = status;
+      profileConfig.status = status;
 
       // Write back to file
-      await fsPromises.writeFile(configPath, JSON.stringify(config, null, 2));
+      await fsPromises.writeFile(configPath, JSON.stringify(profileConfig, null, 2));
       console.log(`Updated profile ${profileId} status to ${status} in config.json`);
     } catch (error) {
       console.error(`Failed to update status in config.json for profile ${profileId}:`, error);

@@ -1,9 +1,10 @@
-import fsPromises from "fs/promises";
+import fs from "fs/promises";
 import path from "path";
-
 import { Express, Request } from "express";
 import { storage } from "../services/storage";
-import fs from "fs";
+import { ORIGINAL_CWD, LOCAL_PROFILE } from "../config";
+import { getLog, getOutput, getOutputFile } from "../middlewares/logAndOuput";
+import { ProfileManager, runProfileById } from "../middlewares/profileManager";
 import {
   executeScript,
   readProfileConfig,
@@ -11,18 +12,10 @@ import {
   killChromeProcessesUsingProfile
 } from "../executions/execution";
 
-import { getLog, getOutput, getOutputFile } from "../middlewares/logAndOuput";
-import { ProfileManager, runProfileById } from "../middlewares/profileManager";
-import { ORIGINAL_CWD, LOCAL_PROFILE } from "../middlewares/utils";
-import { ExecutionResult } from "../executions/executionTypes";
-
-
 // Create instance of ProfileManager
 const profileManager = new ProfileManager();
 
 export function registerProfileRoutes(app: Express) {
-
- 
   // Create new profile
   app.post("/api/profiles", async (req, res) => {
     try {
@@ -77,7 +70,7 @@ export function registerProfileRoutes(app: Express) {
         storageProfiles.map(async (profile) => {
           try {
             const configPath = path.join(LOCAL_PROFILE, profile.id.toString(), 'config.json');
-            const configData = await fsPromises.readFile(configPath, 'utf8');
+            const configData = await fs.readFile(configPath, 'utf8');
             const config = JSON.parse(configData);
 
             return {
@@ -114,7 +107,7 @@ export function registerProfileRoutes(app: Express) {
       // Also load customField from config.json file
       try {
         const configPath = path.join(LOCAL_PROFILE, profileId.toString(), 'config.json');
-        const configData = await fsPromises.readFile(configPath, 'utf8');
+        const configData = await fs.readFile(configPath, 'utf8');
         const config = JSON.parse(configData);
 
         // Merge customField from config.json into profile response
@@ -204,7 +197,7 @@ export function registerProfileRoutes(app: Express) {
       let content = "";
 
       try {
-        content = await fs.promises.readFile(scriptPath, "utf8");
+        content = await fs.readFile(scriptPath, "utf8");
       } catch (error) {
         // Create empty script file if it doesn't exist
         content = `// Browser Automation Script for ${profile.name}
@@ -214,7 +207,7 @@ export function registerProfileRoutes(app: Express) {
 
 
 `;
-        await fs.promises.writeFile(scriptPath, content, "utf8");
+        await fs.writeFile(scriptPath, content, "utf8");
       }
 
       res.json({ content });
@@ -243,7 +236,7 @@ export function registerProfileRoutes(app: Express) {
       }
 
       const scriptPath = path.join(profilePath, "local", "script.js");
-      await fs.promises.writeFile(scriptPath, content, "utf8");
+      await fs.writeFile(scriptPath, content, "utf8");
 
       res.json({ message: "Script updated successfully" });
     } catch (error) {
@@ -321,7 +314,7 @@ export function registerProfileRoutes(app: Express) {
         const logPath = path.join(LOCAL_PROFILE, id.toString(), "script.log");
         const timestamp = new Date().toISOString();
         const stopMessage = `\n=== Script Execution STOPPED ${timestamp} ===\nExecution was manually stopped by user.\nChrome processes terminated.\n=== End Stop Log ===\n`;        
-        await fs.promises.appendFile(logPath, stopMessage, "utf8");
+        await fs.appendFile(logPath, stopMessage, "utf8");
         console.log(`[Profile ${id}] Stop action logged to script.log`);
       } catch (logError) {
         console.error(`[Profile ${id}] Failed to log stop action:`, logError);

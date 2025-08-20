@@ -2,12 +2,12 @@ import puppeteer from "puppeteer";
 import playwright from "playwright";
 import * as path from "path";
 import { promises as fs } from "fs";
-import {BROWSER_TYPE, PATH_OF_CHROME_WIN32, PATH_OF_CHROME_OTHER} from "../config";
+import * as config from "../config";
 import { ExecutionConfig, ExecutionResult } from "./executionTypes";
 import { runUserScript } from "./userScriptRunner";
 
 export async function runScript(
-  config: ExecutionConfig,
+  executionConfig: ExecutionConfig,
   profilePath: string,
   taskPath: string,
   type: string,
@@ -20,11 +20,11 @@ export async function runScript(
   const scriptContent = await fs.readFile(scriptPath, "utf8");
   let browser;
   let pages;
-  if(BROWSER_TYPE == 'puppeteer'){
+  if(config.BROWSER_TYPE == 'puppeteer'){
     // Configure browser launch options for local display
     const launchOptions: any = {   
-      headless: process.platform === 'win32'? config.isHeadless : true,
-      executablePath: process.platform === 'win32'? PATH_OF_CHROME_WIN32 : puppeteer.executablePath(),
+      headless: process.platform === 'win32'? executionConfig.isHeadless : true,
+      executablePath: process.platform === 'win32'? config.PATH_OF_CHROME_WIN32 : puppeteer.executablePath(),
       userDataDir: path.join(profilePath, "chrome-profile"),
       ignoreDefaultArgs: ["--disable-extensions"],    
       args: [
@@ -38,28 +38,28 @@ export async function runScript(
         "--ignore-certificate-errors-skip-list",
         "--disable-web-security",
         "--allow-running-insecure-content",
-        `--window-size=${config.viewportWidth || 1280},${config.viewportHeight || 720}`,
+        `--window-size=${executionConfig.viewportWidth || 1280},${executionConfig.viewportHeight || 720}`,
       ],
     };
     
     // Configure proxy if enabled
-    if (config.useProxy && config.proxyHost && config.proxyPort) {
+    if (executionConfig.useProxy && executionConfig.proxyHost && executionConfig.proxyPort) {
       // Support both full proxy URLs and separate host/port configurations
       let proxyString: string;
       
-      if (config.proxyHost.includes('://')) {
+      if (executionConfig.proxyHost.includes('://')) {
         // Full proxy URL format (e.g., "socks4://host:port")
-        proxyString = config.proxyHost;
+        proxyString = executionConfig.proxyHost;
         // Remove duplicate protocol if it exists in the URL already
-        if (proxyString.startsWith(`${config.proxyType}://`) && config.proxyType) {
+        if (proxyString.startsWith(`${executionConfig.proxyType}://`) && executionConfig.proxyType) {
           // URL already has correct protocol, use as-is
         } else {
           // Add protocol if missing
-          proxyString = `${config.proxyType}://${config.proxyHost}`;
+          proxyString = `${executionConfig.proxyType}://${executionConfig.proxyHost}`;
         }
       } else {
         // Separate host and port
-        proxyString = `${config.proxyType}://${config.proxyHost}:${config.proxyPort}`;
+        proxyString = `${executionConfig.proxyType}://${executionConfig.proxyHost}:${executionConfig.proxyPort}`;
       }
       
       launchOptions.args.push(`--proxy-server=${proxyString}`);
@@ -71,12 +71,12 @@ export async function runScript(
     // Playwright's launch options are structured a bit differently from Puppeteer's
     let launchOptions = {
       // 1. Headless mode is a direct option, similar to Puppeteer
-      headless: config.isHeadless,
+      headless: executionConfig.isHeadless,
       userDataDir: path.join(profilePath, "chrome-profile"),
       // 2. Executable path is a direct option
       // Playwright automatically detects the correct browser path for the platform
       // but you can still override it if needed.
-      executablePath: process.platform === 'win32' ? process.env.PATH_OF_CHROME_WIN32 : playwright.chromium.executablePath(),
+      executablePath: process.platform === 'win32' ? config.PATH_OF_CHROME_WIN32 : playwright.chromium.executablePath(),
 
       // 3. Instead of a launch option, userDataDir is used with launchPersistentContext
       // We'll show the launch code below this block
@@ -102,8 +102,8 @@ export async function runScript(
     let proxyString: string | undefined;
     
     // Configure proxy if enabled
-    if (config.useProxy && config.proxyHost && config.proxyPort) {
-      proxyString = `${config.proxyType}://${config.proxyHost}:${config.proxyPort}`;
+    if (executionConfig.useProxy && executionConfig.proxyHost && executionConfig.proxyPort) {
+      proxyString = `${executionConfig.proxyType}://${executionConfig.proxyHost}:${executionConfig.proxyPort}`;
     }
 
     browser = await playwright.chromium.launchPersistentContext(launchOptions.userDataDir, {
@@ -114,8 +114,8 @@ export async function runScript(
       proxy: proxyString ? { server: proxyString } : undefined,
       // You can also set the viewport here
       viewport: {
-        width: config.viewportWidth,
-        height: config.viewportHeight,
+        width: executionConfig.viewportWidth,
+        height: executionConfig.viewportHeight,
       },
     });
     console.log(`${logPrefix} Playwright browser launched successfully`);     
@@ -124,11 +124,11 @@ export async function runScript(
 
 
   const page = pages[0] as any; // Get the first page
-  await page.setViewport({ width: config.viewportWidth, height: config.viewportHeight });
-  if (config.proxyUsername && config.proxyPassword) {
+  await page.setViewport({ width: executionConfig.viewportWidth, height: executionConfig.viewportHeight });
+  if (executionConfig.proxyUsername && executionConfig.proxyPassword) {
     await page.authenticate({
-      username: config.proxyUsername,
-      password: config.proxyPassword
+      username: executionConfig.proxyUsername,
+      password: executionConfig.proxyPassword
     });
   }
 
@@ -211,7 +211,7 @@ export async function runScript(
   try {
     // Execute the user script using the dedicated script execution module
     result = await runUserScript(
-      config,
+      executionConfig,
       scriptContent,
       taskPath,
       logPrefix,
@@ -231,7 +231,7 @@ export async function runScript(
    
     
   } catch (error) {
-    console.log(`${config.name} Script execution error as: ${error}`);
+    console.log(`${executionConfig.name} Script execution error as: ${error}`);
     
     // Close the browser in case of error
     try {
@@ -248,15 +248,15 @@ export async function runScript(
       duration: 0,
       timestamp: new Date().toISOString(),
       browserType: "puppeteer" as const,
-      profileId: config.profileId,
-      profileName: config.name,
+      profileId: executionConfig.profileId,
+      profileName: executionConfig.name,
       error: (error as Error).message,
     };
   } finally{
-    if (config.isIncognito) {
+    if (executionConfig.isIncognito) {
       // Remove profile directory
       try {
-        await fs.rm(config.chromeProfilePath, { recursive: true, force: true });  
+        await fs.rm(executionConfig.chromeProfilePath, { recursive: true, force: true });  
         console.log(`Profile directory removed successfully`);
       } catch (removeError) {
         console.log(`Error removing profile directory: ${removeError}`);

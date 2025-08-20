@@ -26,6 +26,11 @@ import {
   Copy,
   ExternalLink,
   Users,
+  ChevronUp,
+  ChevronDown,
+  Filter,
+  ChevronLeft,
+  ChevronRight,
 } from "lucide-react";
 import {
   Table,
@@ -99,6 +104,18 @@ export default function TasksPanel({
 }: TasksPanelProps) {
   const { toast } = useToast();
   const queryClient = useQueryClient();
+
+  // Filtering and sorting state
+  const [searchTerm, setSearchTerm] = useState("");
+  const [sortBy, setSortBy] = useState<'id' | 'name' | 'profile' | 'script' | 'status'>('id');
+  const [sortOrder, setSortOrder] = useState<'asc' | 'desc'>('asc');
+  const [profileFilter, setProfileFilter] = useState("all");
+  const [scriptFilter, setScriptFilter] = useState("all");
+  const [statusFilter, setStatusFilter] = useState("all");
+  
+  // Pagination state
+  const [currentPage, setCurrentPage] = useState(1);
+  const [itemsPerPage, setItemsPerPage] = useState(10);
 
   // Modal states
   const [selectedTask, setSelectedTask] = useState<Task | null>(null);
@@ -517,6 +534,83 @@ export default function TasksPanel({
     return `${diffInDays} days ago`;
   };
 
+  // Filter and sort tasks
+  const filteredAndSortedTasks = tasks
+    .filter(task => {
+      const matchesSearch = task.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
+                           task.id.toString().includes(searchTerm);
+      const matchesProfile = !profileFilter || profileFilter === "all" || 
+                            (getDedicatedProfileName(task) || (task.profile as any)?.name || "")
+                            .toLowerCase().includes(profileFilter.toLowerCase());
+      const matchesScript = !scriptFilter || scriptFilter === "all" || 
+                           ((task as any).script?.name || "")
+                           .toLowerCase().includes(scriptFilter.toLowerCase());
+      const matchesStatus = !statusFilter || statusFilter === "all" || 
+                           task.status.toLowerCase().includes(statusFilter.toLowerCase());
+      
+      return matchesSearch && matchesProfile && matchesScript && matchesStatus;
+    })
+    .sort((a, b) => {
+      let comparison = 0;
+      
+      switch (sortBy) {
+        case 'id':
+          comparison = a.id - b.id;
+          break;
+        case 'name':
+          comparison = a.name.localeCompare(b.name);
+          break;
+        case 'profile':
+          const profileA = getDedicatedProfileName(a) || (a.profile as any)?.name || "No Profile";
+          const profileB = getDedicatedProfileName(b) || (b.profile as any)?.name || "No Profile";
+          comparison = profileA.localeCompare(profileB);
+          break;
+        case 'script':
+          const scriptA = (a as any).script?.name || "No Script";
+          const scriptB = (b as any).script?.name || "No Script";
+          comparison = scriptA.localeCompare(scriptB);
+          break;
+        case 'status':
+          comparison = a.status.localeCompare(b.status);
+          break;
+        default:
+          comparison = a.id - b.id;
+      }
+      
+      return sortOrder === 'asc' ? comparison : -comparison;
+    });
+
+  // Pagination logic
+  const totalPages = Math.ceil(filteredAndSortedTasks.length / itemsPerPage);
+  const startIndex = (currentPage - 1) * itemsPerPage;
+  const paginatedTasks = filteredAndSortedTasks.slice(startIndex, startIndex + itemsPerPage);
+
+  // Handle sorting
+  const handleSort = (column: 'id' | 'name' | 'profile' | 'script' | 'status') => {
+    if (sortBy === column) {
+      setSortOrder(sortOrder === 'asc' ? 'desc' : 'asc');
+    } else {
+      setSortBy(column);
+      setSortOrder('asc');
+    }
+  };
+
+  // Get unique values for filters
+  const profileNames = tasks.map(task => {
+    const profileName = getDedicatedProfileName(task) || (task.profile as any)?.name;
+    return profileName && profileName.trim() !== "" ? profileName : "No Profile";
+  }).filter(name => name && name.trim() !== "");
+  const uniqueProfiles = Array.from(new Set(profileNames));
+  
+  const scriptNames = tasks.map(task => {
+    const scriptName = (task as any).script?.name;
+    return scriptName && scriptName.trim() !== "" ? scriptName : "No Script";
+  }).filter(name => name && name.trim() !== "");
+  const uniqueScripts = Array.from(new Set(scriptNames));
+  
+  const statusNames = tasks.map(task => task.status).filter(status => status && status.trim() !== "");
+  const uniqueStatuses = Array.from(new Set(statusNames));
+
   if (isLoading) {
     return (
       <div className="p-6">
@@ -542,35 +636,82 @@ export default function TasksPanel({
       <div className="mb-6 flex items-center justify-between">
         <div className="flex items-center space-x-4">
           <Button
-            onClick={onRefresh || onFetchTasks}
-            disabled={isRefreshing || isFetching}
-            variant="outline"
-            className="bg-white hover:bg-gray-50"
-          >
-            <RefreshCw className={`h-4 w-4 mr-2 ${isRefreshing ? "animate-spin" : ""}`} />
-            {isRefreshing ? "Refreshing..." : "Quick Refresh"}
-          </Button>
-          <Button
             onClick={onFetchTasks}
             disabled={isFetching || isRefreshing}
             className="bg-accent text-white hover:bg-emerald-600"
           >
             <RefreshCw className={`h-4 w-4 mr-2 ${isFetching ? "animate-spin" : ""}`} />
-            {isFetching ? "Syncing..." : "Sync from Task Center"}
+            {isFetching ? "Syncing..." : "Sync"}
           </Button>
           <div className="relative">
             <Input
               type="text"
               placeholder="Search tasks..."
+              value={searchTerm}
+              onChange={(e) => setSearchTerm(e.target.value)}
               className="pl-10 w-64"
             />
             <Search className="absolute left-3 top-2.5 h-4 w-4 text-gray-400" />
           </div>
         </div>
+        
+        {/* Filters and Info */}
+        <div className="flex items-center justify-between w-full">
+          {/* Left: Spacer for balance */}
+          <div className="w-[320px]"></div>
+
+          {/* Center: Showing info */}
+          {filteredAndSortedTasks.length > 0 && (
+            <div className="text-sm text-gray-600 font-medium">
+              Showing {startIndex + 1} to {Math.min(startIndex + itemsPerPage, filteredAndSortedTasks.length)} of {filteredAndSortedTasks.length} tasks
+            </div>
+          )}
+
+          {/* Right: Filters */}
+          <div className="flex items-center space-x-2">
+            <Filter className="h-4 w-4 text-gray-500" />
+            <Select value={profileFilter} onValueChange={setProfileFilter}>
+              <SelectTrigger className="w-40">
+                <SelectValue placeholder="Filter by Profile" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="all">All Profiles</SelectItem>
+                {uniqueProfiles.map(profile => (
+                  <SelectItem key={profile} value={profile}>{profile}</SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+            
+            <Select value={scriptFilter} onValueChange={setScriptFilter}>
+              <SelectTrigger className="w-40">
+                <SelectValue placeholder="Filter by Script" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="all">All Scripts</SelectItem>
+                {uniqueScripts.map(script => (
+                  <SelectItem key={script} value={script}>{script}</SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+            
+            <Select value={statusFilter} onValueChange={setStatusFilter}>
+              <SelectTrigger className="w-32">
+                <SelectValue placeholder="Filter by Status" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="all">All Statuses</SelectItem>
+                {uniqueStatuses.map(status => (
+                  <SelectItem key={status} value={status}>{status}</SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
+        </div>
       </div>
 
+
       {/* Task Grid */}
-      {tasks.length === 0 ? (
+      {filteredAndSortedTasks.length === 0 ? (
         <div className="text-center py-12">
           <CheckSquare className="mx-auto h-12 w-12 text-gray-300 mb-4" />
           <h3 className="text-lg font-medium text-gray-900 mb-2">
@@ -579,45 +720,104 @@ export default function TasksPanel({
           <p className="text-gray-500 mb-6">
             Refresh tasks from Task Center to get started
           </p>
-          <div className="flex gap-2">
-            <Button
-              onClick={onRefresh || onFetchTasks}
-              disabled={isRefreshing || isFetching}
-              variant="outline"
-              className="bg-white hover:bg-gray-50"
-            >
-              <RefreshCw className={`h-4 w-4 mr-2 ${isRefreshing ? "animate-spin" : ""}`} />
-              {isRefreshing ? "Refreshing..." : "Quick Refresh"}
-            </Button>
-            <Button
-              onClick={onFetchTasks}
-              disabled={isFetching || isRefreshing}
-              className="bg-primary text-white hover:bg-blue-700"
-            >
-              <RefreshCw className={`h-4 w-4 mr-2 ${isFetching ? "animate-spin" : ""}`} />
-              {isFetching ? "Syncing..." : "Sync from Task Center"}
-            </Button>
-          </div>
+          <Button
+            onClick={onFetchTasks}
+            disabled={isFetching || isRefreshing}
+            className="bg-primary text-white hover:bg-blue-700"
+          >
+            <RefreshCw className={`h-4 w-4 mr-2 ${isFetching ? "animate-spin" : ""}`} />
+            {isFetching ? "Syncing..." : "Sync"}
+          </Button>
         </div>
       ) : (
         <div className="bg-white rounded-lg border border-gray-200 overflow-hidden overflow-x-auto">
           <Table>
             <TableHeader>
               <TableRow className="bg-gray-50">
-                <TableHead className="w-[50px]">ID</TableHead>
-                <TableHead className="w-[200px]">Name</TableHead>
-                <TableHead className="w-[200px]">Profile</TableHead>
-                <TableHead className="w-[200px]">Script</TableHead>
-                <TableHead className="w-[200px]">Actions</TableHead>
-                <TableHead className="w-[50px]">Status</TableHead>
+                <TableHead className="w-[50px]">
+                  <button
+                    onClick={() => handleSort('id')}
+                    className={`flex items-center space-x-1 hover:text-blue-600 transition-colors ${
+                      sortBy === 'id' ? 'text-blue-600 font-semibold' : 'text-gray-700 hover:bg-blue-50'
+                    } p-1 rounded`}
+                  >
+                    <span>ID</span>
+                    {sortBy === 'id' ? (
+                      sortOrder === 'asc' ? <ChevronUp className="h-4 w-4" /> : <ChevronDown className="h-4 w-4" />
+                    ) : (
+                      <ChevronUp className="h-4 w-4 opacity-0 group-hover:opacity-50" />
+                    )}
+                  </button>
+                </TableHead>
+                <TableHead className="w-[200px]">
+                  <button
+                    onClick={() => handleSort('name')}
+                    className={`flex items-center space-x-1 hover:text-blue-600 transition-colors ${
+                      sortBy === 'name' ? 'text-blue-600 font-semibold' : 'text-gray-700 hover:bg-blue-50'
+                    } p-1 rounded`}
+                  >
+                    <span>Name</span>
+                    {sortBy === 'name' ? (
+                      sortOrder === 'asc' ? <ChevronUp className="h-4 w-4" /> : <ChevronDown className="h-4 w-4" />
+                    ) : (
+                      <ChevronUp className="h-4 w-4 opacity-0 group-hover:opacity-50" />
+                    )}
+                  </button>
+                </TableHead>
+                <TableHead className="w-[200px]">
+                  <button
+                    onClick={() => handleSort('profile')}
+                    className={`flex items-center space-x-1 hover:text-blue-600 transition-colors ${
+                      sortBy === 'profile' ? 'text-blue-600 font-semibold' : 'text-gray-700 hover:bg-blue-50'
+                    } p-1 rounded`}
+                  >
+                    <span>Profile</span>
+                    {sortBy === 'profile' ? (
+                      sortOrder === 'asc' ? <ChevronUp className="h-4 w-4" /> : <ChevronDown className="h-4 w-4" />
+                    ) : (
+                      <ChevronUp className="h-4 w-4 opacity-0 group-hover:opacity-50" />
+                    )}
+                  </button>
+                </TableHead>
+                <TableHead className="w-[200px]">
+                  <button
+                    onClick={() => handleSort('script')}
+                    className={`flex items-center space-x-1 hover:text-blue-600 transition-colors ${
+                      sortBy === 'script' ? 'text-blue-600 font-semibold' : 'text-gray-700 hover:bg-blue-50'
+                    } p-1 rounded`}
+                  >
+                    <span>Script</span>
+                    {sortBy === 'script' ? (
+                      sortOrder === 'asc' ? <ChevronUp className="h-4 w-4" /> : <ChevronDown className="h-4 w-4" />
+                    ) : (
+                      <ChevronUp className="h-4 w-4 opacity-0 group-hover:opacity-50" />
+                    )}
+                  </button>
+                </TableHead>
+                <TableHead className="w-[200px] text-gray-500">Actions</TableHead>
+                <TableHead className="w-[50px]">
+                  <button
+                    onClick={() => handleSort('status')}
+                    className={`flex items-center space-x-1 hover:text-blue-600 transition-colors ${
+                      sortBy === 'status' ? 'text-blue-600 font-semibold' : 'text-gray-700 hover:bg-blue-50'
+                    } p-1 rounded`}
+                  >
+                    <span>Status</span>
+                    {sortBy === 'status' ? (
+                      sortOrder === 'asc' ? <ChevronUp className="h-4 w-4" /> : <ChevronDown className="h-4 w-4" />
+                    ) : (
+                      <ChevronUp className="h-4 w-4 opacity-0 group-hover:opacity-50" />
+                    )}
+                  </button>
+                </TableHead>
                 <TableHead className="w-[50px]">Handle</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
-              {tasks.sort((a, b) => a.id - b.id).map((task, index) => (
+              {paginatedTasks.map((task, index) => (
                 <TableRow
                   key={task.id}
-                  className={`hover:bg-gray-100 h-10 ${index % 2 === 0 ? "bg-white" : "bg-gray-50"}`}
+                  className={`hover:bg-gray-100 h-8 ${index % 2 === 0 ? "bg-white" : "bg-gray-50"}`}
                 >
                   <TableCell className="font-medium text-sm">
                     <button
@@ -785,6 +985,80 @@ export default function TasksPanel({
               ))}
             </TableBody>
           </Table>
+        </div>
+      )}
+      
+      {/* Pagination Controls */}
+      {filteredAndSortedTasks.length > 0 && (
+        <div className="mt-4 flex items-center justify-between">
+          {/* Items per page - Left */}
+          <div className="flex items-center space-x-2">
+            <span className="text-sm text-gray-600">Items per page:</span>
+            <Select value={itemsPerPage.toString()} onValueChange={(value) => {
+              setItemsPerPage(Number(value));
+              setCurrentPage(1);
+            }}>
+              <SelectTrigger className="w-20">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="10">10</SelectItem>
+                <SelectItem value="25">25</SelectItem>
+                <SelectItem value="50">50</SelectItem>
+              </SelectContent>
+            </Select>
+          </div>
+
+          {/* Pagination Navigation - Center/Right */}
+          {totalPages > 1 && (
+            <div className="flex items-center space-x-2">
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => setCurrentPage(currentPage - 1)}
+                disabled={currentPage === 1}
+              >
+                <ChevronLeft className="h-4 w-4" />
+                Previous
+              </Button>
+              
+              <div className="flex items-center space-x-1">
+                {Array.from({ length: totalPages }, (_, i) => i + 1)
+                  .filter(page => {
+                    const distance = Math.abs(page - currentPage);
+                    return distance <= 2 || page === 1 || page === totalPages;
+                  })
+                  .map((page, index, arr) => {
+                    const prevPage = arr[index - 1];
+                    const showEllipsis = prevPage && page - prevPage > 1;
+                    
+                    return (
+                      <div key={page} className="flex items-center">
+                        {showEllipsis && <span className="px-2 text-gray-500">...</span>}
+                        <Button
+                          variant={currentPage === page ? "default" : "outline"}
+                          size="sm"
+                          onClick={() => setCurrentPage(page)}
+                          className="w-8 h-8 p-0"
+                        >
+                          {page}
+                        </Button>
+                      </div>
+                    );
+                  })}
+              </div>
+              
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => setCurrentPage(currentPage + 1)}
+                disabled={currentPage === totalPages}
+              >
+                Next
+                <ChevronRight className="h-4 w-4" />
+              </Button>
+            </div>
+          )}
         </div>
       )}
 

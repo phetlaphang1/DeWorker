@@ -1,55 +1,63 @@
 import * as fs from "fs";
 import * as path from "path";
 import { Task, TaskCenterTask } from "../../shared/schema";
-import { TASKS_PROFILE, LOCAL_PROFILE, AUTO_RUN_ENABLE, AUTO_RUN_TIME_INTERVAL, MAXIMUM_RUNNING_TASKS } from "../config";
+import * as config from "../config"
 import { storage } from "../services/storage";
 import { ExecutionConfig } from "../executions/executionTypes";
 import { executeScript } from "../executions/execution";
-import { isRunningTask, getRunningTaskCount } from "./utils";
+import { isRunningTask, getRunningTaskCount, isRunningProfileOfTask } from "./utils";
 
 
 export async function setupAutoRun() {
-  if (AUTO_RUN_ENABLE != true) {return}
-  const interval = (AUTO_RUN_TIME_INTERVAL || 60) * 1000;
-  const autoRun = async () => {
-    try {      
-      if (await getRunningTaskCount() > MAXIMUM_RUNNING_TASKS) {
-        console.log("Auto run is disabled because there are running scripts");
-        return;
-      }
-      const tasks = await getTaskFromTaskCenter();   
-      if(!tasks){
-        console.log("No tasks found");
-        return;
-      }   
-
-      let task: Task | undefined;
-      for (const centerTask of tasks ) {
-        if (centerTask.status === 'READY') {
-          task = centerTask;
-          break;
-        }
-      }
-      if(!task){
-        console.log("No ready task found");
-        return;
-      }else{
-        try {            
-          console.log("start auto run...");
-          await runTaskById(task.id);
-        } catch (error) {
-          console.error(`Failed to auto-run task ${task.id}:`, error);
-        }
-      }     
-    
-    } catch (error) {
-      console.error('Auto-run error:', error);
-    }
-  };
-
-  autoRun();
-  setInterval(autoRun, interval);
+  if (config.IS_AUTO_RUN_TASK != true) {return}
+  setInterval(autoRun, (config.INTERVAL_OF_AUTO_RUN_TASK || 60) * 1000);
 }
+
+async function autoRun() {
+  try {      
+    console.log("start auto run...");
+    if (await getRunningTaskCount() >= config.PARRALEL_RUNNING_TASK) {
+      console.log("Auto run is disabled because there are running scripts");
+      return;
+    }
+    const tasks = await getTaskFromTaskCenter();   
+    if(!tasks){
+      console.log("No tasks found");
+      return;
+    }   
+    
+    const task = await getTaskToRun(tasks);   
+    if(!task){
+      console.log("No task could be executed");
+      return;
+    }else{
+      try {                    
+        await runTaskById(task.id);
+      } catch (error) {
+        console.error(`Failed to auto-run task ${task.id}:`, error);
+      }
+    }     
+  
+  } catch (error) {
+    console.error('Auto-run error:', error);
+  }
+};
+
+async function getTaskToRun(tasks: any){
+  let task = null;
+  for (const centerTask of tasks ) {
+    if (centerTask.status === 'READY') {
+      const checkRunningProfile = await isRunningProfileOfTask(centerTask.id)
+      if(!checkRunningProfile){
+        task = centerTask;      
+        return task;
+      }
+      
+    }
+  }
+  return task;
+}
+
 
 export async function runTaskById(id: number) {          
     try {    
@@ -76,7 +84,7 @@ export async function runTaskById(id: number) {
         // Check if task has dedicated profile
         if (dedicatedProfileId) {
           const profileId = dedicatedProfileId.toString();
-          profilePath = path.join(LOCAL_PROFILE, profileId);
+          profilePath = path.join(config.LOCAL_PROFILE, profileId);
           const configPath = path.join(profilePath, 'config.json');
           console.log(`[Task ${id}] Using dedicated profile ${profileId} from ${profilePath}`);
           
@@ -99,7 +107,7 @@ export async function runTaskById(id: number) {
           // Use original task profile data logic
           // Create task profile directory
           const profileId = task.profileId?.toString()||"Unknown";        
-          profilePath = path.join(TASKS_PROFILE, profileId);
+          profilePath = path.join(config.TASKS_PROFILE, profileId);
           await fs.promises.mkdir(profilePath, { recursive: true });
           console.log(`[Task ${id}] Created temporary profile directory: ${profilePath} (folder: ${profileId})`);
         

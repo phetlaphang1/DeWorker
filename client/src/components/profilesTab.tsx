@@ -24,6 +24,11 @@ import {
   Copy,
   Activity,
   ExternalLink,
+  ChevronUp,
+  ChevronDown,
+  Filter,
+  ChevronLeft,
+  ChevronRight,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -116,6 +121,16 @@ export default function ProfilesPanel({
 
   const { toast } = useToast();
   const queryClient = useQueryClient();
+
+  // Filtering and sorting state
+  const [searchTerm, setSearchTerm] = useState("");
+  const [sortBy, setSortBy] = useState<'id' | 'name' | 'status'>('id');
+  const [sortOrder, setSortOrder] = useState<'asc' | 'desc'>('asc');
+  const [statusFilter, setStatusFilter] = useState("all");
+  
+  // Pagination state
+  const [currentPage, setCurrentPage] = useState(1);
+  const [itemsPerPage, setItemsPerPage] = useState(10);
 
   const launchProfileMutation = useMutation({
     mutationFn: async (params: { profileId: number }) => {
@@ -536,6 +551,55 @@ export default function ProfilesPanel({
     return `${diffInDays} days ago`;
   };
 
+  // Filter and sort profiles
+  const filteredAndSortedProfiles = profiles
+    .filter(profile => {
+      const matchesSearch = profile.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
+                           profile.id.toString().includes(searchTerm);
+      const matchesStatus = !statusFilter || statusFilter === "all" || 
+                           profile.status.toLowerCase().includes(statusFilter.toLowerCase());
+      
+      return matchesSearch && matchesStatus;
+    })
+    .sort((a, b) => {
+      let comparison = 0;
+      
+      switch (sortBy) {
+        case 'id':
+          comparison = a.id - b.id;
+          break;
+        case 'name':
+          comparison = a.name.localeCompare(b.name);
+          break;
+        case 'status':
+          comparison = a.status.localeCompare(b.status);
+          break;
+        default:
+          comparison = a.id - b.id;
+      }
+      
+      return sortOrder === 'asc' ? comparison : -comparison;
+    });
+
+  // Pagination logic
+  const totalPages = Math.ceil(filteredAndSortedProfiles.length / itemsPerPage);
+  const startIndex = (currentPage - 1) * itemsPerPage;
+  const paginatedProfiles = filteredAndSortedProfiles.slice(startIndex, startIndex + itemsPerPage);
+
+  // Handle sorting
+  const handleSort = (column: 'id' | 'name' | 'status') => {
+    if (sortBy === column) {
+      setSortOrder(sortOrder === 'asc' ? 'desc' : 'asc');
+    } else {
+      setSortBy(column);
+      setSortOrder('asc');
+    }
+  };
+
+  // Get unique values for filters
+  const statusNames = profiles.map(profile => profile.status).filter(status => status && status.trim() !== "");
+  const uniqueStatuses = Array.from(new Set(statusNames));
+
   // Profile indicator component
   const ProfileIndicator = ({ profile }: { profile: Profile }) => (
     <div className="flex items-center gap-2">
@@ -624,27 +688,61 @@ export default function ProfilesPanel({
   return (
     <div className="p-6">
       {/* Profile Controls */}
-      <div className="mb-6 flex items-center space-x-4">
-        <Button
-          onClick={() => createNewProfileMutation.mutate()}
-          disabled={createNewProfileMutation.isPending}
-          className="bg-accent text-white hover:bg-emerald-600"
-        >
-          <Plus className="h-4 w-4 mr-2" />
-          {createNewProfileMutation.isPending ? "Creating..." : "New"}
-        </Button>
-        <div className="relative">
-          <Input
-            type="text"
-            placeholder="Search profiles..."
-            className="pl-10 w-64"
-          />
-          <Search className="absolute left-3 top-2.5 h-4 w-4 text-gray-400" />
+      <div className="mb-6 flex items-center justify-between">
+        <div className="flex items-center space-x-4">
+          <Button
+            onClick={() => createNewProfileMutation.mutate()}
+            disabled={createNewProfileMutation.isPending}
+            className="bg-accent text-white hover:bg-emerald-600"
+          >
+            <Plus className="h-4 w-4 mr-2" />
+            {createNewProfileMutation.isPending ? "Creating..." : "New"}
+          </Button>
+          <div className="relative">
+            <Input
+              type="text"
+              placeholder="Search profiles..."
+              value={searchTerm}
+              onChange={(e) => setSearchTerm(e.target.value)}
+              className="pl-10 w-64"
+            />
+            <Search className="absolute left-3 top-2.5 h-4 w-4 text-gray-400" />
+          </div>
+        </div>
+        
+        {/* Filters and Info */}
+        <div className="flex items-center justify-between w-full">
+          {/* Left: Spacer for balance */}
+          <div className="w-[156px]"></div>
+
+          {/* Center: Showing info */}
+          {filteredAndSortedProfiles.length > 0 && (
+            <div className="text-sm text-gray-600 font-medium">
+              Showing {startIndex + 1} to {Math.min(startIndex + itemsPerPage, filteredAndSortedProfiles.length)} of {filteredAndSortedProfiles.length} profiles
+            </div>
+          )}
+
+          {/* Right: Filters */}
+          <div className="flex items-center space-x-2">
+            <Filter className="h-4 w-4 text-gray-500" />
+            <Select value={statusFilter} onValueChange={setStatusFilter}>
+              <SelectTrigger className="w-32">
+                <SelectValue placeholder="Filter by Status" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="all">All Statuses</SelectItem>
+                {uniqueStatuses.map(status => (
+                  <SelectItem key={status} value={status}>{status}</SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
         </div>
       </div>
 
+
       {/* Profiles Table */}
-      {profiles.length === 0 ? (
+      {filteredAndSortedProfiles.length === 0 ? (
         <div className="text-center py-12">
           <Users className="mx-auto h-12 w-12 text-gray-300 mb-4" />
           <h3 className="text-lg font-medium text-gray-900 mb-2">
@@ -667,19 +765,61 @@ export default function ProfilesPanel({
           <Table>
             <TableHeader>
               <TableRow className="bg-gray-50">
-                <TableHead className="w-[50px]">ID</TableHead>
-                <TableHead className="w-200"> Name</TableHead>
-                <TableHead className="w-200">Script</TableHead>
-                <TableHead className="w-200">Actions</TableHead>
-                <TableHead className="w-50">Status</TableHead>
+                <TableHead className="w-[50px]">
+                  <button
+                    onClick={() => handleSort('id')}
+                    className={`flex items-center space-x-1 hover:text-blue-600 transition-colors ${
+                      sortBy === 'id' ? 'text-blue-600 font-semibold' : 'text-gray-700 hover:bg-blue-50'
+                    } p-1 rounded`}
+                  >
+                    <span>ID</span>
+                    {sortBy === 'id' ? (
+                      sortOrder === 'asc' ? <ChevronUp className="h-4 w-4" /> : <ChevronDown className="h-4 w-4" />
+                    ) : (
+                      <ChevronUp className="h-4 w-4 opacity-0 group-hover:opacity-50" />
+                    )}
+                  </button>
+                </TableHead>
+                <TableHead className="w-200">
+                  <button
+                    onClick={() => handleSort('name')}
+                    className={`flex items-center space-x-1 hover:text-blue-600 transition-colors ${
+                      sortBy === 'name' ? 'text-blue-600 font-semibold' : 'text-gray-700 hover:bg-blue-50'
+                    } p-1 rounded`}
+                  >
+                    <span>Name</span>
+                    {sortBy === 'name' ? (
+                      sortOrder === 'asc' ? <ChevronUp className="h-4 w-4" /> : <ChevronDown className="h-4 w-4" />
+                    ) : (
+                      <ChevronUp className="h-4 w-4 opacity-0 group-hover:opacity-50" />
+                    )}
+                  </button>
+                </TableHead>
+                <TableHead className="w-200 text-gray-500">Script</TableHead>
+                <TableHead className="w-200 text-gray-500">Actions</TableHead>
+                <TableHead className="w-50">
+                  <button
+                    onClick={() => handleSort('status')}
+                    className={`flex items-center space-x-1 hover:text-blue-600 transition-colors ${
+                      sortBy === 'status' ? 'text-blue-600 font-semibold' : 'text-gray-700 hover:bg-blue-50'
+                    } p-1 rounded`}
+                  >
+                    <span>Status</span>
+                    {sortBy === 'status' ? (
+                      sortOrder === 'asc' ? <ChevronUp className="h-4 w-4" /> : <ChevronDown className="h-4 w-4" />
+                    ) : (
+                      <ChevronUp className="h-4 w-4 opacity-0 group-hover:opacity-50" />
+                    )}
+                  </button>
+                </TableHead>
                 <TableHead className="w-50">Handle</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
-              {profiles.map((profile, index) => (
+              {paginatedProfiles.map((profile, index) => (
                 <TableRow
                   key={profile.id}
-                  className={`hover:bg-gray-100 h-10 ${index % 2 === 0 ? "bg-white" : "bg-gray-50"}`}
+                  className={`hover:bg-gray-100 h-8 ${index % 2 === 0 ? "bg-white" : "bg-gray-50"}`}
                 >
                   <TableCell className="font-medium text-sm text-left w-[50px]">
                     {profile.id}
@@ -770,6 +910,80 @@ export default function ProfilesPanel({
               ))}
             </TableBody>
           </Table>
+        </div>
+      )}
+      
+      {/* Pagination Controls */}
+      {filteredAndSortedProfiles.length > 0 && (
+        <div className="mt-4 flex items-center justify-between">
+          {/* Items per page - Left */}
+          <div className="flex items-center space-x-2">
+            <span className="text-sm text-gray-600">Items per page:</span>
+            <Select value={itemsPerPage.toString()} onValueChange={(value) => {
+              setItemsPerPage(Number(value));
+              setCurrentPage(1);
+            }}>
+              <SelectTrigger className="w-20">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="10">10</SelectItem>
+                <SelectItem value="25">25</SelectItem>
+                <SelectItem value="50">50</SelectItem>
+              </SelectContent>
+            </Select>
+          </div>
+
+          {/* Pagination Navigation - Center/Right */}
+          {totalPages > 1 && (
+            <div className="flex items-center space-x-2">
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => setCurrentPage(currentPage - 1)}
+                disabled={currentPage === 1}
+              >
+                <ChevronLeft className="h-4 w-4" />
+                Previous
+              </Button>
+              
+              <div className="flex items-center space-x-1">
+                {Array.from({ length: totalPages }, (_, i) => i + 1)
+                  .filter(page => {
+                    const distance = Math.abs(page - currentPage);
+                    return distance <= 2 || page === 1 || page === totalPages;
+                  })
+                  .map((page, index, arr) => {
+                    const prevPage = arr[index - 1];
+                    const showEllipsis = prevPage && page - prevPage > 1;
+                    
+                    return (
+                      <div key={page} className="flex items-center">
+                        {showEllipsis && <span className="px-2 text-gray-500">...</span>}
+                        <Button
+                          variant={currentPage === page ? "default" : "outline"}
+                          size="sm"
+                          onClick={() => setCurrentPage(page)}
+                          className="w-8 h-8 p-0"
+                        >
+                          {page}
+                        </Button>
+                      </div>
+                    );
+                  })}
+              </div>
+              
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => setCurrentPage(currentPage + 1)}
+                disabled={currentPage === totalPages}
+              >
+                Next
+                <ChevronRight className="h-4 w-4" />
+              </Button>
+            </div>
+          )}
         </div>
       )}
 

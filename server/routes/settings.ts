@@ -1,10 +1,120 @@
 import type { Express } from "express";
 import { killAllChromeProcesses } from "../executions/execution";
 import { getRunningProfileCount, getRunningTaskCount } from '../middlewares/utils';
+import { 
+  IS_AUTO_RUN_TASK,
+  INTERVAL_OF_AUTO_RUN_TASK,
+  PARRALEL_RUNNING_TASK,
+  IS_AUTO_TWITTER_PROFILE,
+  INTERVAL_OF_AUTO_RUN_PROFILE,
+  PARRALEL_RUNNING_PROFILE,
+  updateTaskSettings,
+  updateProfileSettings
+} from '../config';
 
 export function registerSettingsRoutes(app: Express): void {
+  // Get all settings
+  app.get('/api/settings', async (req, res) => {
+    try {
+      let executionStatus = {
+        runningTasks: 0,
+        runningProfiles: 0
+      };
+      
+      // Try to get execution status, but don't fail if it errors
+      try {
+        const runningTasks = await getRunningTaskCount();
+        const runningProfiles = await getRunningProfileCount();     
+        executionStatus = { 
+          runningTasks,
+          runningProfiles
+        };
+      } catch (error) {
+        console.error('Error getting execution status:', error);
+        // Continue with default values
+      }
+      
+      // Dynamically require config to get current values
+      
+      res.json({
+        executionStatus,
+        taskSettings: {
+          isAutoRunTask: IS_AUTO_RUN_TASK,
+          intervalOfAutoRunTask: INTERVAL_OF_AUTO_RUN_TASK,
+          parallelRunningTask: PARRALEL_RUNNING_TASK
+        },
+        profileSettings: {
+          isAutoTwitterProfile: IS_AUTO_TWITTER_PROFILE,
+          intervalOfAutoRunProfile: INTERVAL_OF_AUTO_RUN_PROFILE,
+          parallelRunningProfile: PARRALEL_RUNNING_PROFILE
+        }
+      });
+    } catch (error) {
+      console.error('Error fetching settings:', error);
+      res.status(500).json({
+        error: 'Failed to fetch settings'
+      });
+    }
+  });
+
+  // Update task settings
+  app.post('/api/settings/tasks', async (req, res) => {
+    try {
+      const { isAutoRunTask, intervalOfAutoRunTask, parallelRunningTask } = req.body;
+      
+      // Update config values using setter function
+      updateTaskSettings({
+        isAutoRunTask,
+        intervalOfAutoRunTask,
+        parallelRunningTask
+      });
+      
+      res.json({
+        success: true,
+        settings: {
+          isAutoRunTask: IS_AUTO_RUN_TASK,
+          intervalOfAutoRunTask: INTERVAL_OF_AUTO_RUN_TASK,
+          parallelRunningTask: PARRALEL_RUNNING_TASK
+        }
+      });
+    } catch (error) {
+      console.error('Error updating task settings:', error);
+      res.status(500).json({
+        error: 'Failed to update task settings'
+      });
+    }
+  });
+
+  // Update profile settings
+  app.post('/api/settings/profiles', async (req, res) => {
+    try {
+      const { isAutoTwitterProfile, intervalOfAutoRunProfile, parallelRunningProfile } = req.body;
+
+      // Update config values using setter function
+      updateProfileSettings({
+        isAutoTwitterProfile,
+        intervalOfAutoRunProfile,
+        parallelRunningProfile
+      });
+      
+      res.json({
+        success: true,
+        settings: {
+          isAutoTwitterProfile: IS_AUTO_TWITTER_PROFILE,
+          intervalOfAutoRunProfile: INTERVAL_OF_AUTO_RUN_PROFILE,
+          parallelRunningProfile: PARRALEL_RUNNING_PROFILE
+        }
+      });
+    } catch (error) {
+      console.error('Error updating profile settings:', error);
+      res.status(500).json({
+        error: 'Failed to update profile settings'
+      });
+    }
+  });
+
   // Add Chrome process termination endpoint
-  app.post("/api/terminate-chrome", async (req, res) => {
+  app.post("/api/settings/terminate-chrome", async (req, res) => {
     try {
       
       const result = await killAllChromeProcesses();
@@ -16,22 +126,7 @@ export function registerSettingsRoutes(app: Express): void {
         details: error.message 
       });
     }
-  });
-
-  // Add execution status endpoint
-  app.get('/api/execution-status', async (req, res) => {
-    try {
-      const runningTasks = await getRunningTaskCount();
-      const runningProfiles = await getRunningProfileCount();
-      res.json({
-        runningTasks,
-        runningProfiles
-      });
-    } catch (error) {
-      console.error('Error getting execution status:', error);
-      res.status(500).json({
-        error: 'Failed to get execution status'
-      });
-    }
-  });
+  });  
 }
+
+

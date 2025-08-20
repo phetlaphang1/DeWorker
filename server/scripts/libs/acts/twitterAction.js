@@ -74,25 +74,37 @@ async function uploadImage(page, imageURL){
 }
 
 async function replyOrPostContent(page, postURL, content){
-    if (postURL) {
-        await act.type(page, "//div[@data-testid='tweetTextarea_0']", content);  
-        
-            // page.click() is the action that triggers the request
-            await act.click(page, "//button/div/span/span[text()='Reply']")        
-    } else {
-        await act.type(page, "//div[@data-testid='tweetTextarea_0']", content);
-        await act.click(page, "//button/div/span/span[text()='Post']");        
-    }
+  const xpathPostedURL = `//span[text()='${content}']`
+  if(await act.checkElement(page, xpathPostedURL )){
+    await act.click(page, xpathPostedURL);
+    await act.pause(2000);
+    res.newPostURL = await page.url();
+    console.log("New URL is arealdy posted: ", res.newPostURL);
+    return;
+  }
+  if (postURL) {
     
-    const response = await page.waitForResponse(response => response.url().includes("CreateTweet"));
-    const responseBody = await response.json();
-    postId = responseBody.data.create_tweet.tweet_results.result.rest_id;
-    if(postId){
-        console.log("Post ID: ", postId);
-        res.newPostURL = `https://twitter.com/${res.account}/status/${postId}`;
-    }else{
-        console.log("Post ID not found", responseBody.errors);        
-    }
+    await act.pause(2000);
+    await act.type(page, "//div[@data-testid='tweetTextarea_0']", content);          
+    // page.click() is the action that triggers the request
+    await act.click(page, "//button/div/span/span[text()='Reply']")        
+
+  } else {
+    await act.type(page, "//div[@data-testid='tweetTextarea_0']", content);
+    await act.click(page, "//button/div/span/span[text()='Post']");        
+  }
+  
+  const response = await page.waitForResponse(response => response.url().includes("CreateTweet"));
+  const responseBody = await response.json();
+  try{
+    postId = responseBody.data.create_tweet.tweet_results.result.rest_id;  
+    console.log("Post ID: ", postId);
+    res.newPostURL = `https://twitter.com/${res.account}/status/${postId}`;
+  }catch(error){
+    message = responseBody.errors.message;
+    console.log("Post ID not found", message);
+    
+  }        
        
 }
 
