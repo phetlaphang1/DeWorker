@@ -48,7 +48,9 @@ async function getTaskToRun(tasks: any){
   for (const centerTask of tasks ) {
     if (centerTask.status === 'READY') {
       const checkRunningProfile = await isRunningProfileOfTask(centerTask.id)
-      if(!checkRunningProfile){
+      if(checkRunningProfile){
+        console.log(`Profile ${centerTask.profileId} of Task ${centerTask.id} is already running`);
+      }else{
         task = centerTask;      
         return task;
       }

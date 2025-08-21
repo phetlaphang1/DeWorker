@@ -798,7 +798,7 @@ export default function ProfilesPanel({
                     )}
                   </button>
                 </TableHead>
-                <TableHead className="w-200 py-1">
+                <TableHead className="w-[200px] py-1">
                   <button
                     onClick={() => handleSort('name')}
                     className={`flex items-center space-x-1 hover:text-blue-600 transition-colors ${
@@ -813,9 +813,9 @@ export default function ProfilesPanel({
                     )}
                   </button>
                 </TableHead>
-                <TableHead className="w-200 text-gray-500 py-1">Script</TableHead>
-                <TableHead className="w-200 text-gray-500 py-1">Actions</TableHead>
-                <TableHead className="w-50 py-1">
+                <TableHead className="w-[200px] text-gray-500 py-1">Script</TableHead>
+                <TableHead className="w-[200px] text-gray-500 py-1">Actions</TableHead>
+                <TableHead className="w-[50px] py-1">
                   <button
                     onClick={() => handleSort('status')}
                     className={`flex items-center space-x-1 hover:text-blue-600 transition-colors ${
@@ -830,7 +830,7 @@ export default function ProfilesPanel({
                     )}
                   </button>
                 </TableHead>
-                <TableHead className="w-50 py-1">Handle</TableHead>
+                <TableHead className="w-[50px] py-1">Handle</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
