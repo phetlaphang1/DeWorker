@@ -20,7 +20,7 @@ export function registerProfileRoutes(app: Express) {
       };
 
       const profile = await storage.createProfile(profileData);
-      console.log(`Created new profile: ${profile.name} (ID: ${profile.id})`);
+      console.log(`Created new profile: ${profile.name} (ID: ${profile.id})`);      
 
       // Create the profile folder structure
       try {
@@ -45,40 +45,9 @@ export function registerProfileRoutes(app: Express) {
     try {
       console.log("Loading profiles...");
       // Load profiles directly from file system to ensure all existing profiles are included
-      const fileSystemProfiles = await profileManager.loadAllProfilesFromFolder();
-
-      // Sync loaded profiles with in-memory storage
-      for (const profile of fileSystemProfiles) {
-        const existingProfile = await storage.getProfile(profile.id);
-        if (!existingProfile) {
-          // Profile exists in file system but not in memory, add it to storage with original ID
-          await storage.createProfile(profile as any);          
-        }
-      }
-
-      // Return profiles from storage (which includes updated status) instead of file system
-      const storageProfiles = await storage.getProfiles();
-
-      // Merge customField from config.json files for each profile
-      const profilesWithCustomFields = await Promise.all(
-        storageProfiles.map(async (profile) => {
-          try {
-            const configPath = path.join(LOCAL_PROFILE, profile.id.toString(), 'config.json');
-            const configData = await fs.readFile(configPath, 'utf8');
-            const config = JSON.parse(configData);
-
-            return {
-              ...profile,
-              customField: config.customField || profile.customField || {}
-            };
-          } catch (configError) {
-            // If config.json doesn't exist or can't be read, return profile without customField
-            return profile;
-          }
-        })
-      );
-
-      res.json(profilesWithCustomFields);
+      // const profiles = await profileManager.loadAllProfilesFromLocal();
+      const profiles = await storage.getProfiles();
+      res.json(profiles);
     } catch (error) {
       console.error("Get profiles error:", error);
       res.status(500).json({ message: "Failed to get profiles" });
@@ -173,7 +142,7 @@ export function registerProfileRoutes(app: Express) {
   // Get profile script
   app.get("/api/profiles/:id/script", async (req, res) => {
     try {
-      const id = parseInt(req.params.id);
+      const id = parseInt(req.params.id);      
       const profile = await storage.getProfile(id);
 
       if (!profile) {

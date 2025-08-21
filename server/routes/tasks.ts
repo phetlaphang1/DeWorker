@@ -4,11 +4,11 @@ import * as path from "path";
 
 import { type TaskCenterTask} from "../../shared/schema";
 import { storage } from "../services/storage";
-import { TASKS_PROFILE } from "../config";
 import { killChromeProcessesUsingProfile, openChromeWithProfile} from "../executions/execution";
 import { getLog, getOutput, getOutputFile } from "../middlewares/logAndOuput";
-import { runTaskById, getTaskFromTaskCenter, updateTaskCenter } from "../middlewares/taskManager";
+import * as taskManager from "../middlewares/taskManager";
 import { getTaskPathFromTaskId } from "../middlewares/utils";
+import { TASKS_PROFILE } from "../config";
 
 export function registerTaskRoutes(app: Express) {
   // Task routes - Fast endpoint that only reads from local storage
@@ -59,7 +59,7 @@ export function registerTaskRoutes(app: Express) {
         }
       });
     }
-    const result = await runTaskById(taskId);
+    const result = await taskManager.runTaskById(taskId);
     res.json({
       message: `Task [${task.id}] Executed Completely`,
       status: "success",
@@ -107,7 +107,7 @@ export function registerTaskRoutes(app: Express) {
   // Fetch tasks from Task Center API and sync with storage
   app.post("/api/tasks/fetch-from-task-center", async (req, res) => {
     try {     
-      const taskCenterTasks = await getTaskFromTaskCenter();      
+      const taskCenterTasks = await taskManager.loaddAllTasksFromCenter();      
       res.json({ 
         message: "Successfully fetched and stored tasks from Task Center",
         stats: {
@@ -247,7 +247,7 @@ export function registerTaskRoutes(app: Express) {
 
       // Update status to storage and Task Center
       await storage.updateTask(taskId, { status: "FAILED" });
-      await updateTaskCenter(taskId.toString(), "FAILED", null);
+      await taskManager.updateTaskCenter(taskId.toString(), "FAILED", null);
 
       res.json({ message: "Task execution stopped" });
     } catch (error) {

@@ -1,71 +1,75 @@
 import * as fs from "fs";
 import * as path from "path";
 import { Task, TaskCenterTask } from "../../shared/schema";
-import * as config from "../config"
 import { storage } from "../services/storage";
 import { ExecutionConfig } from "../executions/executionTypes";
 import { executeScript } from "../executions/execution";
-import { isRunningTask, getRunningTaskCount, isRunningProfileOfTask } from "./utils";
+import * as config from "../config"
+import * as utils from "./utils";
 
 // Initialize tasks from Task Center at startup
 export async function initializeTasks() {
   try {    
     console.log("Initializing tasks from Task Center...");
-    await getTaskFromTaskCenter();        
-    setInterval(autoRun, (config.INTERVAL_OF_AUTO_RUN_TASK || 60) * 1000);
+    await loaddAllTasksFromCenter();        
+    setInterval(autoRunTask, (config.INTERVAL_OF_AUTO_RUN_TASK || 60) * 1000);
   } catch (error) {
     console.error("Failed to initialize tasks from Task Center:", error);
   }
 }
 
-
-export async function autoRun() {  
-  if (config.IS_AUTO_RUN_TASK != true) {return}
-  console.log("start auto run...");
-  try {      
-    if (await getRunningTaskCount() >= config.PARRALEL_RUNNING_TASK) {
-      console.log("Auto run is disabled because there are running scripts");
-      return;
-    }
-    const tasks = await getTaskFromTaskCenter();   
-    if(!tasks){
-      console.log("No tasks found");
-      return;
-    }   
-    
-    const task = await getTaskToRun(tasks);   
-    if(!task){
-      console.log("No task could be executed");
-      return;
-    }else{
-      try {                    
-        await runTaskById(task.id);
-      } catch (error) {
-        console.error(`Failed to auto-run task ${task.id}:`, error);
+export async function loaddAllTasksFromCenter() {
+  if (process.env.TASK_CENTER_URL) {
+    try {
+      const apiKey = process.env.TASK_CENTER_API_KEY;
+      if (!apiKey) {
+        return;
       }
-    }     
-  
-  } catch (error) {
-    console.error('Auto-run error:', error);
-  }
-};
+      const updateUrl = `${process.env.TASK_CENTER_URL}/api/users/${process.env.TASK_CENTER_USER_ID}/tasks`;
+      const response = await fetch(updateUrl, {
+        method: 'GET',
+        headers: {
+          'api-key': apiKey,
+          'Content-Type': 'application/json'
+        }
+      });
+      if (!response.ok) {
+        console.log(`Failed to fetch task from Task Center`);
+        return null;
+      }
 
-async function getTaskToRun(tasks: any){
-  let task = null;
-  for (const centerTask of tasks ) {
-    if (centerTask.status === 'READY') {
-      if(centerTask?.profileId && await isRunningProfileOfTask(centerTask?.profileId)){
-        console.log(`Profile ${centerTask?.profileId} of Task ${centerTask.id} is already running`);
-        continue;
-      }else{
-        task = centerTask;      
-        return task;
-      }      
+      const taskCenterTasks = await response.json();
+      let syncedCount = 0;
+      let newCount = 0;
+      
+      if (taskCenterTasks && taskCenterTasks.length > 0) {
+        // Sync loaded tasks with in-memory storage
+        for (const task of taskCenterTasks) {
+          const existingTask = await storage.getTask(task.id);
+          if (!existingTask) {
+            // Task exists in Task Center but not in memory, add it to storage
+            await storage.createTask(task as any);
+            newCount++;
+            // console.log(`Added new task ${task.id} from Task Center`);
+          } else {
+            // Update existing task with latest data from Task Center
+            await storage.updateTask(task.id, task as any);
+            syncedCount++;
+            // console.log(`Updated task ${task.id} from Task Center`);
+          }
+        }
+      }
+
+      const tasks = await storage.getTasks();
+      tasks.sort((a: any, b: any) => a.id - b.id);
+      console.log("Tasks loaded from Task Center:", tasks.length);
+      return tasks;
+    } catch (error) {
+      console.log(`Failed to fetch task from Task Center`);
+      return null;
     }
   }
-  return task;
 }
-
 
 export async function runTaskById(id: number) {          
     try {    
@@ -76,10 +80,10 @@ export async function runTaskById(id: number) {
         console.log(`Task ${id} not found`);
         return;
       }
-      if(await isRunningTask(id)){
+      if(await utils.isRunningTask(id)){
         throw new Error(`Task ${id} is already running`);
       }
-      if(task?.profileId && await isRunningProfileOfTask(task?.profileId)){
+      if(task?.profileId && await utils.isRunningProfileOfTask(task?.profileId)){
         console.log(`Profile ${task?.profileId} of Task ${id} is already running`);
         return;
       }
@@ -195,58 +199,6 @@ export async function runTaskById(id: number) {
   
   }
 
-export async function getTaskFromTaskCenter() {
-  if (process.env.TASK_CENTER_URL) {
-    try {
-      const apiKey = process.env.TASK_CENTER_API_KEY;
-      if (!apiKey) {
-        return;
-      }
-      const updateUrl = `${process.env.TASK_CENTER_URL}/api/users/${process.env.TASK_CENTER_USER_ID}/tasks`;
-      const response = await fetch(updateUrl, {
-        method: 'GET',
-        headers: {
-          'api-key': apiKey,
-          'Content-Type': 'application/json'
-        }
-      });
-      if (!response.ok) {
-        console.log(`Failed to fetch task from Task Center`);
-        return null;
-      }
-
-      const taskCenterTasks = await response.json();
-      let syncedCount = 0;
-      let newCount = 0;
-      
-      if (taskCenterTasks && taskCenterTasks.length > 0) {
-        // Sync loaded tasks with in-memory storage
-        for (const task of taskCenterTasks) {
-          const existingTask = await storage.getTask(task.id);
-          if (!existingTask) {
-            // Task exists in Task Center but not in memory, add it to storage
-            await storage.createTask(task as any);
-            newCount++;
-            // console.log(`Added new task ${task.id} from Task Center`);
-          } else {
-            // Update existing task with latest data from Task Center
-            await storage.updateTask(task.id, task as any);
-            syncedCount++;
-            // console.log(`Updated task ${task.id} from Task Center`);
-          }
-        }
-      }
-
-      const tasks = await storage.getTasks();
-      tasks.sort((a: any, b: any) => a.id - b.id);
-      return tasks;
-    } catch (error) {
-      console.log(`Failed to fetch task from Task Center`);
-      return null;
-    }
-  }
-}
-
 export async function updateTaskCenter(id: string, status: string, response: any) {
   
   if (process.env.TASK_CENTER_URL) {
@@ -276,4 +228,51 @@ export async function updateTaskCenter(id: string, status: string, response: any
       console.error(`[Task ${id}] Failed to update Task Center:`, error);
     }
   }
+}
+
+async function autoRunTask() {  
+  if (config.IS_AUTO_RUN_TASK != true) {return}
+  console.log("start auto run...");
+  try {      
+    if (await utils.getRunningTaskCount() >= config.PARRALEL_RUNNING_TASK) {
+      console.log("Auto run is disabled because there are running scripts");
+      return;
+    }
+    const tasks = await loaddAllTasksFromCenter();   
+    if(!tasks){
+      console.log("No tasks found");
+      return;
+    }   
+    
+    const task = await getTaskToRun(tasks);   
+    if(!task){
+      console.log("No task could be executed");
+      return;
+    }else{
+      try {                    
+        await runTaskById(task.id);
+      } catch (error) {
+        console.error(`Failed to auto-run task ${task.id}:`, error);
+      }
+    }     
+  
+  } catch (error) {
+    console.error('Auto-run error:', error);
+  }
+};
+
+async function getTaskToRun(tasks: any){
+  let task = null;
+  for (const centerTask of tasks ) {
+    if (centerTask.status === 'READY') {
+      if(centerTask?.profileId && await utils.isRunningProfileOfTask(centerTask?.profileId)){
+        console.log(`Profile ${centerTask?.profileId} of Task ${centerTask.id} is already running`);
+        continue;
+      }else{
+        task = centerTask;      
+        return task;
+      }      
+    }
+  }
+  return task;
 }

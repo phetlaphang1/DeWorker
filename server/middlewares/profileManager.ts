@@ -1,22 +1,66 @@
 import fsPromises from "fs/promises";
 import path from "path";
 import type { Profile } from '@shared/schema';
-import {
-  executeScript,
-  readProfileConfig,
-} from "../executions/execution";
-import * as config from "../config";
 import { storage } from "../services/storage";
+import {executeScript, readProfileConfig,} from "../executions/execution";
 import { ExecutionResult, ExecutionConfig } from "../executions/executionTypes";
+import * as config from "../config";
+import * as utils from "./utils";
 
 // Initialize profiles from Profile Manager at startup
 export async function initializeProfiles() {
   try {    
     console.log("Initializing profiles from local storage...");
-    await loadAllProfilesFromFolder();        
-    setInterval(autoRun, (config.INTERVAL_OF_AUTO_RUN_PROFILE || 60) * 1000);
+    await loadAllProfilesFromLocal();        
+    setInterval(autoRunProfile, (config.INTERVAL_OF_AUTO_RUN_PROFILE || 60) * 1000);
+    
   } catch (error) {
     console.error("Failed to initialize profiles from local storage", error);
+  }
+}
+
+export async function loadAllProfilesFromLocal(): Promise<Profile[]> {
+  try {
+    await ensureProfilesDirectory();
+    const profiles: Profile[] = [];
+    const items = await fsPromises.readdir(config.LOCAL_PROFILE);
+
+    for (const item of items) {
+      // Skip non-numeric folder names and files
+      if (!item.match(/^\d+$/)) continue;
+      const profilePath = path.join(config.LOCAL_PROFILE, item);
+      const configPath = path.join(profilePath, 'config.json');
+
+      try {
+        // Check if config.json exists
+        const configData = await fsPromises.readFile(configPath, 'utf8');
+        const profile = JSON.parse(configData);
+
+        profiles.push(profile);
+      } catch (error) {
+        console.warn(`Failed to load profile from folder ${item}:`, error);
+      }
+      }
+
+       // Sync loaded profiles with in-memory storage
+       for (const profile of profiles) {
+        const existingProfile = await storage.getProfile(profile.id);
+        if (!existingProfile) {
+          // Profile exists in file system but not in memory, add it to storage with original ID
+          await storage.createProfile(profile as any);          
+        }else{
+          // Profile exists in memory, update it
+          await storage.updateProfile(profile.id, profile as any);
+        }
+      }
+
+      console.log("Profiles loaded from local storage:", profiles.length);
+
+    // Sort profiles by ID
+    return profiles.sort((a, b) => a.id - b.id);
+  } catch (error) {
+    console.error('Failed to load profiles from folder:', error);
+    return [];
   }
 }
 
@@ -63,37 +107,6 @@ export async function createProfileFolder(profile: Profile): Promise<string> {
   } catch (error) {
     console.error(`Failed to create profile folder for ${profile.name}:`, error);
     throw new Error(`Failed to create profile folder: ${error instanceof Error ? error.message : 'Unknown error'}`);
-  }
-}
-
-export async function loadAllProfilesFromFolder(): Promise<Profile[]> {
-  try {
-    await ensureProfilesDirectory();
-    const profiles: Profile[] = [];
-    const items = await fsPromises.readdir(config.LOCAL_PROFILE);
-
-    for (const item of items) {
-      // Skip non-numeric folder names and files
-      if (!item.match(/^\d+$/)) continue;
-      const profilePath = path.join(config.LOCAL_PROFILE, item);
-      const configPath = path.join(profilePath, 'config.json');
-
-      try {
-        // Check if config.json exists
-        const configData = await fsPromises.readFile(configPath, 'utf8');
-        const profile = JSON.parse(configData);
-
-        profiles.push(profile);
-      } catch (error) {
-        console.warn(`Failed to load profile from folder ${item}:`, error);
-      }
-    }
-
-    // Sort profiles by ID
-    return profiles.sort((a, b) => a.id - b.id);
-  } catch (error) {
-    console.error('Failed to load profiles from folder:', error);
-    return [];
   }
 }
 
@@ -266,9 +279,53 @@ export async function runProfileById(id: number): Promise<ExecutionResult> {
     }
 }
 
-async function autoRun() {  
-  
+let availProfiles = new Map<number, Profile>();
+async function autoRunProfile() {  
+   if (config.IS_AUTO_RUN_PROFILE != true) {return}
+    console.log("start auto run...");
+    try {      
+      if (await utils.getRunningProfileCount() >= config.PARRALEL_RUNNING_PROFILE) {
+        console.log("Auto run is disabled because there are running scripts");
+        return;
+      }
+      const profiles = await storage.getProfiles();   
+    
+      for (const localProfile of profiles ) {       
+        const profile = availProfiles.get(localProfile.id);
+        if(!profile){
+          availProfiles.set(localProfile.id, localProfile);
+        }
+      }
+      
+      if(!availProfiles){
+        console.log("No tasks found");
+        return;
+      }   
+      
+      const profile = await getProfileToRun(availProfiles);   
+      if(!profile){
+        console.log("No task could be executed");
+        return;
+      }else{
+        try {                    
+          await runProfileById(profile.id);
+        } catch (error) {
+          console.error(`Failed to auto-run task ${profile.id}:`, error);
+        }
+      }     
+    
+    } catch (error) {
+      console.error('Auto-run error:', error);
+    }
 };
+
+async function getProfileToRun(profiles: any){
+  for (const availProfile of profiles ) {    
+    if (availProfile.status !== 'RUNNING') {     
+      return availProfile;
+    }
+  }
+}
 
 async function ensureProfilesDirectory(): Promise<void> {
   try {

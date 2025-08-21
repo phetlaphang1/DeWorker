@@ -7,9 +7,10 @@ export let PARRALEL_RUNNING_TASK = 1;
 // export let START_RETRY_ID = 380;
 
 // For Profile Execution
-export let IS_AUTO_TWITTER_PROFILE = false;
+export let IS_AUTO_RUN_PROFILE = false;
 export let INTERVAL_OF_AUTO_RUN_PROFILE = 15;
-export let PARRALEL_RUNNING_PROFILE = 10;
+export let PARRALEL_RUNNING_PROFILE = 1;
+export let IS_AUTO_TWITTER_PROFILE = false;
 
 // For Script Runner
 export const ORIGINAL_CWD = process.cwd();
@@ -42,7 +43,7 @@ export function updateProfileSettings(settings: {
   parallelRunningProfile?: number;
 }) {
   if (typeof settings.isAutoTwitterProfile === 'boolean') {
-    IS_AUTO_TWITTER_PROFILE = settings.isAutoTwitterProfile;
+    IS_AUTO_RUN_PROFILE = settings.isAutoTwitterProfile;
   }
   if (typeof settings.intervalOfAutoRunProfile === 'number' && settings.intervalOfAutoRunProfile > 0) {
     INTERVAL_OF_AUTO_RUN_PROFILE = settings.intervalOfAutoRunProfile;
