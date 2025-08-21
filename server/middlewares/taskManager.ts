@@ -232,7 +232,7 @@ export async function getTaskFromTaskCenter() {
             // Update existing task with latest data from Task Center
             await storage.updateTask(task.id, task as any);
             syncedCount++;
-            console.log(`Updated task ${task.id} from Task Center`);
+            // console.log(`Updated task ${task.id} from Task Center`);
           }
         }
       }
