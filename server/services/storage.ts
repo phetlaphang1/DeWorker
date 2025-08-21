@@ -1,3 +1,4 @@
+import { integer } from "drizzle-orm/sqlite-core";
 import { tasks, profiles, type Task, type InsertTask, type Profile, type InsertProfile } from "../../shared/schema";
 
 export interface IStorage {
@@ -125,7 +126,7 @@ export class MemStorage implements IStorage {
       }   
     }
     const profile: Profile = {
-      id: insertProfile.id!,        
+      id: parseInt(insertProfile.id!.toString()),        
       name: insertProfile.name,      
       description: insertProfile.description || null,      
       isHeadless: insertProfile.isHeadless || false,

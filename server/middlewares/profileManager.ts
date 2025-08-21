@@ -281,42 +281,42 @@ export async function runProfileById(id: number): Promise<ExecutionResult> {
 
 let availProfiles = new Map<number, Profile>();
 async function autoRunProfile() {  
-   if (config.IS_AUTO_RUN_PROFILE != true) {return}
-    console.log("start auto run...");
-    try {      
-      if (await utils.getRunningProfileCount() >= config.PARRALEL_RUNNING_PROFILE) {
-        console.log("Auto run is disabled because there are running scripts");
-        return;
-      }
-      const profiles = await storage.getProfiles();   
+  //  if (config.IS_AUTO_RUN_PROFILE != true) {return}
+  //   console.log("start auto run...");
+  //   try {      
+  //     if (await utils.getRunningProfileCount() >= config.PARRALEL_RUNNING_PROFILE) {
+  //       console.log("Auto run is disabled because there are running scripts");
+  //       return;
+  //     }
+  //     const profiles = await storage.getProfiles();   
     
-      for (const localProfile of profiles ) {       
-        const profile = availProfiles.get(localProfile.id);
-        if(!profile){
-          availProfiles.set(localProfile.id, localProfile);
-        }
-      }
+  //     for (const localProfile of profiles ) {       
+  //       const profile = availProfiles.get(localProfile.id);
+  //       if(!profile){
+  //         availProfiles.set(localProfile.id, localProfile);
+  //       }
+  //     }
       
-      if(!availProfiles){
-        console.log("No tasks found");
-        return;
-      }   
+  //     if(!availProfiles){
+  //       console.log("No tasks found");
+  //       return;
+  //     }   
       
-      const profile = await getProfileToRun(availProfiles);   
-      if(!profile){
-        console.log("No task could be executed");
-        return;
-      }else{
-        try {                    
-          await runProfileById(profile.id);
-        } catch (error) {
-          console.error(`Failed to auto-run task ${profile.id}:`, error);
-        }
-      }     
+  //     const profile = await getProfileToRun(availProfiles);   
+  //     if(!profile){
+  //       console.log("No task could be executed");
+  //       return;
+  //     }else{
+  //       try {                    
+  //         await runProfileById(profile.id);
+  //       } catch (error) {
+  //         console.error(`Failed to auto-run task ${profile.id}:`, error);
+  //       }
+  //     }     
     
-    } catch (error) {
-      console.error('Auto-run error:', error);
-    }
+  //   } catch (error) {
+  //     console.error('Auto-run error:', error);
+  //   }
 };
 
 async function getProfileToRun(profiles: any){
