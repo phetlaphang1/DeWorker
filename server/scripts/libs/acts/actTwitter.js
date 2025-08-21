@@ -57,15 +57,9 @@ export async function login(page, configPath, cookiePath = null) {
         );
 
         await act.click(page, "//span[text()='Next']");
-
-        if (
-            await act.waitForTrueElement(
-                page,
-                20,
-                "//input[@autocomplete='on']",
-                "//input[@autocomplete='current-password']",
-            )
-        ) {
+        const xpathEmail = "//*[contains(text(), 'Email')]";
+        const xpathPassword = "//*[contains(text(), 'Password')]";
+        if ( await act.waitForTrueElement(page, 20, xpathEmail, xpathPassword)) {
             await act.type(page, "//input[@autocomplete='on']", twitterEmail);
             await act.pause(3000);
             await act.click(page, "//span[text()='Next']");

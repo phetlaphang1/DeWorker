@@ -40,7 +40,7 @@ while (true) {
         default:
             break;
     }
-    act.pause(2000);
+    await act.pause(2000);
     //4. Wait randomly from 1 to 5 mins
     await waitForNextRound(TIME_FOR_NEXT_ROUND);
 }

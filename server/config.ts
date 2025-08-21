@@ -1,13 +1,13 @@
 import * as path from 'path';
 
 // For Task Execution
-export let IS_AUTO_RUN_TASK = true;
+export let IS_AUTO_RUN_TASK = false;
 export let INTERVAL_OF_AUTO_RUN_TASK = 15;
 export let PARRALEL_RUNNING_TASK = 1;
 // export let START_RETRY_ID = 380;
 
 // For Profile Execution
-export let IS_AUTO_TWITTER_PROFILE = true;
+export let IS_AUTO_TWITTER_PROFILE = false;
 export let INTERVAL_OF_AUTO_RUN_PROFILE = 15;
 export let PARRALEL_RUNNING_PROFILE = 10;
 

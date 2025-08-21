@@ -83,17 +83,20 @@ async function replyOrPostContent(page, postURL, content){
     console.log("New URL is arealdy posted: ", res.newPostURL);
     return;
   }
-  if (postURL) {
+  if (postURL) {    
+    await act.type(page, "//div[@data-testid='tweetTextarea_0']", content);
+    await page.keyboard.press('Enter');
+    await act.pause(2000);            
+    await act.click(page, "//button/div/span/span[text()='Reply']") 
     
-    await act.pause(2000);
-    await act.type(page, "//div[@data-testid='tweetTextarea_0']", content);          
-    // page.click() is the action that triggers the request
-    await act.click(page, "//button/div/span/span[text()='Reply']")        
-
   } else {
     await act.type(page, "//div[@data-testid='tweetTextarea_0']", content);
+    await page.keyboard.press('Enter');
+    await act.pause(2000);            
     await act.click(page, "//button/div/span/span[text()='Post']");        
   }
+
+  
   
   const response = await page.waitForResponse(response => response.url().includes("CreateTweet"));
   const responseBody = await response.json();
@@ -103,10 +106,9 @@ async function replyOrPostContent(page, postURL, content){
     res.newPostURL = `https://twitter.com/${res.account}/status/${postId}`;
   }catch(error){
     message = responseBody.errors.message;
-    console.log("Post ID not found", message);
-    
+    console.log("Post ID not found", message);    
   }        
-  await act.pause(2000);  
+  
 }
 
 async function finishScript(page, path,account,  content, imageURL){    

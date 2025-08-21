@@ -1,11 +1,118 @@
-import puppeteer from "puppeteer";
-import playwright from "playwright";
+import puppeteer, { Page as PuppeteerPage } from "puppeteer";
+import playwright, { Page as PlaywrightPage } from "playwright";
 import * as path from "path";
 import { promises as fs } from "fs";
 import * as config from "../config";
 import { ExecutionConfig, ExecutionResult } from "./executionTypes";
 import { runUserScript } from "./userScriptRunner";
 
+export async function launchPuppeteer(
+  executionConfig: ExecutionConfig,
+  profilePath: string,
+){
+   // Configure browser launch options for local display
+   const launchOptions: any = {   
+    headless: process.platform === 'win32'? executionConfig.isHeadless : true,
+    executablePath: process.platform === 'win32'? config.PATH_OF_CHROME_WIN32 : puppeteer.executablePath(),
+    userDataDir: path.join(profilePath, "chrome-profile"),
+    ignoreDefaultArgs: ["--disable-extensions"],    
+    args: [
+      "--no-sandbox",
+      "--disable-setuid-sandbox", 
+      "--disable-dev-shm-usage",
+      "--no-first-run",
+      "--ignore-certificate-errors",
+      "--ignore-ssl-errors",
+      "--ignore-certificate-errors-spki-list",
+      "--ignore-certificate-errors-skip-list",
+      "--disable-web-security",
+      "--allow-running-insecure-content",
+      `--window-size=${executionConfig.viewportWidth || 1280},${executionConfig.viewportHeight || 720}`,
+    ],
+  };
+  
+  // Configure proxy if enabled
+  if (executionConfig.useProxy && executionConfig.proxyHost && executionConfig.proxyPort) {
+    // Support both full proxy URLs and separate host/port configurations
+    let proxyString: string;
+    
+    if (executionConfig.proxyHost.includes('://')) {
+      // Full proxy URL format (e.g., "socks4://host:port")
+      proxyString = executionConfig.proxyHost;
+      // Remove duplicate protocol if it exists in the URL already
+      if (proxyString.startsWith(`${executionConfig.proxyType}://`) && executionConfig.proxyType) {
+        // URL already has correct protocol, use as-is
+      } else {
+        // Add protocol if missing
+        proxyString = `${executionConfig.proxyType}://${executionConfig.proxyHost}`;
+      }
+    } else {
+      // Separate host and port
+      proxyString = `${executionConfig.proxyType}://${executionConfig.proxyHost}:${executionConfig.proxyPort}`;
+    }
+    
+    launchOptions.args.push(`--proxy-server=${proxyString}`);
+  }
+  const browser = await puppeteer.launch(launchOptions);
+  return browser;
+}
+
+export async function launchPlaywright(
+  executionConfig: ExecutionConfig,
+  profilePath: string,
+){
+  // Playwright's launch options are structured a bit differently from Puppeteer's
+  let launchOptions = {
+  // 1. Headless mode is a direct option, similar to Puppeteer
+  headless: executionConfig.isHeadless,
+  userDataDir: path.join(profilePath, "chrome-profile"),
+  // 2. Executable path is a direct option
+  // Playwright automatically detects the correct browser path for the platform
+  // but you can still override it if needed.
+  executablePath: process.platform === 'win32' ? config.PATH_OF_CHROME_WIN32 : playwright.chromium.executablePath(),
+
+  // 3. Instead of a launch option, userDataDir is used with launchPersistentContext
+  // We'll show the launch code below this block
+  // userDataDir: path.join(profilePath, "chrome-profile"),
+
+  // 4. Arguments are passed as an array
+  args: [
+    // These are standard arguments often needed for non-headless/CI environments
+    '--no-sandbox',
+    '--disable-setuid-sandbox',
+    '--disable-dev-shm-usage',
+    '--no-first-run',
+    '--disable-web-security',
+    '--allow-running-insecure-content',
+    // Note: --window-size is not a direct launch arg in Playwright.
+    // Instead, the viewport is set on the page or context itself.
+  ],
+
+  // 5. Playwright has a dedicated option to ignore certificate errors
+  ignoreHTTPSErrors: true,
+
+  };
+  let proxyString: string | undefined;
+
+  // Configure proxy if enabled
+  if (executionConfig.useProxy && executionConfig.proxyHost && executionConfig.proxyPort) {
+  proxyString = `${executionConfig.proxyType}://${executionConfig.proxyHost}:${executionConfig.proxyPort}`;
+  }
+
+  const browser = await playwright.chromium.launchPersistentContext(launchOptions.userDataDir, {
+    headless: launchOptions.headless,
+    executablePath: launchOptions.executablePath,
+    ignoreHTTPSErrors: launchOptions.ignoreHTTPSErrors,
+    args: launchOptions.args,      
+    proxy: proxyString ? { server: proxyString } : undefined,
+    // You can also set the viewport here
+    viewport: {
+      width: executionConfig.viewportWidth,
+      height: executionConfig.viewportHeight,
+    },
+  });
+  return browser
+}
 export async function runScript(
   executionConfig: ExecutionConfig,
   profilePath: string,
@@ -20,116 +127,29 @@ export async function runScript(
   const scriptContent = await fs.readFile(scriptPath, "utf8");
   let browser;
   let pages;
+  let page;
   if(config.BROWSER_TYPE == 'puppeteer'){
-    // Configure browser launch options for local display
-    const launchOptions: any = {   
-      headless: process.platform === 'win32'? executionConfig.isHeadless : true,
-      executablePath: process.platform === 'win32'? config.PATH_OF_CHROME_WIN32 : puppeteer.executablePath(),
-      userDataDir: path.join(profilePath, "chrome-profile"),
-      ignoreDefaultArgs: ["--disable-extensions"],    
-      args: [
-        "--no-sandbox",
-        "--disable-setuid-sandbox", 
-        "--disable-dev-shm-usage",
-        "--no-first-run",
-        "--ignore-certificate-errors",
-        "--ignore-ssl-errors",
-        "--ignore-certificate-errors-spki-list",
-        "--ignore-certificate-errors-skip-list",
-        "--disable-web-security",
-        "--allow-running-insecure-content",
-        `--window-size=${executionConfig.viewportWidth || 1280},${executionConfig.viewportHeight || 720}`,
-      ],
-    };
-    
-    // Configure proxy if enabled
-    if (executionConfig.useProxy && executionConfig.proxyHost && executionConfig.proxyPort) {
-      // Support both full proxy URLs and separate host/port configurations
-      let proxyString: string;
-      
-      if (executionConfig.proxyHost.includes('://')) {
-        // Full proxy URL format (e.g., "socks4://host:port")
-        proxyString = executionConfig.proxyHost;
-        // Remove duplicate protocol if it exists in the URL already
-        if (proxyString.startsWith(`${executionConfig.proxyType}://`) && executionConfig.proxyType) {
-          // URL already has correct protocol, use as-is
-        } else {
-          // Add protocol if missing
-          proxyString = `${executionConfig.proxyType}://${executionConfig.proxyHost}`;
-        }
-      } else {
-        // Separate host and port
-        proxyString = `${executionConfig.proxyType}://${executionConfig.proxyHost}:${executionConfig.proxyPort}`;
-      }
-      
-      launchOptions.args.push(`--proxy-server=${proxyString}`);
-    }
-    browser = await puppeteer.launch(launchOptions);
-    console.log(`${logPrefix} Puppeteer browser launched successfully`);     
-    pages = await browser.pages();
+    browser = await launchPuppeteer(executionConfig, profilePath);
+    pages = await browser.pages() as PuppeteerPage[];
+    page = pages[0]  as PuppeteerPage;    
+    await page.setViewport({ width: executionConfig.viewportWidth, height: executionConfig.viewportHeight });    
+    if (executionConfig.proxyUsername && executionConfig.proxyPassword) {
+      console.log(`[Script] Setting up proxy authentication for ${executionConfig.proxyUsername}`);
+      await page.authenticate({
+        username: executionConfig.proxyUsername,
+        password: executionConfig.proxyPassword
+      });
+      console.log('[Script] Proxy authentication configured successfully');
+    }       
   }else{
-    // Playwright's launch options are structured a bit differently from Puppeteer's
-    let launchOptions = {
-      // 1. Headless mode is a direct option, similar to Puppeteer
-      headless: executionConfig.isHeadless,
-      userDataDir: path.join(profilePath, "chrome-profile"),
-      // 2. Executable path is a direct option
-      // Playwright automatically detects the correct browser path for the platform
-      // but you can still override it if needed.
-      executablePath: process.platform === 'win32' ? config.PATH_OF_CHROME_WIN32 : playwright.chromium.executablePath(),
-
-      // 3. Instead of a launch option, userDataDir is used with launchPersistentContext
-      // We'll show the launch code below this block
-      // userDataDir: path.join(profilePath, "chrome-profile"),
-
-      // 4. Arguments are passed as an array
-      args: [
-        // These are standard arguments often needed for non-headless/CI environments
-        '--no-sandbox',
-        '--disable-setuid-sandbox',
-        '--disable-dev-shm-usage',
-        '--no-first-run',
-        '--disable-web-security',
-        '--allow-running-insecure-content',
-        // Note: --window-size is not a direct launch arg in Playwright.
-        // Instead, the viewport is set on the page or context itself.
-      ],
-
-      // 5. Playwright has a dedicated option to ignore certificate errors
-      ignoreHTTPSErrors: true,
-     
-    };
-    let proxyString: string | undefined;
+    browser = await launchPlaywright(executionConfig, profilePath);
+    pages = await browser.pages() as PlaywrightPage[];
+    page = pages[0]  as PlaywrightPage; 
+    await page.setViewportSize({ width: executionConfig.viewportWidth, height: executionConfig.viewportHeight });
     
-    // Configure proxy if enabled
-    if (executionConfig.useProxy && executionConfig.proxyHost && executionConfig.proxyPort) {
-      proxyString = `${executionConfig.proxyType}://${executionConfig.proxyHost}:${executionConfig.proxyPort}`;
-    }
-
-    browser = await playwright.chromium.launchPersistentContext(launchOptions.userDataDir, {
-      headless: launchOptions.headless,
-      executablePath: launchOptions.executablePath,
-      ignoreHTTPSErrors: launchOptions.ignoreHTTPSErrors,
-      args: launchOptions.args,      
-      proxy: proxyString ? { server: proxyString } : undefined,
-      // You can also set the viewport here
-      viewport: {
-        width: executionConfig.viewportWidth,
-        height: executionConfig.viewportHeight,
-      },
-    });
-    console.log(`${logPrefix} Playwright browser launched successfully`);     
-    pages = browser.pages();
-  }
-
-
-  const page = pages[0] as any; // Get the first page
-  await page.setViewport({ width: executionConfig.viewportWidth, height: executionConfig.viewportHeight });
-  if (executionConfig.proxyUsername && executionConfig.proxyPassword) {
-    await page.authenticate({
-      username: executionConfig.proxyUsername,
-      password: executionConfig.proxyPassword
-    });
+    // Playwright uses different proxy authentication method
+    // Proxy auth is typically configured during browser launch for Playwright    
+    // TBA....
   }
 
   // Set up logging function

@@ -8,14 +8,14 @@ import { executeScript } from "../executions/execution";
 import { isRunningTask, getRunningTaskCount, isRunningProfileOfTask } from "./utils";
 
 
-export async function setupAutoRun() {
-  if (config.IS_AUTO_RUN_TASK != true) {return}
+export async function setupAutoRun() {  
   setInterval(autoRun, (config.INTERVAL_OF_AUTO_RUN_TASK || 60) * 1000);
 }
 
-async function autoRun() {
+async function autoRun() {  
+  if (config.IS_AUTO_RUN_TASK != true) {return}
+  console.log("start auto run...");
   try {      
-    console.log("start auto run...");
     if (await getRunningTaskCount() >= config.PARRALEL_RUNNING_TASK) {
       console.log("Auto run is disabled because there are running scripts");
       return;
@@ -47,14 +47,13 @@ async function getTaskToRun(tasks: any){
   let task = null;
   for (const centerTask of tasks ) {
     if (centerTask.status === 'READY') {
-      const checkRunningProfile = await isRunningProfileOfTask(centerTask.id)
-      if(checkRunningProfile){
-        console.log(`Profile ${centerTask.profileId} of Task ${centerTask.id} is already running`);
+      if(centerTask?.profileId && await isRunningProfileOfTask(centerTask?.profileId)){
+        console.log(`Profile ${centerTask?.profileId} of Task ${centerTask.id} is already running`);
+        continue;
       }else{
         task = centerTask;      
         return task;
-      }
-      
+      }      
     }
   }
   return task;
@@ -64,17 +63,23 @@ async function getTaskToRun(tasks: any){
 export async function runTaskById(id: number) {          
     try {    
       const task: Task | undefined = await storage.getTask(id);
+      
       if(!task){
+       
         console.log(`Task ${id} not found`);
         return;
       }
       if(await isRunningTask(id)){
         throw new Error(`Task ${id} is already running`);
       }
+      if(task?.profileId && await isRunningProfileOfTask(task?.profileId)){
+        console.log(`Profile ${task?.profileId} of Task ${id} is already running`);
+        return;
+      }
       // console.log(task.profile );
       // console.log(task.script);
       // const id: string = id.toString();
-      const profileData = task.profile as TaskCenterTask['profile'] | null;
+      const profileData = task.profile as TaskCenterTask['profile'] | null;      
       const dedicatedProfileId = profileData?.dedicatedProfileId ?? null;      
       
       // Profile management functionality is now handled directly in profiles.ts      

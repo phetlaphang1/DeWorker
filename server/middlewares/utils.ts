@@ -10,7 +10,7 @@ export async function isRunningTask(taskId: number): Promise<boolean> {
 
 export async function isRunningProfileOfTask(profileId: number): Promise<boolean> {
     const tasks = await storage.getTasks();
-    return tasks.filter((task: any) => task.profile === profileId && task.status === 'READY').length > 0;
+    return tasks.filter((task: any) => task.profileId === profileId && task.status === 'RUNNING').length > 0;
 }
 
 export async function isRunningProfile(profileId: number): Promise<boolean> {
