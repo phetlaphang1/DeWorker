@@ -7,12 +7,19 @@ import { ExecutionConfig } from "../executions/executionTypes";
 import { executeScript } from "../executions/execution";
 import { isRunningTask, getRunningTaskCount, isRunningProfileOfTask } from "./utils";
 
-
-export async function setupAutoRun() {  
-  setInterval(autoRun, (config.INTERVAL_OF_AUTO_RUN_TASK || 60) * 1000);
+// Initialize tasks from Task Center at startup
+export async function initializeTasks() {
+  try {    
+    console.log("Initializing tasks from Task Center...");
+    await getTaskFromTaskCenter();        
+    setInterval(autoRun, (config.INTERVAL_OF_AUTO_RUN_TASK || 60) * 1000);
+  } catch (error) {
+    console.error("Failed to initialize tasks from Task Center:", error);
+  }
 }
 
-async function autoRun() {  
+
+export async function autoRun() {  
   if (config.IS_AUTO_RUN_TASK != true) {return}
   console.log("start auto run...");
   try {      
@@ -209,6 +216,9 @@ export async function getTaskFromTaskCenter() {
       }
 
       const taskCenterTasks = await response.json();
+      let syncedCount = 0;
+      let newCount = 0;
+      
       if (taskCenterTasks && taskCenterTasks.length > 0) {
         // Sync loaded tasks with in-memory storage
         for (const task of taskCenterTasks) {
@@ -216,11 +226,13 @@ export async function getTaskFromTaskCenter() {
           if (!existingTask) {
             // Task exists in Task Center but not in memory, add it to storage
             await storage.createTask(task as any);
-            // console.log(`Loaded task ${task.id} from Task Center`);
+            newCount++;
+            // console.log(`Added new task ${task.id} from Task Center`);
           } else {
             // Update existing task with latest data from Task Center
-            // Task Center is the authoritative source for task status
             await storage.updateTask(task.id, task as any);
+            syncedCount++;
+            console.log(`Updated task ${task.id} from Task Center`);
           }
         }
       }

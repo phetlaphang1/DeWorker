@@ -10,16 +10,6 @@ import { getLog, getOutput, getOutputFile } from "../middlewares/logAndOuput";
 import { runTaskById, getTaskFromTaskCenter, updateTaskCenter } from "../middlewares/taskManager";
 import { getTaskPathFromTaskId } from "../middlewares/utils";
 
-// Initialize tasks from Task Center at startup
-export async function initializeTasks() {
-  try {
-    console.log("Initializing tasks from Task Center...");
-    await getTaskFromTaskCenter();        
-  } catch (error) {
-    console.error("Failed to initialize tasks from Task Center:", error);
-  }
-}
-
 export function registerTaskRoutes(app: Express) {
   // Task routes - Fast endpoint that only reads from local storage
   app.get("/api/tasks", async (req, res) => {
@@ -117,33 +107,11 @@ export function registerTaskRoutes(app: Express) {
   // Fetch tasks from Task Center API and sync with storage
   app.post("/api/tasks/fetch-from-task-center", async (req, res) => {
     try {     
-      const taskCenterTasks = await getTaskFromTaskCenter();
-      let syncedCount = 0;
-      let newCount = 0;
-      
-      if (taskCenterTasks && taskCenterTasks.length > 0) {
-        // Sync loaded tasks with in-memory storage
-        for (const task of taskCenterTasks) {
-          const existingTask = await storage.getTask(task.id);
-          if (!existingTask) {
-            // Task exists in Task Center but not in memory, add it to storage
-            await storage.createTask(task as any);
-            newCount++;
-            console.log(`Added new task ${task.id} from Task Center`);
-          } else {
-            // Update existing task with latest data from Task Center
-            await storage.updateTask(task.id, task as any);
-            syncedCount++;
-          }
-        }
-      }
-      
+      const taskCenterTasks = await getTaskFromTaskCenter();      
       res.json({ 
         message: "Successfully fetched and stored tasks from Task Center",
         stats: {
           total: taskCenterTasks?.length || 0,
-          new: newCount,
-          synced: syncedCount
         }
       });
 

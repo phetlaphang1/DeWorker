@@ -3,18 +3,10 @@ import path from "path";
 import { Express, Request } from "express";
 import { storage } from "../services/storage";
 import { ORIGINAL_CWD, LOCAL_PROFILE } from "../config";
+import { killChromeProcessesUsingProfile,  openChromeWithProfile} from "../executions/execution";
 import { getLog, getOutput, getOutputFile } from "../middlewares/logAndOuput";
-import { ProfileManager, runProfileById } from "../middlewares/profileManager";
-import {
-  executeScript,
-  readProfileConfig,
-  validateScript,
-  killChromeProcessesUsingProfile,
-  openChromeWithProfile
-} from "../executions/execution";
+import * as profileManager from "../middlewares/profileManager";
 
-// Create instance of ProfileManager
-const profileManager = new ProfileManager();
 
 export function registerProfileRoutes(app: Express) {
   // Create new profile
@@ -51,6 +43,7 @@ export function registerProfileRoutes(app: Express) {
   // Get all profiles
   app.get("/api/profiles", async (req, res) => {
     try {
+      console.log("Loading profiles...");
       // Load profiles directly from file system to ensure all existing profiles are included
       const fileSystemProfiles = await profileManager.loadAllProfilesFromFolder();
 
@@ -250,7 +243,7 @@ export function registerProfileRoutes(app: Express) {
   app.post("/api/profiles/:id/launch", async (req: Request<{id: string}, any, any>, res) => {
     const id = parseInt(req.params.id);
     try {
-      const result = await runProfileById(id);
+      const result = await profileManager.runProfileById(id);
       
       // Update profile status based on the result
       await storage.updateProfile(id, { status: result.status });
