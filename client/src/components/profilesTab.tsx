@@ -265,6 +265,59 @@ export default function ProfilesPanel({
     },
   });
 
+  const stopProfileMutation = useMutation({
+    mutationFn: async (params: { profileId: number }) => {
+      // Optimistically update the profile status
+      queryClient.setQueryData(["/api/profiles"], (oldData: any) => {
+        return oldData.map((profile: any) => 
+          profile.id === params.profileId 
+            ? { ...profile, status: "READY" } 
+            : profile
+        );
+      });
+
+      console.log("Stop Running: ", params.profileId);
+      
+      const response = await fetch(
+        `/api/profiles/${params.profileId}/stop`,
+        { method: "POST" }
+      );
+      
+      console.log("Complete Stopping: ");
+      if (!response.ok) {
+        const error = await response.json();
+        throw new Error(error.message || "Failed to stop profile");
+      }
+      const result = await response.json()
+      console.log("Profile Stop Response: ", result); 
+      return result ;
+    },
+    onSuccess: (data, params) => {
+      toast({
+        title: `Profile [${params.profileId}] Stopped`,
+        description: `Profile execution stopped successfully`,
+      });
+
+      queryClient.invalidateQueries({ queryKey: ["/api/profiles"] });
+    },
+    onError: (error: any, params) => {
+      // Revert optimistic update on error
+      queryClient.setQueryData(["/api/profiles"], (oldData: any) => {
+        return oldData.map((profile: any) => 
+          profile.id === params.profileId 
+            ? { ...profile, status: "RUNNING" } 
+            : profile
+        );
+      });
+      
+      toast({
+        title: `Profile [${params.profileId}] Stop Failed`,
+        description: error.message || "Failed to stop profile",
+        variant: "destructive",
+      });
+    },
+  });
+
   const createNewProfileMutation = useMutation({
     mutationFn: () => {
       // Get the next profile ID by finding the highest existing ID + 1
@@ -671,12 +724,7 @@ export default function ProfilesPanel({
         }`}
         onClick={() => {
           if (isRunning(profileId)) {
-            // Optimistically update the profile status
-            queryClient.setQueryData(["/api/profiles"], (oldData: any) => {
-              return oldData.map((p: any) => 
-                p.id === profileId ? { ...p, status: "READY" } : p
-              );
-            });
+            stopProfileMutation.mutate({ profileId });
           } else {
             launchProfileMutation.mutate({ profileId });
           }

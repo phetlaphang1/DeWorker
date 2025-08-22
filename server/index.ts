@@ -5,7 +5,7 @@ import { registerRoutes } from "./routes";
 import { initializeWebSocketServer } from "./services/websocket";
 import { initializeTasks } from "./middlewares/taskManager";
 import { initializeProfiles } from "./middlewares/profileManager";
-import * as config from "./config";
+import {innitializeConfig} from "./config";
 
 const app = express();
 app.use(express.json());
@@ -79,6 +79,7 @@ app.use((req, res, next) => {
 
 async function initialize(){
   initializeWebSocketServer();
+  innitializeConfig();
   await initializeTasks();
   await initializeProfiles();
 }

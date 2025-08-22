@@ -31,9 +31,10 @@ interface TaskSettings {
 }
 
 interface ProfileSettings {
-  isAutoTwitterProfile: boolean;
+  isAutoRunProfile: boolean;
   intervalOfAutoRunProfile: number;
   parallelRunningProfile: number;
+  isTwitterCarring: boolean;
 }
 
 export default function SettingsPanel({
@@ -46,7 +47,7 @@ export default function SettingsPanel({
   const [executionStatus, setExecutionStatus] = useState({
     runningTasks: 0,
     runningProfiles: 0
-  });
+  }); 
   
   const [taskSettings, setTaskSettings] = useState<TaskSettings>({
     isAutoRunTask: true,
@@ -55,9 +56,10 @@ export default function SettingsPanel({
   });
   
   const [profileSettings, setProfileSettings] = useState<ProfileSettings>({
-    isAutoTwitterProfile: true,
+    isAutoRunProfile: true,
     intervalOfAutoRunProfile: 15,
-    parallelRunningProfile: 5
+    parallelRunningProfile: 5,
+    isTwitterCarring: true
   });
   
   const { toast } = useToast();
@@ -242,8 +244,7 @@ export default function SettingsPanel({
                 </Label>
               </div>
               
-              <div className="space-y-2">
-                <Label htmlFor="task-interval">Auto Run Interval (seconds)</Label>
+              <div className="flex items-center space-x-2">                
                 <Input
                   id="task-interval"
                   type="number"
@@ -254,11 +255,11 @@ export default function SettingsPanel({
                   }
                   className="w-32"
                 />
+                <Label htmlFor="task-interval">Auto Run Interval (seconds)</Label>
                 <p className="text-sm text-muted-foreground">INTERVAL_OF_AUTO_RUN_TASK</p>
               </div>
               
-              <div className="space-y-2">
-                <Label htmlFor="task-parallel">Parallel Running Tasks</Label>
+              <div className="flex items-center space-x-2">                  
                 <Input
                   id="task-parallel"
                   type="number"
@@ -270,6 +271,7 @@ export default function SettingsPanel({
                   }
                   className="w-32"
                 />
+                <Label htmlFor="task-parallel">Parallel Running Tasks</Label>
                 <p className="text-sm text-muted-foreground">PARRALEL_RUNNING_TASK</p>
               </div>
             </div>
@@ -300,18 +302,17 @@ export default function SettingsPanel({
               <div className="flex items-center space-x-2">
                 <Checkbox
                   id="auto-twitter-profile"
-                  checked={profileSettings.isAutoTwitterProfile}
+                  checked={profileSettings.isAutoRunProfile}
                   onCheckedChange={(checked) => 
-                    setProfileSettings({...profileSettings, isAutoTwitterProfile: checked === true})
+                    setProfileSettings({...profileSettings, isAutoRunProfile: checked === true})
                   }
                 />
                 <Label htmlFor="auto-twitter-profile" className="font-medium">
-                  Enable Auto Twitter Profile (IS_AUTO_TWITTER_PROFILE)
+                  Enable Auto RUN Profile (IS_AUTO_RUN_PROFILE)
                 </Label>
               </div>
               
-              <div className="space-y-2">
-                <Label htmlFor="profile-interval">Auto Run Interval (seconds)</Label>
+              <div className="flex items-center space-x-2">                
                 <Input
                   id="profile-interval"
                   type="number"
@@ -322,11 +323,11 @@ export default function SettingsPanel({
                   }
                   className="w-32"
                 />
-                <p className="text-sm text-muted-foreground">INTERVAL_OF_AUTO_RUN_PROFILE</p>
+                <Label htmlFor="profile-interval">Auto Run Interval (seconds)</Label>
+                <p className="text-sm text-muted-foreground">INTERVAL_OF_AUTO_RUN_PROFILE</p>                
               </div>
               
-              <div className="space-y-2">
-                <Label htmlFor="profile-parallel">Parallel Running Profiles</Label>
+              <div className="flex items-center space-x-2">                
                 <Input
                   id="profile-parallel"
                   type="number"
@@ -338,7 +339,21 @@ export default function SettingsPanel({
                   }
                   className="w-32"
                 />
+                <Label htmlFor="profile-parallel">Parallel Running Profiles</Label>
                 <p className="text-sm text-muted-foreground">PARRALEL_RUNNING_PROFILE</p>
+              </div>
+              
+              <div className="flex items-center space-x-2">
+                <Checkbox
+                  id="twitter-carring"
+                  checked={profileSettings.isTwitterCarring}
+                  onCheckedChange={(checked) => 
+                    setProfileSettings({...profileSettings, isTwitterCarring: checked === true})
+                  }
+                />
+                <Label htmlFor="twitter-carring" className="font-medium">
+                  Enable Twitter Carring (IS_TWITTER_CARRING)
+                </Label>
               </div>
             </div>
             

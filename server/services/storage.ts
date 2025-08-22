@@ -113,6 +113,11 @@ export class MemStorage implements IStorage {
     return Array.from(this.profiles.values());
   }
 
+  async getProfileIds(): Promise<number[]> {
+    return Array.from(this.profiles.keys());
+  }
+
+
   async getProfile(id: number): Promise<Profile | undefined> {
     return this.profiles.get(id);
   }

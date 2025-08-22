@@ -89,7 +89,7 @@ export async function createProfileFolder(profile: Profile): Promise<string> {
 
     const scriptPath = path.join(config.ORIGINAL_CWD,"server","scripts","samples");
     let scriptContent = `// Browser Automation Script for ${profile.name}\n`;
-    if(config.IS_AUTO_TWITTER_PROFILE){
+    if(config.IS_TWITTER_CARRING){
       scriptContent += await fsPromises.readFile(path.join(scriptPath, 'twitterCarring.js'), 'utf8');
     }else{
       scriptContent += await fsPromises.readFile(path.join(scriptPath, 'example.js'), 'utf8');
@@ -255,6 +255,9 @@ export async function runProfileById(id: number): Promise<ExecutionResult> {
         id
       );
 
+      await storage.updateProfile(id, { status: "COMPLETED" });
+      await updateProfileStatusInConfig(id, "COMPLETED");
+
       return result;      
     } catch (error) {
       console.error("Launch profile error:", error);
@@ -279,53 +282,46 @@ export async function runProfileById(id: number): Promise<ExecutionResult> {
     }
 }
 
-let availProfiles = new Map<number, Profile>();
+let availProfiles = new Array<number>();
 async function autoRunProfile() {  
-  //  if (config.IS_AUTO_RUN_PROFILE != true) {return}
-  //   console.log("start auto run...");
-  //   try {      
-  //     if (await utils.getRunningProfileCount() >= config.PARRALEL_RUNNING_PROFILE) {
-  //       console.log("Auto run is disabled because there are running scripts");
-  //       return;
-  //     }
-  //     const profiles = await storage.getProfiles();   
+  
+   if (config.IS_AUTO_RUN_PROFILE != true) {return}
+    console.log("start auto run...");
+    try {      
+      if (await utils.getRunningProfileCount() >= config.PARRALEL_RUNNING_PROFILE) {
+        console.log("Auto run is disabled because there are running scripts");
+        return;
+      }
+      const profiles = await storage.getProfiles();   
     
-  //     for (const localProfile of profiles ) {       
-  //       const profile = availProfiles.get(localProfile.id);
-  //       if(!profile){
-  //         availProfiles.set(localProfile.id, localProfile);
-  //       }
-  //     }
-      
-  //     if(!availProfiles){
-  //       console.log("No tasks found");
-  //       return;
-  //     }   
-      
-  //     const profile = await getProfileToRun(availProfiles);   
-  //     if(!profile){
-  //       console.log("No task could be executed");
-  //       return;
-  //     }else{
-  //       try {                    
-  //         await runProfileById(profile.id);
-  //       } catch (error) {
-  //         console.error(`Failed to auto-run task ${profile.id}:`, error);
-  //       }
-  //     }     
+      let profileIds = (await storage.getProfileIds());
+      for (const profileId of profileIds) {       
+        availProfiles.includes(profileId) ? "" : availProfiles.unshift(profileId);                
+      }
+      for (const profileId of availProfiles) {       
+        profileIds.includes(profileId) ? "" : availProfiles.splice(availProfiles.indexOf(profileId), 1);                
+      }
+
+      if(!availProfiles){
+        console.log("No tasks found");
+        return;
+      }else{
+        const profileId = availProfiles[0];
+        availProfiles.shift();
+        availProfiles.push(profileId); 
+        try {                             
+          await runProfileById(profileId);
+        } catch (error) {
+          console.error(`Failed to auto-run task ${profileId}:`, error);
+        }
+      }     
     
-  //   } catch (error) {
-  //     console.error('Auto-run error:', error);
-  //   }
+    } catch (error) {
+      console.error('Auto-run error:', error);
+    }
 };
 
-async function getProfileToRun(profiles: any){
-  for (const availProfile of profiles ) {    
-    if (availProfile.status !== 'RUNNING') {     
-      return availProfile;
-    }
-  }
-}
+
 
 async function ensureProfilesDirectory(): Promise<void> {
   try {
