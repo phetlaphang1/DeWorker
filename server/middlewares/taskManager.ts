@@ -6,6 +6,7 @@ import { ExecutionConfig } from "../executions/executionTypes";
 import { executeScript } from "../executions/execution";
 import * as config from "../config"
 import * as utils from "./utils";
+import { Profile } from "../../shared/schema";
 
 // Initialize tasks from Task Center at startup
 export async function initializeTasks() {
@@ -90,7 +91,7 @@ export async function runTaskById(id: number) {
       // console.log(task.profile );
       // console.log(task.script);
       // const id: string = id.toString();
-      const profileData = task.profile as TaskCenterTask['profile'] | null;      
+      const profileData = task.profile as any;      
       const dedicatedProfileId = profileData?.dedicatedProfileId ?? null;      
       
       // Profile management functionality is now handled directly in profiles.ts      
@@ -163,11 +164,14 @@ export async function runTaskById(id: number) {
         await fs.promises.writeFile(requestPath, requestData, 'utf8');
         console.log(`[Task ${id}] Created request.json`);
            
-        const executionConfig: ExecutionConfig = profileConfig;
-        executionConfig.chromeProfilePath = path.join(profilePath, "chrome-profile"),
-        executionConfig.scriptPath = path.join(taskPath, "script.js"),
-        executionConfig.requestPath = path.join(taskPath, "request.json")
-  
+        const executionConfig: ExecutionConfig = {
+          type: "task",
+          taskId: id,
+          profileId: (task.profile as Profile).id,
+          taskPath: taskPath,
+          profilePath: profilePath,
+          profile: task.profile as Profile,
+        };      
 
         // Update status as "RUNNING" in Task Center
         await updateTaskCenter(id.toString(), 'RUNNING', null);
@@ -177,7 +181,7 @@ export async function runTaskById(id: number) {
           status: "RUNNING",
         });      
                 
-        const result = await executeScript(executionConfig, profilePath, taskPath, "task", id);
+        const result = await executeScript(executionConfig);
                 
         // Update task status in local storage
         await storage.updateTask(id, {

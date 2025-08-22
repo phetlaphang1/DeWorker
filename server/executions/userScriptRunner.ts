@@ -81,6 +81,7 @@ export async function runUserScript(
       "require",
       "console",
       "log",
+      "config",
       processedScript,
     );
 
@@ -126,12 +127,12 @@ export async function runUserScript(
     
     // Store original working directory
     // const originalCwd = process.cwd();
-    
+    let result;
     try {
       // Change working directory to profile path for relative path resolution
       process.chdir(taskPath);
       
-      await scriptFunction(
+      result = await scriptFunction(
         browser,
         page, 
         pauseForScript,
@@ -139,8 +140,10 @@ export async function runUserScript(
         pathForScript,
         requireForScript,
         console,
-        { log: (message: string) => writeLogToFile(`[Script Log] ${message}`) }
+        { log: (message: string) => writeLogToFile(`[Script Log] ${message}`) },
+        config
       );
+      console.log(result);
     } finally {
       // Restore original working directory
       // process.chdir(originalCwd);
@@ -156,8 +159,9 @@ export async function runUserScript(
       duration,
       timestamp: new Date().toISOString(),
       browserType: "puppeteer",
-      profileId: config.id,
-      profileName: config.name,
+      profileId: config.profileId,
+      profileName: config.profile.name,
+      result
     };
   } catch (scriptError) {
     const errorMessage =
@@ -207,8 +211,8 @@ export async function runUserScript(
       duration: Date.now() - (Date.now()), // Will be 0 for errors
       timestamp: new Date().toISOString(),
       browserType: "puppeteer",
-      profileId: config.id,
-      profileName: config.name,
+      profileId: config.profileId,
+      profileName: config.profile.name,
       error: errorMessage,
     };
   } 

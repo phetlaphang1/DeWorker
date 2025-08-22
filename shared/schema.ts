@@ -91,14 +91,16 @@ export interface TaskCenterTask {
   response?: any; // Adding new response field
   profile?: {
     id: number;
+    description: string;
     userId: number;
     isHeadless: boolean;
     isIncognito: boolean;
     isDedicated: boolean;
     dedicatedProfileId: number;
-    name: string;
+    name: string;    
     browser: string;
     userAgent: string;
+    customUserAgent: string;
     proxy: any;
     customField?: any;
     createdAt: string;

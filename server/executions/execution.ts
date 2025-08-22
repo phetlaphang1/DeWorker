@@ -198,22 +198,19 @@ export async function validateScript(scriptPath: string): Promise<void> {
 }
 
 export async function executeScript(
-  config: ExecutionConfig,
-  profilePath: string,
-  taskPath: string,
-  type: string,
-  id: number,
+  config: ExecutionConfig,  
 ): Promise<ExecutionResult> {
+  const name = config.type + "-" + config.type == "task" ?  + config.taskId : config.profileId;
   try {
-    console.log(`Killing Chrome processes using profile: ${profilePath}\\chrome-profile`);
-    const killResult = await killChromeProcessesUsingProfile(path.join(profilePath, "chrome-profile"));
+    console.log(`Killing Chrome processes using profile: ${config.profilePath}\\chrome-profile`);
+    const killResult = await killChromeProcessesUsingProfile(path.join(config.profilePath, "chrome-profile"));
     console.log(`Kill result: ${killResult.message}`);
 
     try {
       // Ensure profilePath is absolute and normalized
-      const absoluteProfilePath = path.isAbsolute(profilePath) 
-        ? profilePath 
-        : path.join(ORIGINAL_CWD, profilePath);
+      const absoluteProfilePath = path.isAbsolute(config.profilePath) 
+        ? config.profilePath 
+        : path.join(ORIGINAL_CWD, config.profilePath);
       
       // Fork executionScript.ts as a child process
       // const script = fork(path.join(path.dirname(fileURLToPath(import.meta.url)), "scriptRunner"));
@@ -222,10 +219,7 @@ export async function executeScript(
       // Send execution parameters to child process
       script.send({
         config,
-        profilePath: absoluteProfilePath,
-        taskPath,
-        type,
-        id
+        profilePath: absoluteProfilePath,        
       });
 
       // Wait for response from child process
@@ -259,13 +253,13 @@ export async function executeScript(
 
       return result;
     } catch (error: any) {
-      console.log(`${config.name} Script execution error with: ${error}`);
+      console.log(`${name} Script execution error with: ${error}`);
       
       // Close the browser in case of error
       try {      
-        console.log(`${type}-${id} Browser closed after error`);
+        console.log(`${name} Browser closed after error`);
       } catch (closeError: any) {
-        console.log(`${type}-${id} Error closing browser after script error: ${closeError}`);
+        console.log(`${name} Error closing browser after script error: ${closeError}`);
       }
       
       return {
@@ -275,7 +269,7 @@ export async function executeScript(
         timestamp: new Date().toISOString(),
         browserType: "puppeteer" as const,
         profileId: config.profileId,
-        profileName: config.name,
+        profileName: config.profile.name,
         error: (error as Error).message,        
       };
     }

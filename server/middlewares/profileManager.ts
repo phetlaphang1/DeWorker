@@ -240,19 +240,20 @@ export async function runProfileById(id: number): Promise<ExecutionResult> {
       const taskPath = path.join(profilePath, "local");;
 
       // Read profile configuration using shared utility
-      const profileConfig = await readProfileConfig(profilePath, profile);
-      const executionConfig: ExecutionConfig = profileConfig;
-      executionConfig.chromeProfilePath = path.join(profilePath, "chrome-profile"),
-      executionConfig.scriptPath = path.join(taskPath, "script.js"),
-      executionConfig.requestPath = path.join(taskPath, "request.json")
+      const profileConfig = await readProfileConfig(profilePath, profile);      
+      const executionConfig: ExecutionConfig = {
+        type: "profile",
+        taskId: 0,
+        profileId: profileConfig.id,
+        taskPath: taskPath,
+        profilePath: profilePath,
+        profile: profileConfig,
+      };
 
+     
       // Execute script using shared function
       const result = await executeScript(
-        executionConfig,
-        profilePath,
-        taskPath,
-        "profile",
-        id
+        executionConfig        
       );
 
       await storage.updateProfile(id, { status: "COMPLETED" });
