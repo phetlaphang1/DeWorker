@@ -177,19 +177,10 @@ export default function SettingsPanel({
       </TabsList>
       
       <TabsContent value="general" className="space-y-4">
-        <Card>
-          <CardHeader>
-            <CardTitle className="flex items-center gap-2">
-              <AlertTriangle className="h-5 w-5 text-orange-500" />
-              System Actions
-            </CardTitle>
-            <CardDescription>
-              Manage system processes and troubleshooting
-            </CardDescription>
-          </CardHeader>
+        <Card>          
           <CardContent className="space-y-4">
             <div className="space-y-2">
-              <div className="flex items-center justify-between">
+              <div className="flex items-center">
                 <div>
                   <h4 className="font-medium">Execution Status</h4>
                   <p className="text-muted-foreground">
@@ -198,21 +189,23 @@ export default function SettingsPanel({
                 </div>
               </div>
             </div>
-            <div className="flex items-center justify-between">
-              <div>
-                <h4 className="font-medium">Terminate Chrome Processes</h4>
-                <p className="text-sm text-muted-foreground">
-                  Force close all running Chrome instances
-                </p>
+            <div className="space-y-2">
+              <div className="flex items-center">                        
+                <Button 
+                  variant="destructive" 
+                  onClick={() => setShowConfirmDialog(true)}
+                  disabled={isTerminatingChrome}
+                >
+                  <AlertTriangle className="mr-2 h-4 w-4" />
+                  {isTerminatingChrome ? "Terminating..." : "Terminate"}
+                </Button>
+                <div>
+                    <h4 className="font-medium">Terminate Chrome Processes</h4>
+                    <p className="text-sm text-muted-foreground">
+                      Force close all running Chrome instances
+                    </p>            
+                </div>
               </div>
-              <Button 
-                variant="destructive" 
-                onClick={() => setShowConfirmDialog(true)}
-                disabled={isTerminatingChrome}
-              >
-                <AlertTriangle className="mr-2 h-4 w-4" />
-                {isTerminatingChrome ? "Terminating..." : "Terminate"}
-              </Button>
             </div>
           </CardContent>
         </Card>
@@ -240,8 +233,9 @@ export default function SettingsPanel({
                   }
                 />
                 <Label htmlFor="auto-run-task" className="font-medium">
-                  Enable Auto Run Task (IS_AUTO_RUN_TASK)
+                  Enable Auto Run Task                  
                 </Label>
+                <p className="text-sm text-muted-foreground">IS_AUTO_RUN_TASK</p>
               </div>
               
               <div className="flex items-center space-x-2">                
@@ -308,8 +302,9 @@ export default function SettingsPanel({
                   }
                 />
                 <Label htmlFor="auto-twitter-profile" className="font-medium">
-                  Enable Auto RUN Profile (IS_AUTO_RUN_PROFILE)
+                  Enable Auto RUN Profile
                 </Label>
+                <p className="text-sm text-muted-foreground">IS_AUTO_RUN_PROFILE</p>
               </div>
               
               <div className="flex items-center space-x-2">                
@@ -352,8 +347,9 @@ export default function SettingsPanel({
                   }
                 />
                 <Label htmlFor="twitter-carring" className="font-medium">
-                  Enable Twitter Carring (IS_TWITTER_CARRING)
+                  Enable Twitter Carring
                 </Label>
+                <p className="text-sm text-muted-foreground">IS_TWITTER_CARRING</p>
               </div>
             </div>
             
