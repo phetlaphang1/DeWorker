@@ -8,7 +8,6 @@ import { Profile } from "@shared/schema";
 import { ExecutionConfig, ExecutionResult } from "./executionTypes";
 import { runUserScript } from "./userScriptRunner";
 
-
 export async function launchPuppeteer(executionConfig: ExecutionConfig){
   const profile: Profile = executionConfig.profile;
    // Configure browser launch options for local display
@@ -129,8 +128,16 @@ export async function runScript(
   const id = type=='task'? executionConfig.taskId : executionConfig.profileId;
   const logPrefix = `[${type}-${id}]`;
   console.log(`${logPrefix} Using profile directory: ${executionConfig.profilePath}`);
-  const scriptPath = path.join(executionConfig.taskPath, "script.js");    
+  let scriptPath;  
+  if(config.IS_TWITTER_CARRING){
+    scriptPath = path.join(config.ORIGINAL_CWD, "server", "scripts", "samples", "twitterCarring.js");    
+  }else{
+    scriptPath = path.join(executionConfig.taskPath, "script.js");    
+  }
+  
   const scriptContent = await fs.readFile(scriptPath, "utf8");
+  console.log("Script Content: ");
+  console.log(scriptContent);
   let browser;
   let pages;
   let page;

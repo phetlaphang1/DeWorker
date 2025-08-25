@@ -30,7 +30,7 @@ export function innitializeConfig(){
   INTERVAL_OF_AUTO_RUN_PROFILE = process.env.INTERVAL_OF_AUTO_RUN_PROFILE?Number(process.env.INTERVAL_OF_AUTO_RUN_PROFILE):15;
   PARRALEL_RUNNING_PROFILE = process.env.PARRALEL_RUNNING_PROFILE?Number(process.env.PARRALEL_RUNNING_PROFILE):1;
 
-  IS_TWITTER_CARRING = process.env.IS_AUTO_TWITTER_PROFILE?Boolean(process.env.IS_AUTO_TWITTER_PROFILE):false;
+  IS_TWITTER_CARRING = process.env.IS_TWITTER_CARRING?Boolean(process.env.IS_TWITTER_CARRING):false;
 
 }
 

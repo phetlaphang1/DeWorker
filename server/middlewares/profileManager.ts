@@ -94,7 +94,7 @@ export async function createProfileFolder(profile: Profile): Promise<string> {
     }else{
       scriptContent += await fsPromises.readFile(path.join(scriptPath, 'example.js'), 'utf8');
     }
-
+    console.log("Script Content: ");
     console.log(scriptContent);
     // Create default script.js
     await fsPromises.writeFile(

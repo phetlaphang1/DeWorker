@@ -1,4 +1,5 @@
 import path from "path";
+import proxyChain from "proxy-chain";
 import { promises as fs } from "fs";
 import { promisify } from "util";
 import { exec, fork } from "child_process";
@@ -134,8 +135,11 @@ export async function openChromeWithProfile(
       chromeArgs.push(`--window-size=${profileConfig.viewportWidth},${profileConfig.viewportHeight}`);
     }
 
+
+
     if (profileConfig.useProxy && profileConfig.proxyHost && profileConfig.proxyPort) {
-      const proxyUrl = `${profileConfig.proxyType || 'http'}://${profileConfig.proxyHost}:${profileConfig.proxyPort}`;
+      const oldProxyUrl= `${profileConfig.proxyType}://${profileConfig.proxyUsername}:${profileConfig.proxyPassword}@${profileConfig.proxyHost}:${profileConfig.proxyPort}`;    
+      const proxyUrl = await proxyChain.anonymizeProxy(oldProxyUrl);
       chromeArgs.push(`--proxy-server=${proxyUrl}`);
       
       if (profileConfig.proxyUsername && profileConfig.proxyPassword) {

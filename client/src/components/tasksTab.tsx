@@ -336,6 +336,7 @@ export default function TasksPanel({
       // Create a profile from task data with name "Task [id] - copy"
       const profile = task.profile as TaskCenterTask['profile'] | null;
       let profileData: any = profile;
+      profileData.id = null;
       profileData.name = `Task ${task.id} - copy`;
     
       // Create the profile
