@@ -80,13 +80,13 @@ async function getCommentByAI(post) {
     prompt += JSON.stringify(data);
 
     console.log("User prompt: " + prompt);
-    console.log("Waiting Roxane AI repsonse...");
-    const rawResult = await promptByContent(prompt);
+    console.log("Waiting Roxane AI repsonse...");    
     for(let i = 0; i < 3; i++){
-        const result = JSON.parse(extractJsonString(rawResult));
-        console.log(result);
-        if(result.status == "SUCCESS"){
-            return result.comment;
+        const rawRes = await promptByContent(prompt);
+        const res = JSON.parse(extractJsonString(rawRes));
+        console.log(res.result);
+        if(res.result.status == "SUCCESS"){
+            return res.result.comment;
         }
     }           
     return null;   
