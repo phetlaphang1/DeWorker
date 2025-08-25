@@ -291,7 +291,7 @@ async function autoRunProfile() {
     
     let profileIds = (await storage.getProfileIds());
     for (const profileId of profileIds) {       
-      availProfiles.includes(profileId) ? "" : availProfiles.unshift(profileId);                
+      availProfiles.includes(profileId) ? "" : availProfiles.push(profileId);                
     }
     for (const profileId of availProfiles) {       
       profileIds.includes(profileId) ? "" : availProfiles.splice(availProfiles.indexOf(profileId), 1);                

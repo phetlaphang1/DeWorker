@@ -21,27 +21,62 @@ export async function twitterCarring(page, path){
     //2. Select tweet to action randomly
     const postURL = await selectTweetRandomly(page);   
     //3. Acion as like, repost, quote, reply randomly
-switch (getActionRandomly(ACT_RATE)) {
-        case 0:
-            await likeTweetByPostURL(page);
-            break;
-        case 1:
-            await repostTweetByPostURL(page);
-            break;
-        case 2:
-            await quoteTweetByPostURL(page);
-            break;
-        case 3:
-            await replyTweetByPostURL(page);
-            break;
-        default:
-            break;
-    }
+    switch (getActionRandomly(ACT_RATE)) {
+            case 0:
+                await likeTweet(page);
+                break;
+            case 1:
+                await repostTweet(page);
+                break;
+            case 2:
+                await quoteTweet(page);
+                break;
+            case 3:
+                await replyTweet(page);
+                break;
+            default:
+                break;
+        }
     //4. Wait for next round
     await waitForNextRound(page, TIME_FOR_NEXT_ROUND);   
         
     // After
     // await gen.takeScreen(page, path.join("output","result.png"));
+}
+
+async function scrollDownAndUpRandomly(page) {
+    await act.pause(2000);
+    await act.scrollToEndOfPage(page);
+    const moreScrolls = Math.floor(5 * Math.random());
+    console.log("Number of next scroll down and up as: " + moreScrolls);
+    for (let index = 0; index < moreScrolls; index++) {
+        const typeOfScroll = Math.random();
+        if (typeOfScroll < 0.5) {
+            await act.scrollToEndOfPage(page);
+        } else {
+            await act.scrollToHomeOfPage(page);
+        }
+    }
+}
+
+async function selectTweetRandomly(page) {
+    await act.pause (3000);
+    const xpathTweet = "//a[contains(@href,'/status/') and time]"
+    const elements = await page.$$("xpath/" + xpathTweet);
+    const tweetIndex = Math.floor(elements.length * Math.random());
+    console.log("Selected " + (tweetIndex + 1) + " in total of " + elements.length + " tweets randomly");
+    const tweetPost = elements[tweetIndex];
+    const propertyHandle = await tweetPost.getProperty("href");
+    const postURL = await propertyHandle.jsonValue();
+    await tweetPost.click();
+   
+    await act.pause(3000);
+    if (postURL == (await page.url())){
+        console.log(postURL);
+        return postURL;
+    };
+    throw new Error("Can not select tweet");
+
 }
 
 function getActionRandomly(actRate) {
@@ -65,74 +100,13 @@ function getActionRandomly(actRate) {
     }
 }
 
-function updateResult(){
-
-}
-
-async function scrollDownAndUpRandomly(page) {
-    await act.pause(2000);
-    await act.scrollToEndOfPage(page);
-    const moreScrolls = Math.floor(5 * Math.random());
-    console.log("Number of next scroll down and up as: " + moreScrolls);
-    for (let index = 0; index < moreScrolls; index++) {
-        const typeOfScroll = Math.random();
-        if (typeOfScroll < 0.5) {
-            await act.scrollToEndOfPage(page);
-        } else {
-            await act.scrollToHomeOfPage(page);
-        }
-    }
-}
-
-async function selectTweetRandomly(page) {
-    await act.pause (3000);
-    const xpathTweet = "//a[contains(@href,'/status/') and time]"
-    const elements = await page.$$("xpath/" + xpathTweet);
-    console.log(elements.length);
-    const tweetIndex = Math.floor(elements.length * Math.random());
-    // const tweetPost = await act.getElement(page, xpathTweet, tweetIndex);
-    const tweetPost = elements[tweetIndex];
-    const propertyHandle = await tweetPost.getProperty("href");
-    const postURL = await propertyHandle.jsonValue();
-    await tweetPost.click();
-
-    // const postURL = await tweetPost.getAttribute("href");
-    
-    await act.pause(3000);
-    if (postURL == (await page.url())){
-        console.log(postURL);
-        return postURL;
-    };
-    return null;
-
-    // await act.pause(2000);
-    // const tweets = await twt.getAllTweetsInPage(page);
-
-    // const tweetIndex = Math.floor(tweets.length * Math.random());
-    // console.log(
-    //     "Selected " + (tweetIndex + 1) + " in total of " + tweets.length + " tweets randomly"
-    // );
-    // const postURL = await twt.getURLOfTweetByIndex(page, tweetIndex);
-    // await page.goto(postURL);
-    // return postURL;
-}
-
-async function waitForNextRound(page, timeForNextRound) {
-    await act.pause(2000);
-    await act.scrollToHomeOfPage(page);    
-    const waitingTime = timeForNextRound[0] + Math.floor(timeForNextRound[1] * Math.random());    
-    console.log("Waiting for next round in " + waitingTime + " seconds...");
-    await act.pause(waitingTime * 1000);
-}
-
-
-export async function likeTweetByPostURL(page) {
+async function likeTweet(page) {
     const xpathLikeTweet = "//div[div[@data-testid='inline_reply_offscreen']]//button[@data-testid='like']";
     await act.click(page, xpathLikeTweet);
     await act.pause(1000);
 }
 
-export async function repostTweetByPostURL(page) {
+async function repostTweet(page) {
     const xpathRetweetTweet = "//div[div[@data-testid='inline_reply_offscreen']]//button[@data-testid='retweet']";
     const xpathRepostTweet = "//span[text()='Repost']";
 
@@ -141,7 +115,7 @@ export async function repostTweetByPostURL(page) {
     await act.pause(1000);
 }
 
-export async function quoteTweetByPostURL(page) {
+async function quoteTweet(page) {
     const xpathTweetText = "//div[div[@data-testid='inline_reply_offscreen']]//div[@data-testid='tweetText']";
     const xpathRetweetTweet = "//div[div[@data-testid='inline_reply_offscreen']]//button[@data-testid='retweet']";
     const xpathQuoteTweet = "//span[text()='Quote']";
@@ -164,7 +138,7 @@ export async function quoteTweetByPostURL(page) {
     
 }
 
-export async function replyTweetByPostURL(page) {
+async function replyTweet(page) {
     const xpathTweetText = "//div[div[@data-testid='inline_reply_offscreen']]//div[@data-testid='tweetText']";
     const xpathReplyTweet = "//button[@data-testId='reply']";
     const tweetText = await act.getAttribute(page, xpathTweetText,"innerText");
@@ -173,4 +147,16 @@ export async function replyTweetByPostURL(page) {
     await act.type(page, "//div[@data-testid='tweetTextarea_0']", reply);
     await act.click(page, "//button/div/span/span[text()='Reply']");
     await act.pause(1000);
+}
+
+async function waitForNextRound(page, timeForNextRound) {
+    await act.pause(2000);
+    await act.scrollToHomeOfPage(page);    
+    const waitingTime = timeForNextRound[0] + Math.floor(timeForNextRound[1] * Math.random());    
+    console.log("Waiting for next round in " + waitingTime + " seconds...");
+    await act.pause(waitingTime * 1000);
+}
+
+function updateResult(){
+
 }

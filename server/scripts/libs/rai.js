@@ -67,29 +67,45 @@ async function promptByContent(content) {
 }
 
 async function getCommentByAI(post) {
-    let content = "Check this post as below then return a comment without any explaination: \n";
-    content += post;
-    console.log("User prompt: " + content);
-    console.log("Waiting Roxane AI repsonse...");
-    const rawComment = await promptByContent(content);    
-    if (rawComment) {
-        console.log(rawComment);
-        const tag = "</think>";
-        const index = rawComment.indexOf(tag);
-
-        if (index == -1) {
-            comment = rawComment;
-        } else {
-            comment = rawComment.slice(index + tag.length, rawComment.length);
-            const reasoning = rawComment.slice(0, index);
-            console.log("Reasoning: ");
-            console.log(reasoning);
-            console.log("Comment: ");
-            console.log(comment);
-        }
+    const data = {
+        "result": {
+            "status": "",
+            "comment": "",
+            "reasoning": ""                
+        }    
     }
+    let prompt = "Check this post as below then return a comment without any explaination: \n";
+    prompt += post;
+    prompt += "\n\nReturn a JSON object as below with status as FAILED if you can not generate a comment: \n";
+    prompt += JSON.stringify(data);
 
-    return comment;
+    console.log("User prompt: " + prompt);
+    console.log("Waiting Roxane AI repsonse...");
+    const rawResult = await promptByContent(prompt);
+    for(let i = 0; i < 3; i++){
+        const result = JSON.parse(extractJsonString(rawResult));
+        console.log(result);
+        if(result.status == "SUCCESS"){
+            return result.comment;
+        }
+    }           
+    return null;   
+}
+
+function extractJsonString(input) {
+    // Find the starting index of the first '{'
+    const startIndex = input.indexOf('{');
+  
+    // Find the ending index of the last '}'
+    const endIndex = input.lastIndexOf('}');
+  
+    // If either character is not found, return null or an empty string
+    if (startIndex === -1 || endIndex === -1) {
+      return null;
+    }
+  
+    // Use slice() to get the substring from the first '{' to the last '}' (inclusive)
+    return input.slice(startIndex, endIndex + 1);
 }
 
 export { promptBase, promptByContent, getCommentByAI };
