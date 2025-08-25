@@ -215,14 +215,11 @@ export async function runProfileById(id: number): Promise<ExecutionResult> {
     }
 
       // Profile will be updated to COMPLETED or FAILED after execution
-
       console.log(
         `[Profile ${id}] Starting browser automation for: ${profile.name}`,
       );
 
       // Using local profileManager instance
-
-
       // Read profile configuration
       const profilePath = await getProfileFolder(id);
       if (!profilePath) {
@@ -249,16 +246,13 @@ export async function runProfileById(id: number): Promise<ExecutionResult> {
         profilePath: profilePath,
         profile: profileConfig,
       };
-
      
       // Execute script using shared function
-      const result = await executeScript(
-        executionConfig        
-      );
+      const result = await executeScript(executionConfig);
 
       await storage.updateProfile(id, { status: "COMPLETED" });
       await updateProfileStatusInConfig(id, "COMPLETED");
-
+      console.log(result);
       return result;      
     } catch (error) {
       console.error("Launch profile error:", error);
@@ -321,8 +315,6 @@ async function autoRunProfile() {
       console.error('Auto-run error:', error);
     }
 };
-
-
 
 async function ensureProfilesDirectory(): Promise<void> {
   try {

@@ -1,5 +1,6 @@
 import puppeteer, { Page as PuppeteerPage } from "puppeteer";
 import playwright, { Page as PlaywrightPage } from "playwright";
+import * as proxyChain from "proxy-chain";
 import * as path from "path";
 import * as config from "../config";
 import { promises as fs } from "fs";
@@ -32,25 +33,28 @@ export async function launchPuppeteer(executionConfig: ExecutionConfig){
   };
   
   // Configure proxy if enabled
-  if (profile.useProxy && profile.proxyHost && profile.proxyPort) {
-    // Support both full proxy URLs and separate host/port configurations
-    let proxyString: string;
+  if (profile.useProxy && profile.proxyHost && profile.proxyPort && profile.proxyUsername && profile.proxyPassword) {
+    // // Support both full proxy URLs and separate host/port configurations
+    // let proxyString: string;
     
-    if (profile.proxyHost.includes('://')) {
-      // Full proxy URL format (e.g., "socks4://host:port")
-      proxyString = profile.proxyHost;
-      // Remove duplicate protocol if it exists in the URL already
-      if (proxyString.startsWith(`${profile.proxyType}://`) && profile.proxyType) {
-        // URL already has correct protocol, use as-is
-      } else {
-        // Add protocol if missing
-        proxyString = `${profile.proxyType}://${profile.proxyHost}`;
-      }
-    } else {
-      // Separate host and port
-      proxyString = `${profile.proxyType}://${profile.proxyHost}:${profile.proxyPort}`;
-    }
-    
+    // if (profile.proxyHost.includes('://')) {
+    //   // Full proxy URL format (e.g., "socks4://host:port")
+    //   proxyString = profile.proxyHost;
+    //   // Remove duplicate protocol if it exists in the URL already
+    //   if (proxyString.startsWith(`${profile.proxyType}://`) && profile.proxyType) {
+    //     // URL already has correct protocol, use as-is
+    //   } else {
+    //     // Add protocol if missing
+    //     proxyString = `${profile.proxyType}://${profile.proxyHost}`;
+    //   }
+    // } else {
+    //   // Separate host and port
+    //   proxyString = `${profile.proxyType}://${profile.proxyHost}:${profile.proxyPort}`;
+    // }
+
+    const oldProproxyStringxyUrl= `${profile.proxyType}://${profile.proxyUsername}:${profile.proxyPassword}@${profile.proxyHost}:${profile.proxyPort}`;    
+    const proxyString = await proxyChain.anonymizeProxy(oldProproxyStringxyUrl);
+    console.log("Proxy String",proxyString);
     launchOptions.args.push(`--proxy-server=${proxyString}`);
   }
   const browser = await puppeteer.launch(launchOptions);

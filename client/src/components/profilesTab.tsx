@@ -119,6 +119,9 @@ export default function ProfilesPanel({
   const [isRealtimeLogOpen, setIsRealtimeLogOpen] = useState(false);
   const [realtimeLogProfile, setRealtimeLogProfile] = useState<Profile | null>(null);
 
+  // Twitter Carring state
+  const [isTwitterCarring, setIsTwitterCarring] = useState(false);
+
   const { toast } = useToast();
   const queryClient = useQueryClient();
 
@@ -132,6 +135,21 @@ export default function ProfilesPanel({
   const [currentPage, setCurrentPage] = useState(1);
   const [itemsPerPage, setItemsPerPage] = useState(20);
 
+  // Fetch settings to get isTwitterCarring flag
+  useEffect(() => {
+    const fetchSettings = async () => {
+      try {
+        const response = await fetch('/api/settings');
+        const data = await response.json();
+        if (data.profileSettings?.isTwitterCarring !== undefined) {
+          setIsTwitterCarring(data.profileSettings.isTwitterCarring);
+        }
+      } catch (error) {
+        console.error('Failed to fetch settings:', error);
+      }
+    };
+    fetchSettings();
+  }, []);
 
   const launchProfileMutation = useMutation({
     mutationFn: async (params: { profileId: number }) => {
@@ -904,13 +922,19 @@ export default function ProfilesPanel({
                   <TableCell className="text-sm text-left py-1">
 
                   <div className="max-w-md">
-                      <button
-                        onClick={() => showScriptDetails(profile.id)}
-                        className="font-medium hover:underline cursor-pointer truncate text-left text-blue-600 hover:text-blue-800"
-                        title="View script details"
-                      >
-                        Edit
-                      </button>
+                      {isTwitterCarring ? (
+                        <span className="font-medium text-gray-400 cursor-not-allowed" title="Script editing disabled when Twitter Carring is enabled">
+                          Twitter Carring
+                        </span>
+                      ) : (
+                        <button
+                          onClick={() => showScriptDetails(profile.id)}
+                          className="font-medium hover:underline cursor-pointer truncate text-left text-blue-600 hover:text-blue-800"
+                          title="View script details"
+                        >
+                          Edit
+                        </button>
+                      )}
                     </div>                    
                   </TableCell>
                   <TableCell className="text-right py-1">

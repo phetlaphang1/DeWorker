@@ -1,14 +1,11 @@
-import { promises as fs } from "fs";
 import path from "path";
-import { ExecutionConfig, ExecutionResult } from "./executionTypes";
-import { ORIGINAL_CWD } from "../config";
-import { Profile } from "@shared/schema";
-import { exec, fork } from "child_process";
+import { promises as fs } from "fs";
 import { promisify } from "util";
-import { fileURLToPath } from "url";
-import { storage } from '../services/storage';
-import { Task } from '@shared/schema';
+import { exec, fork } from "child_process";
+import { Profile } from "@shared/schema";
+import { ORIGINAL_CWD } from "../config";
 import { broadcastLog } from "../services/websocket";
+import { ExecutionConfig, ExecutionResult } from "./executionTypes";
 
 export async function killChromeProcessesUsingProfile(
   profilePath: string,

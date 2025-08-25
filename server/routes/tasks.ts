@@ -278,7 +278,7 @@ export function registerTaskRoutes(app: Express) {
         });
       } else if (task.profile) {
         // Use task-specific profile folder
-        const taskProfileDir = path.join(TASKS_PROFILE, taskId.toString(), "chrome-profile");
+        const taskProfileDir = path.join(TASKS_PROFILE, task.profileId?.toString() || "", "chrome-profile");
         await openChromeWithProfile(taskProfileDir, task.profile);
         res.json({ 
           message: "Browser opened with task profile",

@@ -19,6 +19,6 @@ export interface ExecutionResult {
   browserType: string;
   profileId: string | number;
   profileName: string;
-  result?: any;
+  details?: any;
   error?: string;
 }

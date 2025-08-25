@@ -75,7 +75,6 @@ export async function runUserScript(
     const scriptFunction = new AsyncFunction(
       "browser",
       "page",
-      "pause",
       "fs",
       "path",
       "require",
@@ -116,34 +115,26 @@ export async function runUserScript(
       resolve: (...segments: any[]) => path.resolve(taskPath, ...segments),
     };
 
-    // Create pause function for scripts
-    const pauseForScript = async (time: number) => {
-      console.log("Pause in " + time + " milliseconds...");
-      return new Promise((resolve) => setTimeout(resolve, time));
-    };
-
     await writeLogToFile('Executing automation script');
     const startTime = Date.now();
     
     // Store original working directory
     // const originalCwd = process.cwd();
-    let result;
+    let resultDetail;
     try {
       // Change working directory to profile path for relative path resolution
       process.chdir(taskPath);
       
-      result = await scriptFunction(
+      resultDetail = await scriptFunction(
         browser,
         page, 
-        pauseForScript,
         fsForScript,
         pathForScript,
         requireForScript,
         console,
         { log: (message: string) => writeLogToFile(`[Script Log] ${message}`) },
         config
-      );
-      console.log(result);
+      );      
     } finally {
       // Restore original working directory
       // process.chdir(originalCwd);
@@ -161,7 +152,7 @@ export async function runUserScript(
       browserType: "puppeteer",
       profileId: config.profileId,
       profileName: config.profile.name,
-      result
+      details: resultDetail
     };
   } catch (scriptError) {
     const errorMessage =
@@ -213,6 +204,7 @@ export async function runUserScript(
       browserType: "puppeteer",
       profileId: config.profileId,
       profileName: config.profile.name,
+      details: errorStack,
       error: errorMessage,
     };
   } 
