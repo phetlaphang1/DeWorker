@@ -2,24 +2,22 @@ import * as gen from "#gen";
 import * as act from "#act";
 import * as twt from "#actTwitter";
 
-
-// const ACT_RATE = [70, 80, 90];
 const ACT_RATE = [40, 60, 80];
 
 // const TIME_FOR_NEXT_ROUND = [60, 240];
 const TIME_FOR_NEXT_ROUND = [10, 5];
 
-export async function twitterCarring(page, path){        
+export async function twitterCarring(page, path){            
     // Before 
-    const req = await getRequestInfo(path);   
     if (! await twt.login(page, path.join("../config.json"))) {
         throw new Error("Can not log in twitter");
     }
-
+    
+    // Body
     //1. Scroll up and down randomly
-    await scrollDownAndUpRandomly();
+    await scrollDownAndUpRandomly(page);
     //2. Select tweet to action randomly
-    const tweetIndex = await getTweetRandomly();
+    const tweetIndex = await getTweetRandomly(page);
     //3. Acion as like, repost, quote, reply randomly
     switch (getActionRandomly(ACT_RATE)) {
         case 0:
@@ -37,35 +35,13 @@ export async function twitterCarring(page, path){
         default:
             break;
     }
-    await waitForNextRound(TIME_FOR_NEXT_ROUND);       
+    //4. Wait for next round
+    await waitForNextRound(page, TIME_FOR_NEXT_ROUND);   
+        
+    // After
+    // await gen.takeScreen(page, path.join("output","result.png"));
 }
 
-async function scrollDownAndUpRandomly() {
-    await act.pause(2000);
-    await act.scrollToEndOfPage(page);
-    const moreScrolls = Math.floor(5 * Math.random());
-    console.log("Number of next scroll down and up as: " + moreScrolls);
-    for (let index = 0; index < moreScrolls; index++) {
-        const typeOfScroll = Math.random();
-        if (typeOfScroll < 0.5) {
-            await act.scrollToEndOfPage(page);
-        } else {
-            await act.scrollToHomeOfPage(page);
-        }
-    }
-}
-
-async function getTweetRandomly() {
-    await act.pause(2000);
-    const tweets = await twt.getAllTweetsInPage(page);
-
-    const tweetIndex = Math.floor(tweets.length * Math.random());
-    console.log(
-        "Selected " + (tweetIndex + 1) + " in total of " + tweets.length + " tweets randomly"
-    );
-    await twt.getURLOfTweetByIndex(page, tweetIndex);
-    return tweetIndex;
-}
 
 function getActionRandomly(actRate) {
     const randomNo = Math.floor(100 * Math.random());
@@ -88,10 +64,37 @@ function getActionRandomly(actRate) {
     }
 }
 
-async function waitForNextRound(timeForNextRound) {
+async function scrollDownAndUpRandomly(page) {
     await act.pause(2000);
-    await act.scrollToHomeOfPage(page);
-    console.log("Waiting for next round in " + waitingTime + " seconds...");
+    await act.scrollToEndOfPage(page);
+    const moreScrolls = Math.floor(5 * Math.random());
+    console.log("Number of next scroll down and up as: " + moreScrolls);
+    for (let index = 0; index < moreScrolls; index++) {
+        const typeOfScroll = Math.random();
+        if (typeOfScroll < 0.5) {
+            await act.scrollToEndOfPage(page);
+        } else {
+            await act.scrollToHomeOfPage(page);
+        }
+    }
+}
+
+async function getTweetRandomly(page) {
+    await act.pause(2000);
+    const tweets = await twt.getAllTweetsInPage(page);
+
+    const tweetIndex = Math.floor(tweets.length * Math.random());
+    console.log(
+        "Selected " + (tweetIndex + 1) + " in total of " + tweets.length + " tweets randomly"
+    );
+    await twt.getURLOfTweetByIndex(page, tweetIndex);
+    return tweetIndex;
+}
+
+async function waitForNextRound(page, timeForNextRound) {
+    await act.pause(2000);
+    await act.scrollToHomeOfPage(page);    
     const waitingTime = timeForNextRound[0] + Math.floor(timeForNextRound[1] * Math.random());    
+    console.log("Waiting for next round in " + waitingTime + " seconds...");
     await act.pause(waitingTime * 1000);
 }

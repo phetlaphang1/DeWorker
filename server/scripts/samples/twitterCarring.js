@@ -1,2 +1,2 @@
 import * as twtCarring from "#twitterCarring";
-await twtCarring.twtAction(page, path);
+return await twtCarring.twitterCarring(page, path);

@@ -81,7 +81,9 @@ export default function ProfileDetailsModal({
     proxyUsername: profileData?.proxyUsername || "",
     proxyPassword: profileData?.proxyPassword || "",
     customField: profileData?.customField
-      ? JSON.stringify(profileData.customField, null, 2)
+      ? (typeof profileData.customField === 'string' 
+          ? profileData.customField.replace(/\\n/g, '\n').replace(/\\"/g, '"')
+          : JSON.stringify(profileData.customField, null, 2))
       : "",
     isIncognito: profileData?.isIncognito || false,
     isHeadless: profileData?.isHeadless || false
@@ -133,7 +135,9 @@ export default function ProfileDetailsModal({
         proxyUsername: profileData.proxyUsername || "",
         proxyPassword: profileData.proxyPassword || "",
         customField: profileData.customField
-          ? JSON.stringify(profileData.customField, null, 2)
+          ? (typeof profileData.customField === 'string' 
+              ? profileData.customField.replace(/\\n/g, '\n').replace(/\\"/g, '"')
+              : JSON.stringify(profileData.customField, null, 2))
           : "",
         isIncognito: profileData.isIncognito || false,
         isHeadless: profileData.isHeadless || false,
@@ -723,7 +727,7 @@ export default function ProfileDetailsModal({
                       }
                       placeholder='{\n  "key1": "value1",\n  "key2": "value2"\n}'
                       className="font-mono text-sm"
-                      rows={8}
+                      rows={12}
                     />
                 
               </TabsContent>

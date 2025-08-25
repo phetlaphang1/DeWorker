@@ -2,7 +2,6 @@ import puppeteer, { Page as PuppeteerPage } from "puppeteer";
 import playwright, { Page as PlaywrightPage } from "playwright";
 import * as proxyChain from "proxy-chain";
 import * as path from "path";
-import * as config from "../config";
 import { promises as fs } from "fs";
 import { Profile } from "@shared/schema";
 import { ExecutionConfig, ExecutionResult } from "./executionTypes";
@@ -10,6 +9,7 @@ import { runUserScript } from "./userScriptRunner";
 
 export async function launchPuppeteer(executionConfig: ExecutionConfig){
   const profile: Profile = executionConfig.profile;
+  const config = executionConfig.config;
    // Configure browser launch options for local display
    const launchOptions: any = {   
     headless: process.platform === 'win32'? profile.isHeadless : true,
@@ -62,6 +62,7 @@ export async function launchPuppeteer(executionConfig: ExecutionConfig){
 
 export async function launchPlaywright(executionConfig: ExecutionConfig){
   const profile = executionConfig.profile;
+  const config = executionConfig.config;
   // Playwright's launch options are structured a bit differently from Puppeteer's
   let launchOptions = {
     // 1. Headless mode is a direct option, similar to Puppeteer
@@ -124,11 +125,14 @@ export async function runScript(
 ): Promise<ExecutionResult> { 
   let result: ExecutionResult;
   const profile = executionConfig.profile;   
+  const config = executionConfig.config;
   const type = executionConfig.type;
   const id = type=='task'? executionConfig.taskId : executionConfig.profileId;
   const logPrefix = `[${type}-${id}]`;
   console.log(`${logPrefix} Using profile directory: ${executionConfig.profilePath}`);
   let scriptPath;  
+  console.log("config: ",config);
+  console.log("Is Twitter Carring: ",config.IS_TWITTER_CARRING);
   if(config.IS_TWITTER_CARRING){
     scriptPath = path.join(config.ORIGINAL_CWD, "server", "scripts", "samples", "twitterCarring.js");    
   }else{

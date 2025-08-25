@@ -7,8 +7,7 @@ export interface ExecutionConfig {
   taskPath: string,
   profilePath: string,
   profile: Profile,
-  // scriptPath: string;  
-  // requestPath: string;        
+  config: any,       
 }
 
 export interface ExecutionResult {

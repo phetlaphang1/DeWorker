@@ -80,7 +80,6 @@ export async function createProfileFolder(profile: Profile): Promise<string> {
     configData.lastModified = new Date().toISOString(),
     configData.status = "READY";
 
-
     await fsPromises.writeFile(
       path.join(profilePath, 'config.json'),
       JSON.stringify(configData, null, 2),
@@ -96,6 +95,7 @@ export async function createProfileFolder(profile: Profile): Promise<string> {
     }
     console.log("Script Content: ");
     console.log(scriptContent);
+
     // Create default script.js
     await fsPromises.writeFile(
       path.join(profilePath,"local", 'script.js'), 
@@ -245,6 +245,7 @@ export async function runProfileById(id: number): Promise<ExecutionResult> {
         taskPath: taskPath,
         profilePath: profilePath,
         profile: profileConfig,
+        config: config,
       };
      
       // Execute script using shared function

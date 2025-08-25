@@ -194,7 +194,7 @@ export function LogDetailsModal({ isOpen, onClose, title, content, type, id }: L
   
   return (
     <Dialog open={isOpen} onOpenChange={onClose}>
-      <DialogContent className="max-w-4xl">
+      <DialogContent className="max-w-6xl max-h-[85vh] w-[90vw]">
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
             {title}
@@ -211,7 +211,7 @@ export function LogDetailsModal({ isOpen, onClose, title, content, type, id }: L
           </DialogTitle>
         </DialogHeader>
         <div className="mt-4">
-          <div className="bg-black text-green-400 rounded-md font-mono text-sm max-h-96 overflow-y-auto">
+          <div className="bg-black text-green-400 rounded-md font-mono text-sm max-h-[65vh] overflow-y-auto">
             {allLogs.map((line, index) => (
               <div key={index} className="flex border-b border-gray-800 last:border-b-0">
                 <div className="w-12 bg-gray-900 text-gray-500 text-right px-2 py-1 text-xs border-r border-gray-700 select-none flex-shrink-0">

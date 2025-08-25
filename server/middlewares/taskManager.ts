@@ -88,9 +88,7 @@ export async function runTaskById(id: number) {
         console.log(`Profile ${task?.profileId} of Task ${id} is already running`);
         return;
       }
-      // console.log(task.profile );
-      // console.log(task.script);
-      // const id: string = id.toString();
+      
       const profileData = task.profile as any;      
       const dedicatedProfileId = profileData?.dedicatedProfileId ?? null;      
       
@@ -171,6 +169,7 @@ export async function runTaskById(id: number) {
           taskPath: taskPath,
           profilePath: profilePath,
           profile: task.profile as Profile,
+          config: config
         };      
 
         // Update status as "RUNNING" in Task Center
