@@ -181,7 +181,7 @@ export async function runTaskById(id: number) {
         });      
                 
         const result = await executeScript(executionConfig);
-        console.log(result);
+        // console.log(result);
                 
         // Update task status in local storage
         await storage.updateTask(id, {

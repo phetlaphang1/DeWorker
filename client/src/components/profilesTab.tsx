@@ -204,11 +204,11 @@ export default function ProfilesPanel({
       queryClient.invalidateQueries({ queryKey: ["/api/profiles"] });
     },
     onError: (error: any, params) => {
-      // Revert optimistic update on error
+      // Update status to FAILED on error
       queryClient.setQueryData(["/api/profiles"], (oldData: any) => {
         return oldData.map((profile: any) => 
           profile.id === params.profileId 
-            ? { ...profile, status: "READY" } 
+            ? { ...profile, status: "FAILED" } 
             : profile
         );
       });
@@ -319,7 +319,7 @@ export default function ProfilesPanel({
       queryClient.invalidateQueries({ queryKey: ["/api/profiles"] });
     },
     onError: (error: any, params) => {
-      // Revert optimistic update on error
+      // Keep status as RUNNING if stop fails (profile is still running)
       queryClient.setQueryData(["/api/profiles"], (oldData: any) => {
         return oldData.map((profile: any) => 
           profile.id === params.profileId 

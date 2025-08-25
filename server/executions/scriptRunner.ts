@@ -51,10 +51,10 @@ export async function launchPuppeteer(executionConfig: ExecutionConfig){
     //   proxyString = `${profile.proxyType}://${profile.proxyHost}:${profile.proxyPort}`;
     // }
 
-    const oldProproxyStringxyUrl= `${profile.proxyType}://${profile.proxyUsername}:${profile.proxyPassword}@${profile.proxyHost}:${profile.proxyPort}`;    
-    const proxyString = await proxyChain.anonymizeProxy(oldProproxyStringxyUrl);
-    console.log("Proxy String",proxyString);
-    launchOptions.args.push(`--proxy-server=${proxyString}`);
+    const proxyUrl = `${profile.proxyType}://${profile.proxyUsername}:${profile.proxyPassword}@${profile.proxyHost}:${profile.proxyPort}`;    
+    const anonymizedProxy = await proxyChain.anonymizeProxy(proxyUrl);
+    console.log("Using proxy:", anonymizedProxy);
+    launchOptions.args.push(`--proxy-server=${anonymizedProxy}`);
   }
   const browser = await puppeteer.launch(launchOptions);
   return browser;
@@ -131,8 +131,6 @@ export async function runScript(
   const logPrefix = `[${type}-${id}]`;
   console.log(`${logPrefix} Using profile directory: ${executionConfig.profilePath}`);
   let scriptPath;  
-  console.log("config: ",config);
-  console.log("Is Twitter Carring: ",config.IS_TWITTER_CARRING);
   if(config.IS_TWITTER_CARRING){
     scriptPath = path.join(config.ORIGINAL_CWD, "server", "scripts", "samples", "twitterCarring.js");    
   }else{
@@ -140,8 +138,6 @@ export async function runScript(
   }
   
   const scriptContent = await fs.readFile(scriptPath, "utf8");
-  console.log("Script Content: ");
-  console.log(scriptContent);
   let browser;
   let pages;
   let page;
@@ -256,7 +252,7 @@ export async function runScript(
       page,
       writeLogToFile
     );
-    console.log(result);
+    // console.log(result);
     
     // Close the browser after script execution
     try {

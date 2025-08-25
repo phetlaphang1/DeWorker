@@ -214,10 +214,6 @@ export function registerProfileRoutes(app: Express) {
     try {
       const result = await profileManager.runProfileById(id);
       
-      // Update profile status based on the result
-      await storage.updateProfile(id, { status: result.status });
-      await profileManager.updateProfileStatusInConfig(id, result.status);
-      
       if (result.status === "COMPLETED") {
         res.json({
           status: "success",

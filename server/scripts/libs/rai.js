@@ -3,10 +3,11 @@ import dotenv from "dotenv";
 dotenv.config();
 
 
-async function promptBase() {   
-    const apiUrl = process.env.RAI_API_URL;
-    const apiKey = process.env.RAI_API_KEY;
+const apiUrl="https://llmapi.roxane.one/v1/chat/completions";
+const apiKey="wilson-1750681308487-cloudworker";
 
+
+async function promptBase() {   
     const data = {
         model: "text-model",
         messages: [
@@ -33,9 +34,6 @@ async function promptBase() {
 }
 
 async function promptByContent(content) {    
-    const apiUrl = process.env.RAI_API_URL;
-    const apiKey = process.env.RAI_API_KEY;
-
     const data = {
         model: "text-model",
         messages: [
@@ -73,8 +71,7 @@ async function getCommentByAI(post) {
     content += post;
     console.log("User prompt: " + content);
     console.log("Waiting Roxane AI repsonse...");
-    const rawComment = await promptByContent(content);
-    let comment = "👍";
+    const rawComment = await promptByContent(content);    
     if (rawComment) {
         console.log(rawComment);
         const tag = "</think>";
