@@ -123,5 +123,24 @@ export function deleteFile(filepath) {
     });
 }
 
+export function getRequestFromConfig(config){
+    let jsonConfig = config;
+    let request;
+    try{
+        jsonConfig = JSON.parse(config)
+    }catch(e){
+        // console.log(e);
+    }
+
+    request = jsonConfig.task.request;
+
+    try{
+        request = JSON.parse(request)
+    }catch(e){
+        // console.log(e);
+    }
+
+    return request;
+}
 
 export { setupProxy, loadCookie, loadCookieFromConfig, saveCookie, takeScreen };

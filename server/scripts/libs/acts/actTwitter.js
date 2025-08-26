@@ -104,6 +104,87 @@ export async function login(page, configPath, cookiePath = null) {
     // }
 }
 
+
+export async function loginTwitter(page, config) {
+    await page.goto("https://x.com");
+    
+    if (await isLoggedIn(page)) {
+        return true;
+    }
+    
+    // const [twitterUsername, twitterPassword, twitterEmail, twitter2FA, cookies] = await getTwitterAccount(configPath)
+    const twitterUsername = config.profile.customField?.twitter_account?.username;
+    const twitterPassword = config.profile.customField?.twitter_account?.password;
+    const twitterEmail = config.profile.customField?.twitter_account?.email;
+    const twitter2FA = config.profile.customField?.twitter_account?.["2fa"];
+    const cookies = config.profile.customField?.twitter_account?.cookies;
+
+    if (cookies) {
+        await page.deleteCookie();
+        await page.setCookie(...cookies);
+        await page.goto("https://x.com");
+
+        if (await isLoggedIn(page)) {
+            return true;
+        }
+    } 
+
+    if (!(await isLoggedIn(page))) {
+        await page.goto("https://x.com/i/flow/login");        
+        await act.type(
+            page,
+            "//input[@autocomplete='username']",
+            twitterUsername,
+        );
+
+        await act.click(page, "//span[text()='Next']");
+        const xpathEmail = "//*[contains(text(), 'Email')]";
+        const xpathPassword = "//*[contains(text(), 'Password')]";
+        if ( await act.waitForTrueElement(page, 20, xpathEmail, xpathPassword)) {
+            await act.type(page, "//input[@autocomplete='on']", twitterEmail);
+            await act.pause(3000);
+            await act.click(page, "//span[text()='Next']");
+        }
+        console.log("Checking 01 .....");
+        await act.pause(3000);
+        await act.type(
+            page,
+            "//input[@autocomplete='current-password']",
+            twitterPassword,
+        );
+
+        console.log("Checking 02 .....");
+        await act.click(page, "//span[text()='Log in']");
+
+        await act.pause(3000);
+
+        for (let index = 0; index < 20; index++) {
+            if (await act.checkElement(page, "//span[text()='Home']")) {
+                break;
+            }
+            if (await act.checkElement(page, "//input[@autocomplete='on']")) {
+                const token = speakeasy.totp({
+                    secret: twitter2FA,
+                    encoding: "base32",
+                });
+                await act.type(page, "//input[@autocomplete='on']", token);
+                await act.click(page, "//span[text()='Next']");
+                break;
+            }
+        }
+    }
+
+    if (await isLoggedIn(page)) {
+        return true;
+    } else {
+        return false;
+    }
+
+    // if (cookie) {
+    //     await control.saveCookie(page, "./data_input/cookies.json");
+    // }
+}
+
 export async function isLoggedIn(page) {
     return await act.waitForTrueElement(
         page,
@@ -269,3 +350,18 @@ export async function postResult(postURL, url, comment_task_id){
         return error;
     }
 }
+
+export async function getPostID(page){
+    const response = await page.waitForResponse(response => response.url().includes("CreateTweet"));
+      const responseBody = await response.json();
+      try{
+        postId = responseBody.data.create_tweet.tweet_results.result.rest_id;  
+        console.log("Post ID: ", postId);
+        return postId;
+      }catch(error){
+        message = responseBody.errors.message;
+        throw new Error(message); 
+      }  
+  }
+  
+  

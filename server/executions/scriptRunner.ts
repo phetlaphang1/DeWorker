@@ -116,6 +116,7 @@ export async function launchPlaywright(executionConfig: ExecutionConfig){
   });
   return browser
 }
+
 export async function runScript(
   executionConfig: ExecutionConfig
   // profilePath: string,

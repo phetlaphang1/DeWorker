@@ -1,47 +1,23 @@
+import path from "path";
 import * as gen from "#gen";
 import * as act from "#act";
 import * as twt from "#actTwitter";
-import fs from "fs/promises";
-let res = {};
-export async function twtAction(page, path){
-    
+
+export async function twtAction(page, config){    
     // Before 
-    const req = await getRequestInfo(path);   
-    await twt.login(page, path.join("../config.json"));
+    req = gen.getRequestFromConfig(config);
+    const username = config.profile.customField?.twitter_account?.username;
+    await twt.loginTwitter(page, config);
 
     // Body    
-    await findPost(page, req.postURL);
-    await uploadImage(page, req.imageURL);
-    await replyOrPostContent(page, req.postURL, req.content);    
-
+    await findPost(page, req.URL);
+    await uploadImage(page, req.imageURL, config.taskPath);
+    const newPostURL = await replyOrPostContent(page, req.content, req.URL, username);        
+    await deleteImage(page, req.imageURL, config.taskPath);
     
-    await finishScript(page, path, req.content, req.imageURL);
-    
-    // After        
-    await postResultToN8N();    
-    await postToTaskCenter();    
-}
-
-async function getRequestInfo(path){
-    const [twitterUsername, twitterEmail, twitterPassword, twitter2FA, cookies] = await twt.getTwitterAccount(path.join("../config.json"));     
-    const requestPath = path.join("./request.json");
-    const requestData = JSON.parse(await fs.readFile(requestPath, "utf-8"));
-    const postURL = requestData?.URL;
-    const content = requestData?.content;
-    const imageURL = requestData?.imageURL;
-    const comment_task_id = requestData?.comment_task_id;
-    const requestInfo = {
-        postURL: postURL,
-        content: content,
-        imageURL: imageURL,
-        comment_task_id: comment_task_id,
-    };
-
-    res.account = twitterUsername;
-    res.taskId = extractTaskId(requestPath);
-    console.log("Task ID: ", res.taskId);
-    res.comment_task_id = comment_task_id;
-    return requestInfo;
+    // After                
+    const n8nResult = await postResultToN8N(req.comment_task_id, newPostURL);    
+    await postToTaskCenter(username, config.taskId, req.comment_task_id, newPostURL, n8nResult);    
 }
 
 async function findPost(page, postURL){
@@ -52,11 +28,9 @@ async function findPost(page, postURL){
     }
 }
 
-
-
-async function uploadImage(page, imageURL){
+async function uploadImage(page, imageURL, taskPath){
     if (imageURL) {
-        await gen.saveFileFromURL(req.imageURL, path.join("attachedImage.jpeg"));
+        await gen.saveFileFromURL(imageURL, path.join(taskPath, "attachedImage.jpeg"));
         // --- Select Image from Desktop ---
         console.log(`Attempting to upload image from: ${imagePath}`);
         // Upload file
@@ -74,14 +48,14 @@ async function uploadImage(page, imageURL){
     }
 }
 
-async function replyOrPostContent(page, postURL, content){
+async function replyOrPostContent(page, content, postURL, username){
   const xpathPostedURL = `//span[text()='${content}']`
   if(await act.checkElement(page, xpathPostedURL )){
     await act.click(page, xpathPostedURL);
     await act.pause(2000);
-    res.newPostURL = await page.url();
-    console.log("New URL is arealdy posted: ", res.newPostURL);
-    return;
+    const newPostURL = await page.url();
+    console.log("New URL is arealdy posted: ", newPostURL);
+    return newPostURL;
   }
   if (postURL) {    
     await act.type(page, "//div[@data-testid='tweetTextarea_0']", content);
@@ -95,80 +69,71 @@ async function replyOrPostContent(page, postURL, content){
     await act.pause(2000);            
     await act.click(page, "//button/div/span/span[text()='Post']");        
   }
-
-  
-  
+    
   const response = await page.waitForResponse(response => response.url().includes("CreateTweet"));
   const responseBody = await response.json();
   try{
-    postId = responseBody.data.create_tweet.tweet_results.result.rest_id;  
-    console.log("Post ID: ", postId);
-    res.newPostURL = `https://twitter.com/${res.account}/status/${postId}`;
+    const postId = responseBody.data.create_tweet.tweet_results.result.rest_id;  
+    console.log("Post ID: ", postId);      
+    if(postId){
+        const newPostURL = `https://twitter.com/${username}/status/${postId}`;
+        return newPostURL;
+    }
   }catch(error){
     message = responseBody.errors.message;
     console.log("Post ID not found", message);    
   }        
-  
+
+  return null;
 }
 
-async function finishScript(page, path,account,  content, imageURL){    
-    // console.log("Check  Reply");
-    // await act.click(page, `//a[@href='/${account}']`);
-    // await act.pause(2000);
-    // await act.click(page, "//span[text()='Replies']");
-    // await act.pause(2000);
-    // // await page.goto("https://twitter.com/" + account + "/with_replies");
-    // const xpath = `//div[div[div[span[text()='${content}']]]]//a[contains(@href,'${account}/status')]`;
-
-    // await act.waitForTrueElement(page, 20, xpath);        
-    // res.newPostURL = await act.getAttribute(page, xpath, "href");   
-    await gen.takeScreen(page, path.join("output","result.png"));  
-    console.log("New Post URL: ", res.newPostURL);
+async function deleteImage(page,  imageURL, taskPath){      
+    await gen.takeScreen(page, path.join(taskPath, "output", "result.png"));  
     if(imageURL){
-        await gen.deleteFile(path.join("attachedImage.jpeg"));
+        await gen.deleteFile(path.join(taskPath, "attachedImage.jpeg"));
     }
 }
 
-async function postResultToN8N(){
-    if(res.comment_task_id){    
+async function postResultToN8N(comment_task_id, newPostURL){ 
+    if(comment_task_id){    
         const N8N_ROXANE_URL = 'https://n8n.roxane.one/webhook/459504fa-ac07-4b1f-b335-f8deef0e9718';                      
-        if(res.newPostURL){
-            const result  = await twt.postResult(res.newPostURL, N8N_ROXANE_URL, res.comment_task_id);
+        if(newPostURL){
+            const result  = await twt.postResult(newPostURL, N8N_ROXANE_URL, comment_task_id);
             console.log("Result: ", result);
-            res.postResultToN8N = result;
+            return result;
         }else{
             console.log("Post URL not found");
+            return null;
         }        
     }
 }
 
-async function postToTaskCenter(){    
+async function postToTaskCenter(userName, taskId, comment_task_id, newPostURL, n8nResult){    
     if (process.env.TASK_CENTER_URL) {
         try {
           const apiKey = process.env.TASK_CENTER_API_KEY;
           const userId = process.env.TASK_CENTER_USER_ID;
           if (!apiKey) {
             return;
-          }      
+          }              
           
-          const account =  await twt.extractUserFromURL(res.newPostURL);
-          let status = "FAIL";
-          if (res.newPostURL) {
-            if(res.postResultToN8N.success == 'true'){
-                status = "PASS";
-            }
+          let resultDetails = {
+            account: userName,
+            taskId: taskId,
+            comment_task_id: comment_task_id,
+            newPostURL: newPostURL,
+            postResultToN8N: n8nResult
           }
-
           const socialAccount = {            
             type: "TWITTER",
-            account: account.username,
+            account: userName,
             userId: parseInt(userId),
-            taskId: parseInt(res.taskId),
+            taskId: parseInt(taskId),
             scriptId: 10,
             actionType: "REPLY",
-            postURL: res.newPostURL,
-            status: status,
-            result: JSON.stringify(res),                 
+            postURL: newPostURL,
+            status: n8nResult.success == 'true' ? 'PASS' : 'FAIL',
+            result: JSON.stringify(resultDetails),                 
           }
         
           console.log("result", socialAccount.result);
@@ -192,34 +157,35 @@ async function postToTaskCenter(){
       }
 }
 
-function extractTasksProfileId(pathString) {
-    // Use a regular expression to find the number after 'tasks\'
-    const tasksFolderRegex = /tasks\\(\d+)/i;
+// function extractTasksProfileId(pathString) {
+//     // Use a regular expression to find the number after 'tasks\'
+//     const tasksFolderRegex = /tasks\\(\d+)/i;
     
-    // The 'match' method returns an array of the matched groups.
-    const match = pathString.match(tasksFolderRegex);
+//     // The 'match' method returns an array of the matched groups.
+//     const match = pathString.match(tasksFolderRegex);
   
-    if (match && match.length === 2) {
-      // The second group (index 1) is the number we want.
-      const tasksId = match[1];
-      return tasksId;
-    } else {
-      return null; // Return null if the pattern is not found.
-    }
-  }
+//     if (match && match.length === 2) {
+//       // The second group (index 1) is the number we want.
+//       const tasksId = match[1];
+//       return tasksId;
+//     } else {
+//       return null; // Return null if the pattern is not found.
+//     }
+// }
 
-function extractTaskId(pathString) {
-    // Use a regular expression to find the number after 'task-'
-    const taskIdRegex = /task-(\d+)/i;
+// function extractTaskId(pathString) {
+//     // Use a regular expression to find the number after 'task-'
+//     const taskIdRegex = /task-(\d+)/i;
     
-    // The 'match' method returns an array of the matched groups.
-    const match = pathString.match(taskIdRegex);
+//     // The 'match' method returns an array of the matched groups.
+//     const match = pathString.match(taskIdRegex);
   
-    if (match && match.length === 2) {
-      // The second group (index 1) is the number we want.
-      const taskId = match[1];
-      return taskId;
-    } else {
-      return null; // Return null if the pattern is not found.
-    }
-  }
+//     if (match && match.length === 2) {
+//       // The second group (index 1) is the number we want.
+//       const taskId = match[1];
+//       return taskId;
+//     } else {
+//       return null; // Return null if the pattern is not found.
+//     }
+// }
+

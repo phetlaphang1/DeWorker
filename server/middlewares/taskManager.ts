@@ -165,8 +165,9 @@ export async function runTaskById(id: number) {
         const executionConfig: ExecutionConfig = {
           type: "task",
           taskId: id,
-          profileId: (task.profile as Profile).id,
           taskPath: taskPath,
+          task: task,
+          profileId: (task.profile as Profile).id,
           profilePath: profilePath,
           profile: task.profile as Profile,
           config: config

@@ -1,12 +1,13 @@
-import { Profile } from "../../shared/schema";
+import { Profile, Task } from "../../shared/schema";
 
 export interface ExecutionConfig {
   type: string,  
   taskId: number,  
-  profileId: number,
   taskPath: string,
+  task: Task | null,
+  profileId: number,
   profilePath: string,
-  profile: Profile,
+  profile: Profile,  
   config: any,       
 }
 

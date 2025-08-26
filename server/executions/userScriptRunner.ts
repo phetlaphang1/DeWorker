@@ -30,6 +30,9 @@ export async function runUserScript(
       'const $1 = require("$2");',
     );
 
+    // Add JSON parsing for config to ensure it's properly parsed
+    processedScript = `try { config = JSON.parse(config); } catch (e) { }\n` + processedScript;
+
     // Log if any changes were made
     if (processedScript.length !== originalLength) {
       console.log(`Script imports converted to require statements`);
@@ -70,8 +73,8 @@ export async function runUserScript(
     const AsyncFunction = Object.getPrototypeOf(
       async function () {},
     ).constructor;
-    // console.log("Processed Script:....");
-    // console.log(processedScript);
+    console.log("Processed Script:....");
+    console.log(processedScript);
     const scriptFunction = new AsyncFunction(
       "browser",
       "page",

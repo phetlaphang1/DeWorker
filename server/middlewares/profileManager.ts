@@ -240,10 +240,11 @@ export async function runProfileById(id: number): Promise<ExecutionResult> {
       const profileConfig = await readProfileConfig(profilePath, profile);      
       const executionConfig: ExecutionConfig = {
         type: "profile",
-        taskId: 0,
-        profileId: profileConfig.id,
+        taskId: 0,        
         taskPath: taskPath,
-        profilePath: profilePath,
+        task: null,
+        profileId: profileConfig.id,
+        profilePath: profilePath,        
         profile: profileConfig,
         config: config,
       };
