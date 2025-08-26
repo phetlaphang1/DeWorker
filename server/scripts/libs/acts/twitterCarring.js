@@ -14,8 +14,9 @@ const TIME_FOR_NEXT_ROUND = [10, 5];
 let res = {
     profileId: "",
     username: "",
-    actionType: "",
+    actionType: "",    
     postURL: "",
+    newPostId: "",
     newPostURL: "",
     status: "FAIL",
     details: "",    
@@ -149,17 +150,18 @@ async function quoteTweet(page) {
         await act.click(page, xpathRetweetTweet);
         await act.click(page, xpathQuoteTweet);    
         
-        const comment = await roxaneAI.getCommentByAI(tweetText);
-        if(comment){
-            await act.type(page, xpathComment, comment);
+        const reply = await roxaneAI.getCommentByAI(tweetText);
+        if(reply.result.status == "SUCCESS") {
+            await act.type(page, xpathComment, reply.result.comment);
             await act.click(
                 page,
                 "//button[@data-testid='tweetButton']/div/span/span[text()='Post']",
             );
             
-            res.postId = await twt.getPostID(page);  
+            res.newPostId = await twt.getPostID(page);  
+            res.details = reply.result.comment;
         }else{
-            res.details = "Can not get comment from AI";
+            res.details = reply.result.reasoning;
         }
         
        
@@ -176,13 +178,15 @@ async function replyTweet(page) {
         const tweetText = await act.getAttribute(page, xpathTweetText,"innerText");
         await act.click(page, xpathReplyTweet);    
         const reply = await roxaneAI.getCommentByAI(tweetText);
-        if(reply) {
-            await act.type(page, "//div[@data-testid='tweetTextarea_0']", reply);
+        if(reply.result.status == "SUCCESS") {
+            await act.type(page, "//div[@data-testid='tweetTextarea_0']", reply.result.comment);
             await act.click(page, "//button/div/span/span[text()='Reply']");
             await act.pause(1000);
-
-            res.postId = await twt.getPostID(page);            
-        } 
+            res.newPostId = await twt.getPostID(page);  
+            res.details = reply.result.comment;
+        } else {
+            res.details = reply.result.reasoning;
+        }
     } catch (error) {
         res.status = "FAIL";
         res.details = `Failed to reply to tweet: ${error.message}`;
@@ -200,12 +204,9 @@ async function waitForNextRound(page, timeForNextRound) {
 async function updateResult(config){
     res.profileId = config.profileId;
     res.username = config.profile.customField?.twitter_account?.username;    
-    if(postId){
+    if(res.newPostId){
         res.newPostURL = `https://twitter.com/${res.username}/status/${postId}`;
         res.status = "PASS";
-        res.details = `Tweet replied with: ${reply}`;
-    }else{
-        res.details = "Can not get reply from AI";
     }
     try {
         // Path to the JSON file in the local directory

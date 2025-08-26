@@ -1,5 +1,6 @@
 import axios from "axios";
 import dotenv from "dotenv";    
+import * as act  from "#act";
 dotenv.config();
 
 
@@ -81,15 +82,18 @@ async function getCommentByAI(post) {
 
     console.log("User prompt: " + prompt);
     console.log("Waiting Roxane AI repsonse...");    
+    let res;
     for(let i = 0; i < 3; i++){
         const rawRes = await promptByContent(prompt);
-        const res = JSON.parse(extractJsonString(rawRes));
+        res = JSON.parse(extractJsonString(rawRes));
         console.log(res.result);
-        if(res.result.status == "SUCCESS"){
-            return res.result.comment;
-        }
+        if(res.result.status == "SUCCESS"){            
+            return res;            
+        }        
+        await act.pause(2000);
+        
     }           
-    return null;   
+    return res;   
 }
 
 function extractJsonString(input) {

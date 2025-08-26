@@ -2,7 +2,7 @@ import puppeteer from "puppeteer";
 import speakeasy from "speakeasy";
 
 async function pause(time) {
-    console.log("Pause   in " + time + " milliseconds...");
+    console.log("Pause in " + time + " milliseconds...");
     return new Promise(function (resolve) {
         setTimeout(resolve, time);
     });

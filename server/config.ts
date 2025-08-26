@@ -21,17 +21,35 @@ export const PATH_OF_CHROME_OTHER="/usr/bin/chromium-browser";
 export let BROWSER_TYPE: "puppeteer" | "playwright" = "puppeteer";
 
 export function innitializeConfig(){
+  console.log('Initializing config...');
   
-  IS_AUTO_RUN_TASK = process.env.IS_AUTO_RUN_TASK?Boolean(process.env.IS_AUTO_RUN_TASK):false;
-  INTERVAL_OF_AUTO_RUN_TASK = process.env.INTERVAL_OF_AUTO_RUN_TASK?Number(process.env.INTERVAL_OF_AUTO_RUN_TASK):15;
-  PARRALEL_RUNNING_TASK = process.env.PARRALEL_RUNNING_TASK?Number(process.env.PARRALEL_RUNNING_TASK):1;
+  IS_AUTO_RUN_TASK = Boolean(process.env.IS_AUTO_RUN_TASK);
+  
+  const intervalTask = parseInt(process.env.INTERVAL_OF_AUTO_RUN_TASK || '');
+  INTERVAL_OF_AUTO_RUN_TASK = (!isNaN(intervalTask) && intervalTask > 0) ? intervalTask : 15;
+  
+  const parallelTask = parseInt(process.env.PARRALEL_RUNNING_TASK || '');
+  PARRALEL_RUNNING_TASK = (!isNaN(parallelTask) && parallelTask > 0) ? parallelTask : 1;
 
-  IS_AUTO_RUN_PROFILE = process.env.IS_AUTO_RUN_PROFILE?Boolean(process.env.IS_AUTO_RUN_PROFILE):false;
-  INTERVAL_OF_AUTO_RUN_PROFILE = process.env.INTERVAL_OF_AUTO_RUN_PROFILE?Number(process.env.INTERVAL_OF_AUTO_RUN_PROFILE):15;
-  PARRALEL_RUNNING_PROFILE = process.env.PARRALEL_RUNNING_PROFILE?Number(process.env.PARRALEL_RUNNING_PROFILE):1;
+  IS_AUTO_RUN_PROFILE = Boolean(process.env.IS_AUTO_RUN_PROFILE);
+  
+  const intervalProfile = parseInt(process.env.INTERVAL_OF_AUTO_RUN_PROFILE || '');
+  INTERVAL_OF_AUTO_RUN_PROFILE = (!isNaN(intervalProfile) && intervalProfile > 0) ? intervalProfile : 15;
+  
+  const parallelProfile = parseInt(process.env.PARRALEL_RUNNING_PROFILE || '');
+  PARRALEL_RUNNING_PROFILE = (!isNaN(parallelProfile) && parallelProfile > 0) ? parallelProfile : 1;
 
-  IS_TWITTER_CARRING = process.env.IS_TWITTER_CARRING?Boolean(process.env.IS_TWITTER_CARRING):false;
+  IS_TWITTER_CARRING = Boolean(process.env.IS_TWITTER_CARRING);
 
+  console.log('Config initialized:', {
+    IS_AUTO_RUN_TASK,
+    INTERVAL_OF_AUTO_RUN_TASK,
+    PARRALEL_RUNNING_TASK,
+    IS_AUTO_RUN_PROFILE,
+    INTERVAL_OF_AUTO_RUN_PROFILE,
+    PARRALEL_RUNNING_PROFILE,
+    IS_TWITTER_CARRING
+  });
 }
 
 // Setter functions for updating configuration values
