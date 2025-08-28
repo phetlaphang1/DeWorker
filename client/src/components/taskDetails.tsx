@@ -262,6 +262,7 @@ const TaskDetailsModal = ({ task, isOpen, onClose }: TaskDetailsModalProps) => {
               <Textarea
                 className="font-mono text-sm"
                 value={JSON.stringify(task.profile, null, 2)}
+                readOnly
               />
             ) : (
               <p>No profile data available for this task</p>
@@ -269,32 +270,48 @@ const TaskDetailsModal = ({ task, isOpen, onClose }: TaskDetailsModalProps) => {
           </TabsContent>
 
           <TabsContent value="script" className="space-y-4 w-full min-w-0">
-
             {task.script ? (
-                <Textarea
-                  className="font-mono text-sm"
-                  value={JSON.stringify(task.script, null, 2)}
-                />
-              ) : (
-                <p>No script data available for this task</p>
-              )}
-          
+              <Textarea
+                className="font-mono text-sm"
+                value={JSON.stringify(task.script, null, 2)}
+                readOnly
+              />
+            ) : (
+              <p>No script data available for this task</p>
+            )}
           </TabsContent>
 
           <TabsContent value="request" className="w-full min-w-0">
             <ScrollArea className="h-[400px] rounded-md border p-4">
-              <pre className="text-sm">
-                {task.request ? JSON.stringify(task.request, null, 2) : 'No request data'}
+              <pre className="text-sm whitespace-pre-wrap break-words">
+                {task.request ? (() => {
+                  try {
+                    // If it's already an object, stringify it nicely
+                    if (typeof task.request === 'object') {
+                      return JSON.stringify(task.request, null, 2);
+                    }
+                    // If it's a string, try to parse and re-stringify for proper formatting
+                    const parsed = JSON.parse(task.request as string);
+                    return JSON.stringify(parsed, null, 2);
+                  } catch (e) {
+                    // If parsing fails, return the raw string
+                    return task.request as string;
+                  }
+                })() : 'No request data'}
               </pre>
             </ScrollArea>
           </TabsContent>
 
-          <TabsContent value="response" className="w-full min-w-0">
-            <ScrollArea className="h-[400px] rounded-md border p-4">
-              <pre className="text-sm">
-                {task.response ? JSON.stringify(task.response, null, 2) : 'No response data'}
-              </pre>
-            </ScrollArea>
+          <TabsContent value="response" className="space-y-4 w-full min-w-0">
+            {task.response ? (
+              <Textarea
+                className="font-mono text-sm"
+                value={JSON.stringify(task.response, null, 2)}
+                readOnly
+              />
+            ) : (
+              <p>No response data available for this task</p>
+            )}
           </TabsContent>
 
           <TabsContent value="schema" className="space-y-4 w-full min-w-0">
@@ -316,6 +333,7 @@ const TaskDetailsModal = ({ task, isOpen, onClose }: TaskDetailsModalProps) => {
                 null,
                 2,
               )}
+              readOnly
             />
           </TabsContent>
         </Tabs>

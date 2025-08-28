@@ -1,11 +1,7 @@
-import * as gen from "#gen";
-import * as act from "#act";
-import * as roxaneAI from "#rai";
-import * as twt from "#actTwitter";
-import { error } from "console";
 import * as fs from 'fs';
-import * as path from 'path';
-import { config } from "dotenv";
+import * as roxaneAI from "#rai";
+import * as act from "#act";
+import * as twt from "#actTwitter";
 
 const ACT_RATE = [40, 60, 80];
 
@@ -30,29 +26,29 @@ export async function twitterCarring(page, config){
     res.postURL = await selectTweetRandomly(page);   
     res.actionType = getActionRandomly(ACT_RATE);
     switch (res.actionType) {
-            case 0:
-                res.actionType = "like";
-                await likeTweet(page);
-                break;
-            case 1:
-                res.actionType = "repost";
-                await repostTweet(page);
-                break;
-            case 2:
-                res.actionType = "quote";
-                await quoteTweet(page);
-                break;
-            case 3:
-                res.actionType = "reply";
-                await replyTweet(page);
-                break;
-            default:
-                break;
-        }
+        case 0:
+            res.actionType = "like";
+            await likeTweet(page);
+            break;
+        case 1:
+            res.actionType = "repost";
+            await repostTweet(page);
+            break;
+        case 2:
+            res.actionType = "quote";
+            await quoteTweet(page);
+            break;
+        case 3:
+            res.actionType = "reply";
+            await replyTweet(page);
+            break;
+        default:
+            break;
+    }
     await waitForNextRound(page, TIME_FOR_NEXT_ROUND);   
            
-    // After
-    await updateResult(config);
+    // After    
+    await updateResult(config, "twitterCarring.json");
     return res;
 }
 
@@ -158,7 +154,7 @@ async function quoteTweet(page) {
                 "//button[@data-testid='tweetButton']/div/span/span[text()='Post']",
             );
             
-            res.newPostId = await twt.getPostID(page);  
+            res.newPostId = await twt.getNewPostID(page);  
             res.details = reply.result.comment;
         }else{
             res.details = reply.result.reasoning;
@@ -182,7 +178,7 @@ async function replyTweet(page) {
             await act.type(page, "//div[@data-testid='tweetTextarea_0']", reply.result.comment);
             await act.click(page, "//button/div/span/span[text()='Reply']");
             await act.pause(1000);
-            res.newPostId = await twt.getPostID(page);  
+            res.newPostId = await twt.getNewPostID(page);  
             res.details = reply.result.comment;
         } else {
             res.details = reply.result.reasoning;
@@ -201,7 +197,8 @@ async function waitForNextRound(page, timeForNextRound) {
     await act.pause(waitingTime * 1000);
 }
 
-async function updateResult(config){
+async function updateResult(config, filename){
+    const jsonFilePath = config.profilePath + "/../" + filename;
     res.profileId = config.profileId;
     res.username = config.profile.customField?.twitter_account?.username;    
     if(res.newPostId){
@@ -209,8 +206,7 @@ async function updateResult(config){
         res.status = "PASS";
     }
     try {
-        // Path to the JSON file in the local directory
-        const jsonFilePath = config.profilePath + "/../" + "twitterCarring.json";
+        // Path to the JSON file in the local directory        
         console.log(jsonFilePath);
         
         // Read existing data or create empty structure

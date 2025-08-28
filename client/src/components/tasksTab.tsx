@@ -578,11 +578,115 @@ export default function TasksPanel({
     return `${diffInDays} days ago`;
   };
 
+  // Enhanced search function to search all task information
+  const searchAllTaskInfo = (task: Task, searchTerm: string): boolean => {
+    if (!searchTerm) return true;
+    
+    const searchLower = searchTerm.toLowerCase();
+    
+    // Basic task info
+    const basicInfo = [
+      task.name,
+      task.id.toString(),
+      task.status,
+      task.description || ''
+    ];
+    
+    // Profile information
+    const profileInfo = [
+      getDedicatedProfileName(task) || '',
+      (task.profile as any)?.name || '',
+      (task.profile as any)?.description || '',
+      (task.profile as any)?.browser || '',
+      (task.profile as any)?.userAgent || '',
+      (task.profile as any)?.proxyHost || '',
+      (task.profile as any)?.timezone || '',
+      (task.profile as any)?.language || ''
+    ];
+    
+    // Script information
+    const scriptInfo = [
+      (task as any).script?.name || '',
+      (task as any).script?.description || '',
+      (task as any).script?.content || ''
+    ];
+    
+    // Request information - directly from task object (stored as JSON)
+    const requestInfo: string[] = [];
+    try {
+      const taskRequest = task.request;
+      if (taskRequest) {
+        // If it's already an object, stringify it; if it's a string, use directly
+        const requestStr = typeof taskRequest === 'string' ? taskRequest : JSON.stringify(taskRequest);
+        requestInfo.push(requestStr);
+        
+        // Try to parse and extract specific fields if it's an object
+        if (typeof taskRequest === 'object') {
+          requestInfo.push(taskRequest.url || '');
+          requestInfo.push(taskRequest.method || '');
+          requestInfo.push(taskRequest.headers ? JSON.stringify(taskRequest.headers) : '');
+          requestInfo.push(taskRequest.body ? (typeof taskRequest.body === 'string' ? taskRequest.body : JSON.stringify(taskRequest.body)) : '');
+        }
+      }
+    } catch (e) {
+      // Ignore parsing errors
+    }
+    
+    // Response information - directly from task object (stored as JSON)  
+    const responseInfo: string[] = [];
+    try {
+      const taskResponse = task.response;
+      if (taskResponse) {
+        // If it's already an object, stringify it; if it's a string, use directly
+        const responseStr = typeof taskResponse === 'string' ? taskResponse : JSON.stringify(taskResponse);
+        responseInfo.push(responseStr);
+        
+        // Try to parse and extract specific fields if it's an object
+        if (typeof taskResponse === 'object') {
+          responseInfo.push(taskResponse.status?.toString() || '');
+          responseInfo.push(taskResponse.headers ? JSON.stringify(taskResponse.headers) : '');
+          responseInfo.push(taskResponse.body ? (typeof taskResponse.body === 'string' ? taskResponse.body : JSON.stringify(taskResponse.body)) : '');
+          responseInfo.push(taskResponse.error || '');
+        }
+      }
+    } catch (e) {
+      // Ignore parsing errors
+    }
+    
+    // Execution details (may be in various places)
+    const executionInfo = [
+      (task as any).execution?.browserType || '',
+      (task as any).execution?.message || '',
+      (task as any).execution?.error || '',
+      (task as any).execution?.details || ''
+    ];
+    
+    // Combine all searchable text
+    const allSearchableText = [
+      ...basicInfo,
+      ...profileInfo,
+      ...scriptInfo,
+      ...requestInfo,
+      ...responseInfo,
+      ...executionInfo
+    ].join(' ').toLowerCase();
+    
+    // Debug logging (remove this after testing)
+    if (searchTerm === "researching it now") {
+      console.log('Search debug for task:', task.id);
+      console.log('Request data:', task.request);
+      console.log('Response data:', task.response);
+      console.log('All searchable text:', allSearchableText);
+      console.log('Contains search term:', allSearchableText.includes(searchLower));
+    }
+    
+    return allSearchableText.includes(searchLower);
+  };
+
   // Filter and sort tasks
   const filteredAndSortedTasks = tasks
     .filter(task => {
-      const matchesSearch = task.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
-                           task.id.toString().includes(searchTerm);
+      const matchesSearch = searchAllTaskInfo(task, searchTerm);
       const matchesProfile = !profileFilter || profileFilter === "all" || 
                             (getDedicatedProfileName(task) || (task.profile as any)?.name || "")
                             .toLowerCase().includes(profileFilter.toLowerCase());
@@ -691,7 +795,7 @@ export default function TasksPanel({
             <div className="relative">
            <Input
              type="text"
-             placeholder="Search tasks..."
+             placeholder="Search tasks, profiles, scripts, requests, responses..."
              value={searchTerm}
              onChange={(e) => setSearchTerm(e.target.value)}
              className="pl-10 w-64"

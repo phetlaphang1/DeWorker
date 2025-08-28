@@ -1,14 +1,14 @@
 import puppeteer from "puppeteer";
 import speakeasy from "speakeasy";
 
-async function pause(time) {
+export async function pause(time) {
     console.log("Pause in " + time + " milliseconds...");
     return new Promise(function (resolve) {
         setTimeout(resolve, time);
     });
 }
 
-async function click(page, xpath, index = null) {
+export async function click(page, xpath, index = null) {
     console.log("Click: " + xpath);
     try {
         const element = await getElement(page, xpath, index);
@@ -20,13 +20,13 @@ async function click(page, xpath, index = null) {
     }
 }
 
-async function type(page, xpath, text) {
+export async function type(page, xpath, text) {
     console.log("Type: " + text + " in " + xpath);
     const element = await page.waitForSelector("::-p-xpath(" + xpath + ")");
     await element.type(text);
 }
 
-async function scrollToEndOfPage(page) {
+export async function scrollToEndOfPage(page) {
     const prevHeight = await page.evaluate("document.documentElement.scrollHeight");
     await page.evaluate("window.scrollTo(0, document.documentElement.scrollHeight)");
     await page
@@ -40,7 +40,7 @@ async function scrollToEndOfPage(page) {
     return { prevHeight, postHeight };
 }
 
-async function scrollToHomeOfPage(page) {
+export async function scrollToHomeOfPage(page) {
     const prevHeight = await page.evaluate("document.documentElement.scrollHeight");
     await page.evaluate("window.scrollTo(0, 0)");
     await pause(2000);
@@ -49,7 +49,7 @@ async function scrollToHomeOfPage(page) {
     return { prevHeight, postHeight };
 }
 
-async function checkElement(page, xpath) {
+export async function checkElement(page, xpath) {
     try {
         await page.waitForSelector("::-p-xpath(" + xpath + ")", {
             timeout: 1000,
@@ -60,7 +60,7 @@ async function checkElement(page, xpath) {
     }
 }
 
-async function waitForTrueElement(page, time, xpathTrue, xpathFalse) {
+export async function waitForTrueElement(page, time, xpathTrue, xpathFalse) {
     let presented = false;
 
     for (let index = 0; index < time; index++) {
@@ -82,44 +82,32 @@ async function waitForTrueElement(page, time, xpathTrue, xpathFalse) {
     return presented;
 }
 
-async function getAttribute(page, xpath, attributeName, index = null) {
-    try {
-        const element = await getElement(page, xpath, index);
+export async function getElements(page, xpath) {
+    const elements = await page.$$("xpath/" + xpath);    
+    return elements;
+}
+
+export async function getElement(page, xpath, index = null) {
+    const elements = await page.$$("xpath/" + xpath);
+    return elements[index || 0];
+}
+
+export async function getAttributes(page, xpath, attributeName) {
+    let attributes = [];
+    const elements = await getElements(page, xpath);
+    for (let index = 0; index < elements.length; index++) {
+        const element = elements[index];
         const propertyHandle = await element.getProperty(attributeName);
         const propertyValue = await propertyHandle.jsonValue();
-        return propertyValue;
-    } catch (error) {
-        // Handle cases where selector might not be found within timeout
-        if (error.name === "TimeoutError") {
-            console.warn(`Timeout waiting for element with selector "${xpath}".`);
-            return null;
-        }
-        console.error(`Error getting attribute "${attributeName}" for "${xpath}":`, error);
-        return null;
+        attributes.push(propertyValue);
     }
+    return attributes;
 }
 
-async function getElement(page, xpath, index = null) {
-    const elements = await page.$$("xpath/" + xpath);
-    if (index) {
-        if (elements[index]) {
-            return elements[index];
-        } else {
-            console.log("There are no element of " + xpath);
-        }
-    } else {
-        return elements[0];
-    }
+export async function getAttribute(page, xpath, attributeName, index = null) {    
+    const elements = await getElements(page, xpath);
+    const element = elements[index || 0];
+    const propertyHandle = await element.getProperty(attributeName);
+    const propertyValue = await propertyHandle.jsonValue();
+    return propertyValue;    
 }
-
-export {
-    pause,
-    click,
-    type,
-    scrollToEndOfPage,
-    scrollToHomeOfPage,
-    checkElement,
-    waitForTrueElement,
-    getAttribute,
-    getElement,
-};

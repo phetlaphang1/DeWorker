@@ -10,22 +10,15 @@ export async function twtAction(page, config){
     await twt.loginTwitter(page, config);
 
     // Body    
-    await findPost(page, req.URL);
+    await twt.gotoPostFromURL(page, req.URL);
     await uploadImage(page, req.imageURL, config.taskPath);
     const newPostURL = await replyOrPostContent(page, req.content, req.URL, username);        
     await deleteImage(page, req.imageURL, config.taskPath);
     
-    // After                
-    const n8nResult = await postResultToN8N(req.comment_task_id, newPostURL);    
+    // After           
+    const N8N_ROXANE_URL = 'https://n8n.roxane.one/webhook/459504fa-ac07-4b1f-b335-f8deef0e9718';                               
+    const n8nResult = await postResultToN8N(N8N_ROXANE_URL, req.comment_task_id, newPostURL);    
     await postToTaskCenter(username, config.taskId, req.comment_task_id, newPostURL, n8nResult);    
-}
-
-async function findPost(page, postURL){
-    if (postURL) {
-        if(!await twt.findPostURL(page, postURL)){
-          await page.goto(postURL);          
-        }        
-    }
 }
 
 async function uploadImage(page, imageURL, taskPath){
@@ -69,12 +62,9 @@ async function replyOrPostContent(page, content, postURL, username){
     await act.pause(2000);            
     await act.click(page, "//button/div/span/span[text()='Post']");        
   }
-    
-  const response = await page.waitForResponse(response => response.url().includes("CreateTweet"));
-  const responseBody = await response.json();
+      
   try{
-    const postId = responseBody.data.create_tweet.tweet_results.result.rest_id;  
-    console.log("Post ID: ", postId);      
+    const postId = await twt.getNewPostID(page);  
     if(postId){
         const newPostURL = `https://twitter.com/${username}/status/${postId}`;
         return newPostURL;
@@ -83,7 +73,6 @@ async function replyOrPostContent(page, content, postURL, username){
     message = responseBody.errors.message;
     console.log("Post ID not found", message);    
   }        
-
   return null;
 }
 
@@ -94,13 +83,20 @@ async function deleteImage(page,  imageURL, taskPath){
     }
 }
 
-async function postResultToN8N(comment_task_id, newPostURL){ 
-    if(comment_task_id){    
-        const N8N_ROXANE_URL = 'https://n8n.roxane.one/webhook/459504fa-ac07-4b1f-b335-f8deef0e9718';                      
+async function postResultToN8N(newPostURL, comment_task_id){ 
+    if(comment_task_id){            
         if(newPostURL){
-            const result  = await twt.postResult(newPostURL, N8N_ROXANE_URL, comment_task_id);
-            console.log("Result: ", result);
-            return result;
+          try {
+              const postData = {
+                  comment_task_id: comment_task_id,
+                  url: newPostURL,
+              };
+      
+              return await gen.postToWebhook(N8N_ROXANE_URL, postData);
+          } catch (error) {
+              console.error("Error posting result:", error);
+              return error;
+          }
         }else{
             console.log("Post URL not found");
             return null;
@@ -156,36 +152,4 @@ async function postToTaskCenter(userName, taskId, comment_task_id, newPostURL, n
         }
       }
 }
-
-// function extractTasksProfileId(pathString) {
-//     // Use a regular expression to find the number after 'tasks\'
-//     const tasksFolderRegex = /tasks\\(\d+)/i;
-    
-//     // The 'match' method returns an array of the matched groups.
-//     const match = pathString.match(tasksFolderRegex);
-  
-//     if (match && match.length === 2) {
-//       // The second group (index 1) is the number we want.
-//       const tasksId = match[1];
-//       return tasksId;
-//     } else {
-//       return null; // Return null if the pattern is not found.
-//     }
-// }
-
-// function extractTaskId(pathString) {
-//     // Use a regular expression to find the number after 'task-'
-//     const taskIdRegex = /task-(\d+)/i;
-    
-//     // The 'match' method returns an array of the matched groups.
-//     const match = pathString.match(taskIdRegex);
-  
-//     if (match && match.length === 2) {
-//       // The second group (index 1) is the number we want.
-//       const taskId = match[1];
-//       return taskId;
-//     } else {
-//       return null; // Return null if the pattern is not found.
-//     }
-// }
 
