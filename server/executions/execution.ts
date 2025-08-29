@@ -175,7 +175,9 @@ export async function readProfileConfig(
   let profileConfig: any = { ...profile };
 
   // Try to read from config.json file
-  const configPath = path.join(ORIGINAL_CWD, profileFolder, "config.json");
+  const configPath = path.isAbsolute(profileFolder)
+    ? path.join(profileFolder, "config.json")
+    : path.join(ORIGINAL_CWD, profileFolder, "config.json");
   try {
     const configContent = await fs.readFile(configPath, "utf8");
     profileConfig = { ...profileConfig, ...JSON.parse(configContent) };

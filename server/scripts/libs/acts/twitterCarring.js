@@ -1,4 +1,5 @@
 import * as fs from 'fs';
+import * as gen from "#gen";
 import * as roxaneAI from "#rai";
 import * as act from "#act";
 import * as twt from "#actTwitter";
@@ -17,6 +18,7 @@ let res = {
     status: "FAIL",
     details: "",    
 };
+
 export async function twitterCarring(page, config){         
     // Before     
     await twt.loginTwitter(page, config);
@@ -48,7 +50,13 @@ export async function twitterCarring(page, config){
     await waitForNextRound(page, TIME_FOR_NEXT_ROUND);   
            
     // After    
-    await updateResult(config, "twitterCarring.json");
+    res.profileId = config.profileId;
+    res.username = config.profile.customField?.twitter_account?.username;    
+    if(res.newPostId){
+        res.newPostURL = `https://twitter.com/${res.username}/status/${postId}`;
+        res.status = "PASS";
+    }
+    await gen.updateResult(res, "twitterCarring.json");
     return res;
 }
 
@@ -197,44 +205,3 @@ async function waitForNextRound(page, timeForNextRound) {
     await act.pause(waitingTime * 1000);
 }
 
-async function updateResult(config, filename){
-    const jsonFilePath = config.profilePath + "/../" + filename;
-    res.profileId = config.profileId;
-    res.username = config.profile.customField?.twitter_account?.username;    
-    if(res.newPostId){
-        res.newPostURL = `https://twitter.com/${res.username}/status/${postId}`;
-        res.status = "PASS";
-    }
-    try {
-        // Path to the JSON file in the local directory        
-        console.log(jsonFilePath);
-        
-        // Read existing data or create empty structure
-        let existingData = { entries: [] };
-        try {
-            const fileContent = await fs.promises.readFile(jsonFilePath, 'utf8');
-            existingData = JSON.parse(fileContent);
-            
-            // Ensure entries array exists
-            if (!existingData.entries) {
-                existingData.entries = [];
-            }
-        } catch (error) {
-            // File doesn't exist or is invalid, use default structure
-            console.log("Creating new twitterCarring.json file");
-        }
-        
-        // Append the new result
-        existingData.entries.push({
-            timestamp:new Date().toISOString(),
-            ...res
-        });
-        
-        // Write back to file
-        await fs.promises.writeFile(jsonFilePath, JSON.stringify(existingData, null, 2), 'utf8');
-        console.log("Result appended to twitterCarring.json successfully");
-        
-    } catch (error) {
-        console.error("Failed to update twitterCarring.json:", error);
-    }
-}

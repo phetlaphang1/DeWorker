@@ -3,6 +3,7 @@ import useProxy from "@lem0-packages/puppeteer-page-proxy";
 import https from "https";
 import http from "http";
 import fs from "fs";
+import path from "path";
 
 export function getRequestFromConfig(config){
     let jsonConfig = config;
@@ -102,3 +103,38 @@ export async function postToWebhook(url, postData) {
     }
 }
 
+export async function updateResult(res, filename){
+    const jsonFilePath = path.join(process.cwd(),"../", "../",  filename);
+    try {
+        // Path to the JSON file in the local directory        
+        console.log(jsonFilePath);
+        
+        // Read existing data or create empty structure
+        let existingData = { entries: [] };
+        try {
+            const fileContent = await fs.promises.readFile(jsonFilePath, 'utf8');
+            existingData = JSON.parse(fileContent);
+            
+            // Ensure entries array exists
+            if (!existingData.entries) {
+                existingData.entries = [];
+            }
+        } catch (error) {
+            // File doesn't exist or is invalid, use default structure
+            console.log(`Creating new ${filename} file`);
+        }
+        
+        // Append the new result
+        existingData.entries.push({
+            timestamp:new Date().toISOString(),
+            ...res
+        });
+        
+        // Write back to file
+        await fs.promises.writeFile(jsonFilePath, JSON.stringify(existingData, null, 2), 'utf8');
+        console.log(`Result appended to ${filename} successfully`);
+        
+    } catch (error) {
+        console.error(`Failed to update ${filename}:`, error);
+    }
+}
