@@ -1,10 +1,11 @@
 import * as gen from "#gen";
 import * as act from "#act";
 import * as twt from "#actTwitter";
+import { loadConfigFromFile } from "vite";
 
-const default_post_url = "";
+const default_post_url = "https://x.com/TheOneandOmsy/status/1960483742083903592";
 let res = {}; 
-export async function twtReading(page, config){         
+export async function twtReading(page, config) {     
     // Before     
     setupRes(config);
     await twt.loginTwitter(page, config);
@@ -16,7 +17,7 @@ export async function twtReading(page, config){
     await gen.updateResult(res, "twitterReading.json");   
 
     // After            
-    const N8N_ROXANE_URL = 'https://n8n.roxane.one/webhook/459504fa-ac07-4b1f-b335-f8deef0e9718';                               
+    const N8N_ROXANE_URL = 'https://n8n.roxane.one/webhook/3af47a61-00c2-4233-a4c8-54ef3c7644e1';                               
     res.post_result = await gen.postToWebhook(N8N_ROXANE_URL, res);
     
     return res;
@@ -24,21 +25,32 @@ export async function twtReading(page, config){
 
 function setupRes(config){
     if(config.type == "task"){
-        res.post_url = config.task.request.URL; 
+        const req = gen.getRequestFromConfig(config);
+        
+        console.log(req.URL);
+        res.post_url = req.URL;
+        console.log(res.post_url);
     }else{
         res.post_url = default_post_url;
     }
+
     res.post_author = (twt.getInfoFromPostURL(res.post_url)).username;
 }
 
 async function readContentOfPost(page) {       
-    const xpathPostText = "//div[div[@data-testid='inline_reply_offscreen']]/article/div/div/div[3]";
-    const xpathPostImge = xpathPostText + "//img[contains(@src,'twimg.com/media')]";        
-    const xpathPostTime = xpathPostText + "//a[@href='" + res.post_url.replace("https://x.com", "")+ "']/time";
+    const href =  twt.getHrefFromPostURL(res.post_url);
+    // const xpathPost = "//div[div[@data-testid='inline_reply_offscreen']]/article/div/div/div[3]";
+    const xpathPost = "//div[div[div[div[div[div[a[@href='" + href + "']]]]]]]";
+    const xpathPostText = xpathPost ;
+    const xpathPostImge = xpathPost + "//img[contains(@src,'twimg.com/media')]";  
+    const xpathPostTime = xpathPost + "//a[@href='" + href + "']/time";
+    // console.log(xpathPostText);
+    // console.log(xpathPostImge);
+    // console.log(xpathPostTime);
+
     await page.waitForSelector("::-p-xpath(" + xpathPostText + ")");
     res.post_content = await act.getAttribute(page, xpathPostText,"innerText");
     res.post_image_url = await act.getAttributes(page, xpathPostImge,"src");
     // res.post_time = await act.getAttribute(page, xpathPostTime,"datetime");
     res.post_time = await act.getAttribute(page, xpathPostTime,"innerText");
-
 }

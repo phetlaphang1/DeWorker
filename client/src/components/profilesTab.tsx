@@ -798,10 +798,7 @@ export default function ProfilesPanel({
               onChange={(e) => setSearchTerm(e.target.value)}
               className="pl-10 w-64"
             />
-            <Search className="absolute left-3 top-2.5 h-4 w-4 text-gray-400" />          
-            <div className="text-sm text-gray-600 font-medium">
-              Showing {startIndex + 1} to {Math.min(startIndex + itemsPerPage, filteredAndSortedProfiles.length)} of {filteredAndSortedProfiles.length} profiles
-            </div>
+            <Search className="absolute left-3 top-2.5 h-4 w-4 text-gray-400" />                     
         </div>
         
         {/* Filters and Info */}
@@ -1041,6 +1038,10 @@ export default function ProfilesPanel({
                 <SelectItem value="100">100</SelectItem>
               </SelectContent>
             </Select>
+          </div>
+
+          <div className="text-sm text-gray-600 font-medium">
+              Showing {startIndex + 1} to {Math.min(startIndex + itemsPerPage, filteredAndSortedProfiles.length)} of {filteredAndSortedProfiles.length} profiles
           </div>
 
           {/* Pagination Navigation - Center/Right */}

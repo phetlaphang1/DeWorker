@@ -126,6 +126,11 @@ export async function getPostURLByIndex(page, index) {
     console.log(tweetURL);
 }
 
+export function getHrefFromPostURL(url){
+    let href = url.replace("https://x.com", "");
+    href = href.replace("https://twitter.com", "");
+    return href
+}
 export function getInfoFromPostURL(url) {
     try {
         // Regular expression to match the pattern /username/status/statusId

@@ -622,10 +622,11 @@ export default function TasksPanel({
         
         // Try to parse and extract specific fields if it's an object
         if (typeof taskRequest === 'object') {
-          requestInfo.push(taskRequest.url || '');
-          requestInfo.push(taskRequest.method || '');
-          requestInfo.push(taskRequest.headers ? JSON.stringify(taskRequest.headers) : '');
-          requestInfo.push(taskRequest.body ? (typeof taskRequest.body === 'string' ? taskRequest.body : JSON.stringify(taskRequest.body)) : '');
+          const req = taskRequest as any;
+          requestInfo.push(req.url || '');
+          requestInfo.push(req.method || '');
+          requestInfo.push(req.headers ? JSON.stringify(req.headers) : '');
+          requestInfo.push(req.body ? (typeof req.body === 'string' ? req.body : JSON.stringify(req.body)) : '');
         }
       }
     } catch (e) {
@@ -643,10 +644,11 @@ export default function TasksPanel({
         
         // Try to parse and extract specific fields if it's an object
         if (typeof taskResponse === 'object') {
-          responseInfo.push(taskResponse.status?.toString() || '');
-          responseInfo.push(taskResponse.headers ? JSON.stringify(taskResponse.headers) : '');
-          responseInfo.push(taskResponse.body ? (typeof taskResponse.body === 'string' ? taskResponse.body : JSON.stringify(taskResponse.body)) : '');
-          responseInfo.push(taskResponse.error || '');
+          const res = taskResponse as any;
+          responseInfo.push(res.status?.toString() || '');
+          responseInfo.push(res.headers ? JSON.stringify(res.headers) : '');
+          responseInfo.push(res.body ? (typeof res.body === 'string' ? res.body : JSON.stringify(res.body)) : '');
+          responseInfo.push(res.error || '');
         }
       }
     } catch (e) {
@@ -803,9 +805,7 @@ export default function TasksPanel({
            <Search className="absolute left-3 top-2.5 h-4 w-4 text-gray-400" />
          </div>
 
-          <div className="text-sm text-gray-600 font-medium">
-            Showing {startIndex + 1} to {Math.min(startIndex + itemsPerPage, filteredAndSortedTasks.length)} of {filteredAndSortedTasks.length} tasks
-          </div>
+         
         </div>                          
         {/* Filters and Info */}
         <div className="flex items-center justify-between w-full">
@@ -1174,6 +1174,10 @@ export default function TasksPanel({
                 <SelectItem value="100">100</SelectItem>
               </SelectContent>
             </Select>
+          </div>
+
+          <div className="text-sm text-gray-600 font-medium">
+            Showing {startIndex + 1} to {Math.min(startIndex + itemsPerPage, filteredAndSortedTasks.length)} of {filteredAndSortedTasks.length} tasks
           </div>
 
           {/* Pagination Navigation - Center/Right */}

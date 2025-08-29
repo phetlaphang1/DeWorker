@@ -133,7 +133,7 @@ export async function runTaskById(id: number) {
           try{
             profileConfig.customField = JSON.parse(profileConfig.customField);
           }catch(error){
-            console.log(profileConfig.customField)
+            // console.log(profileConfig.customField)
             // console.error(`[Task ${id}] Failed to parse customField:`, error);
           }
           const configPath = path.join(profilePath, 'config.json');

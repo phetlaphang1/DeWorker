@@ -4,6 +4,7 @@ import https from "https";
 import http from "http";
 import fs from "fs";
 import path from "path";
+// fetch is available globally in Node.js v18+ (native support)
 
 export function getRequestFromConfig(config){
     let jsonConfig = config;
@@ -76,30 +77,64 @@ export async function deleteFile(filepath) {
 }
 
 export async function postToWebhook(url, postData) {
-    try {                            
+    try {                          
+        console.log("Posting to webhook:", url);
+        console.log("Post data:", JSON.stringify(postData, null, 2));
+        
         const response = await fetch(url, {
-        method: 'POST',
-        headers: {
-            'Content-Type': 'application/json'
-        },
-        // Convert the JavaScript object to a JSON string.
-        body: JSON.stringify(postData)
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json'
+            },
+            body: JSON.stringify(postData)
         });
 
+        // Log response details
+        console.log("Response status:", response.status);
+        console.log("Response status text:", response.statusText);
+        console.log("Response headers:", Object.fromEntries(response.headers.entries()));
+        
         // Check if the request was successful
         if (response.ok) {
-            const data = await response.json();
-            console.log(`Success: ${postData.comment_task_id}`, data);         
-            return data;
-        } else {
-            console.error('Request failed with status:', response);
+            const contentType = response.headers.get("content-type");
+            let data;
+            
+            if (contentType && contentType.includes("application/json")) {
+                data = await response.json();
+                console.log("Response data (JSON):", JSON.stringify(data, null, 2));
+            } else {
+                data = await response.text();
+                console.log("Response data (Text):", data);
+            }
+            
+            console.log(`✓ Webhook post successful`);
             return {
-                "success": false
-              };
+                success: true,
+                status: response.status,
+                data: data
+            };
+        } else {
+            const errorText = await response.text();
+            console.error('✗ Webhook post failed');
+            console.error('Status:', response.status);
+            console.error('Error response:', errorText);
+            return {
+                success: false,
+                status: response.status,
+                error: errorText
+            };
         }
           
     } catch (error) {
-      console.error('An error occurred:', error);
+        console.error('✗ Webhook post error - fetch failed');
+        console.error('Error type:', error.name);
+        console.error('Error message:', error.message);
+        console.error('Error stack:', error.stack);
+        return {
+            success: false,
+            error: error.message,
+            errorType: error.name
+        };
     }
 }
 

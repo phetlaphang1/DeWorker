@@ -83,7 +83,7 @@ async function deleteImage(page,  imageURL, taskPath){
     }
 }
 
-async function postResultToN8N(newPostURL, comment_task_id){ 
+async function postResultToN8N(N8N_ROXANE_URL, comment_task_id, newPostURL){ 
     if(comment_task_id){            
         if(newPostURL){
           try {

@@ -182,10 +182,29 @@ export async function runScript(
   // Create a profile-specific console function for script execution
   const originalConsoleLog = console.log;
   console.log = function (...args) {
+    // Track seen objects for circular reference detection
+    const seenObjects = new WeakSet();
+    
     const message = args
-      .map((arg) =>
-        typeof arg === "object" ? JSON.stringify(arg, null, 2) : String(arg),
-      )
+      .map((arg) => {
+        if (typeof arg === "object") {
+          try {
+            return JSON.stringify(arg, (key, value) => {
+              // Handle circular references
+              if (typeof value === "object" && value !== null) {
+                if (seenObjects.has(value)) {
+                  return "[Circular]";
+                }
+                seenObjects.add(value);
+              }
+              return value;
+            }, 2);
+          } catch (error) {
+            return `[Object: ${error}]`;
+          }
+        }
+        return String(arg);
+      })
       .join(" ");
 
     // Filter out Express HTTP request logs and other noise
