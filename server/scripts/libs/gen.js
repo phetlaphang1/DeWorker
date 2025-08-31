@@ -101,17 +101,17 @@ export async function postToWebhook(url, postData) {
             
             if (contentType && contentType.includes("application/json")) {
                 data = await response.json();
-                console.log("Response data (JSON):", JSON.stringify(data, null, 2));
+                // console.log("Response data (JSON):", JSON.stringify(data, null, 2));
             } else {
                 data = await response.text();
-                console.log("Response data (Text):", data);
+                // console.log("Response data (Text):", data);
             }
             
             console.log(`✓ Webhook post successful`);
             return {
                 success: true,
-                status: response.status,
-                data: data
+                // status: response.status,
+                // data: data
             };
         } else {
             const errorText = await response.text();
@@ -120,7 +120,7 @@ export async function postToWebhook(url, postData) {
             console.error('Error response:', errorText);
             return {
                 success: false,
-                status: response.status,
+                // status: response.status,
                 error: errorText
             };
         }

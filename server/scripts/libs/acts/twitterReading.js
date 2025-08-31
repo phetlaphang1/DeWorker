@@ -3,7 +3,8 @@ import * as act from "#act";
 import * as twt from "#actTwitter";
 import { loadConfigFromFile } from "vite";
 
-const default_post_url = "https://x.com/TheOneandOmsy/status/1960483742083903592";
+// const default_post_url = "https://x.com/0xJaehaerys/status/1960051628129865918";
+const default_post_url = "https://x.com/ysiu/status/1961072931704115200";
 let res = {}; 
 export async function twtReading(page, config) {     
     // Before     
@@ -37,19 +38,25 @@ function setupRes(config){
     res.post_author = (twt.getInfoFromPostURL(res.post_url)).username;
 }
 
-async function readContentOfPost(page) {       
-    const href =  twt.getHrefFromPostURL(res.post_url);
-    // const xpathPost = "//div[div[@data-testid='inline_reply_offscreen']]/article/div/div/div[3]";
-    const xpathPost = "//div[div[div[div[div[div[a[@href='" + href + "']]]]]]]";
-    const xpathPostText = xpathPost ;
+async function readContentOfPost(page) {           
+    // const href =  twt.getHrefFromPostURL(res.post_url);
+    // const xpathPost = "//div[div[div[div[div[div[a[contains(@href'" + href + "']]]]]]]";
+    // const xpathPostTime = xpathPost + "//a[@href='" + href + "']/time";
+    const info = twt.getInfoFromPostURL(res.post_url);
+    const xpathPost = "//div[div[div[div[div[div[a[contains(@href,'/status/" + info.postId + "')]]]]]]]";
+    const xpathPostText = xpathPost + "//div[@data-testid='tweetText']";
+    const xpathPostRichText = xpathPost + "//div[@data-testid='twitterArticleRichTextView']";
     const xpathPostImge = xpathPost + "//img[contains(@src,'twimg.com/media')]";  
-    const xpathPostTime = xpathPost + "//a[@href='" + href + "']/time";
-    // console.log(xpathPostText);
-    // console.log(xpathPostImge);
-    // console.log(xpathPostTime);
+    // const xpathPostEmoji = xpathPost + "//img[contains(@src,'twimg.com/emoji')]";  
+    const xpathPostTime = xpathPost + "//a[contains(@href,'/status/" +  info.postId + "')]/time";
+    
 
-    await page.waitForSelector("::-p-xpath(" + xpathPostText + ")");
-    res.post_content = await act.getAttribute(page, xpathPostText,"innerText");
+    if(await act.waitForTrueElement(page, 30, xpathPostText, xpathPostRichText)){
+        res.post_content = await act.getAttribute(page, xpathPostText, "innerText");
+    }else{
+        res.post_content = await act.getAttribute(page, xpathPostRichText, "innerText");
+    }
+
     res.post_image_url = await act.getAttributes(page, xpathPostImge,"src");
     // res.post_time = await act.getAttribute(page, xpathPostTime,"datetime");
     res.post_time = await act.getAttribute(page, xpathPostTime,"innerText");

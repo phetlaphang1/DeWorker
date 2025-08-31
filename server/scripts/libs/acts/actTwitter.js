@@ -133,15 +133,15 @@ export function getHrefFromPostURL(url){
 }
 export function getInfoFromPostURL(url) {
     try {
-        // Regular expression to match the pattern /username/status/statusId
+        // Regular expression to match the pattern /username/status/postId
         // Group 1 captures the username, Group 2 captures the status ID.
         const regex = /\/([a-zA-Z0-9_]+)\/status\/(\d+)/;
         const match = url.match(regex);
 
         if (match && match.length === 3) {
             const username = match[1];
-            const statusId = match[2];
-            return { username, statusId };
+            const postId = match[2];
+            return { username, postId };
         } else {
             console.warn("URL format not recognized for extraction:", url);
             return null;
