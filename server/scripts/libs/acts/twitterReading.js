@@ -3,8 +3,8 @@ import * as act from "#act";
 import * as twt from "#actTwitter";
 import { loadConfigFromFile } from "vite";
 
-// const default_post_url = "https://x.com/0xJaehaerys/status/1960051628129865918";
-const default_post_url = "https://x.com/ysiu/status/1961072931704115200";
+// const default_post_url = "https://x.com/ai_artworkgen/status/1958102908504780853";
+const default_post_url = "https://x.com/eyishazyer/status/1961395568712012122";
 let res = {}; 
 export async function twtReading(page, config) {     
     // Before     
@@ -39,25 +39,49 @@ function setupRes(config){
 }
 
 async function readContentOfPost(page) {           
-    // const href =  twt.getHrefFromPostURL(res.post_url);
-    // const xpathPost = "//div[div[div[div[div[div[a[contains(@href'" + href + "']]]]]]]";
-    // const xpathPostTime = xpathPost + "//a[@href='" + href + "']/time";
     const info = twt.getInfoFromPostURL(res.post_url);
     const xpathPost = "//div[div[div[div[div[div[a[contains(@href,'/status/" + info.postId + "')]]]]]]]";
     const xpathPostText = xpathPost + "//div[@data-testid='tweetText']";
     const xpathPostRichText = xpathPost + "//div[@data-testid='twitterArticleRichTextView']";
     const xpathPostImge = xpathPost + "//img[contains(@src,'twimg.com/media')]";  
-    // const xpathPostEmoji = xpathPost + "//img[contains(@src,'twimg.com/emoji')]";  
     const xpathPostTime = xpathPost + "//a[contains(@href,'/status/" +  info.postId + "')]/time";
     
-
+    let tweetTextDiv;
     if(await act.waitForTrueElement(page, 30, xpathPostText, xpathPostRichText)){
-        res.post_content = await act.getAttribute(page, xpathPostText, "innerText");
+        // res.post_content = await act.getAttribute(page, xpathPostText, "innerText");
+        tweetTextDiv = await act.getElement(page, xpathPostText);
+        if (tweetTextDiv) {
+            const combinedText = await page.evaluate((el) => {
+              // Find all direct children that are span or img tags
+              const elements = Array.from(el.children);
+              let extractedText = '';
+        
+              elements.forEach(child => {
+                if (child.tagName === 'SPAN') {
+                  // Add text from span element
+                  extractedText += child.textContent.trim() + ' ';
+                } else if (child.tagName === 'IMG') {
+                  // Add alt attribute from img element
+                  const altText = child.getAttribute('alt');
+                  if (altText) {
+                    extractedText += altText + ' ';
+                  }
+                }
+              });
+              return extractedText.trim();
+            }, tweetTextDiv);
+        
+            console.log(combinedText);
+            res.post_content = combinedText;
+          } else {
+            console.log('Tweet text div not found.');
+          }    
     }else{
         res.post_content = await act.getAttribute(page, xpathPostRichText, "innerText");
+        // tweetTextDiv = await act.getElement(page, xpathPostRichText);
     }
-
+    
+   
     res.post_image_url = await act.getAttributes(page, xpathPostImge,"src");
-    // res.post_time = await act.getAttribute(page, xpathPostTime,"datetime");
     res.post_time = await act.getAttribute(page, xpathPostTime,"innerText");
 }
