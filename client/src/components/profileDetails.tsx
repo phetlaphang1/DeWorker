@@ -36,7 +36,9 @@ import {
   Save,
   Copy,
 } from "lucide-react";
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
+import JSONEditor, { JSONEditorMode, JSONEditorOptions } from 'jsoneditor';
+import 'jsoneditor/dist/jsoneditor.css';
 import { useToast } from "@/hooks/use-toast";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { apiRequest } from "@/libs/queryClient";
@@ -54,6 +56,68 @@ interface Task {
   incognito?: boolean;
   headless?: boolean;
 }
+
+const CustomFieldEditor = ({ value, onChange }: { value: string; onChange: (value: string) => void }) => {
+  const containerRef = useRef<HTMLDivElement>(null);
+  const editorRef = useRef<JSONEditor | null>(null);
+
+  useEffect(() => {
+    if (containerRef.current && !editorRef.current) {
+      const options: JSONEditorOptions = {
+        mode: 'code' as JSONEditorMode,
+        modes: ['tree', 'view', 'form', 'code', 'text'] as JSONEditorMode[],
+        search: true,
+        history: true,
+        navigationBar: true,
+        statusBar: true,
+        onChange: () => {
+          if (editorRef.current) {
+            try {
+              const json = editorRef.current.get();
+              onChange(JSON.stringify(json, null, 2));
+            } catch (e) {
+              // Invalid JSON, don't update
+            }
+          }
+        },
+      };
+
+      editorRef.current = new JSONEditor(containerRef.current, options);
+      
+      // Set initial value
+      try {
+        const initialData = value ? JSON.parse(value) : {};
+        editorRef.current.set(initialData);
+      } catch (e) {
+        editorRef.current.set({});
+      }
+    }
+
+    return () => {
+      if (editorRef.current) {
+        editorRef.current.destroy();
+        editorRef.current = null;
+      }
+    };
+  }, []);
+
+  useEffect(() => {
+    if (editorRef.current && value) {
+      try {
+        const data = JSON.parse(value);
+        const currentData = editorRef.current.get();
+        // Only update if data is different to avoid cursor jump
+        if (JSON.stringify(data) !== JSON.stringify(currentData)) {
+          editorRef.current.set(data);
+        }
+      } catch (e) {
+        // Invalid JSON, keep current editor state
+      }
+    }
+  }, [value]);
+
+  return <div ref={containerRef} className="h-full min-h-[400px] max-h-[50vh] overflow-auto border rounded-md" />;
+};
 
 export default function ProfileDetailsModal({
   profileData,
@@ -712,24 +776,17 @@ export default function ProfileDetailsModal({
               </TabsContent>
 
               {/* Custom Field Tab */}
-              <TabsContent value="custom" className="space-y-4 w-full min-w-0">
-                
-                    <p className="text-xs text-gray-500 mt-1">
-                      Enter valid JSON format. Leave empty if no custom fields
-                      are needed. 
-                    </p>
-                   
-                    <Textarea
-                      id="custom-field"
-                      value={formData.customField}
-                      onChange={(e) =>
-                        handleInputChange("customField", e.target.value)
-                      }
-                      placeholder='{\n  "key1": "value1",\n  "key2": "value2"\n}'
-                      className="font-mono text-sm"
-                      rows={12}
-                    />
-                
+              <TabsContent value="custom" className="flex flex-col w-full min-w-0 h-[50vh]">
+                <p className="text-xs text-gray-500 mb-2">
+                  Enter valid JSON format. Leave empty if no custom fields
+                  are needed. 
+                </p>
+                <div className="flex-1 overflow-hidden">
+                  <CustomFieldEditor 
+                    value={formData.customField}
+                    onChange={(value) => handleInputChange("customField", value)}
+                  />
+                </div>
               </TabsContent>
             </div>
           </Tabs>
