@@ -151,7 +151,7 @@ export async function runUserScript(
       status: "COMPLETED" as const,
       message: "Script execution completed successfully",
       duration,
-      timestamp: new Date().toISOString(),
+      timestamp: getTimeStamp(),
       browserType: "puppeteer",
       profileId: config.profileId,
       profileName: config.profile.name,
@@ -173,10 +173,11 @@ export async function runUserScript(
     try {
       if (browser && browser.pages && page) {       
         if (page && !page.isClosed()) {
+         
           const errorScreenshotPath = path.join(
             taskPath,
             "output",
-            "error.png",
+            `error_${getTimeStamp()}.png`,
           );
           // Ensure output directory exists
           await fs.mkdir(path.dirname(errorScreenshotPath), {
@@ -201,9 +202,9 @@ export async function runUserScript(
     // Return error result instead of throwing
     return {
       status: "FAILED" as const,
-      message: `Script execution failed: ${errorMessage}`,
+      message: errorMessage,
       duration: Date.now() - (Date.now()), // Will be 0 for errors
-      timestamp: new Date().toISOString(),
+      timestamp: getTimeStamp(),
       browserType: "puppeteer",
       profileId: config.profileId,
       profileName: config.profile.name,
@@ -211,4 +212,16 @@ export async function runUserScript(
       error: errorMessage,
     };
   } 
+}
+
+function getTimeStamp(){
+  const now = new Date();
+  const year = now.getFullYear();
+  const month = String(now.getMonth() + 1).padStart(2, '0');
+  const day = String(now.getDate()).padStart(2, '0');
+  const hours = String(now.getHours()).padStart(2, '0');
+  const minutes = String(now.getMinutes()).padStart(2, '0');
+  const seconds = String(now.getSeconds()).padStart(2, '0');
+  const timeStamp = `${year}-${month}-${day}_${hours}-${minutes}-${seconds}`;
+  return timeStamp;
 }
