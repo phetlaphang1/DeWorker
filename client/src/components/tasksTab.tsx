@@ -145,6 +145,8 @@ export default function TasksPanel({
   // Task running state management - allow multiple tasks to run simultaneously
   const [runningTaskIds, setRunningTaskIds] = useState<Set<number>>(new Set());
   
+  // Last execution time from task updatedAt
+  const [lastExecutionTimes, setLastExecutionTimes] = useState<Map<number, string>>(new Map());
   
 
   // Real-time log viewer states
@@ -577,6 +579,47 @@ export default function TasksPanel({
     const diffInDays = Math.floor(diffInHours / 24);
     return `${diffInDays} days ago`;
   };
+
+  // Function to get the last execution time from task updatedAt
+  const getLastExecutionTime = (task: Task) => {
+    return task.updatedAt ? new Date(task.updatedAt).toISOString() : null;
+  };
+
+  // Function to format execution time as relative time
+  const formatExecutionTimeAgo = (timeString: string) => {
+    try {
+      const executionTime = new Date(timeString);
+      const now = new Date();
+      const diffInSeconds = Math.floor((now.getTime() - executionTime.getTime()) / 1000);
+
+      if (diffInSeconds < 60) {
+        return `${diffInSeconds}s ago`;
+      } else if (diffInSeconds < 3600) {
+        const minutes = Math.floor(diffInSeconds / 60);
+        return `${minutes}m ago`;
+      } else if (diffInSeconds < 86400) {
+        const hours = Math.floor(diffInSeconds / 3600);
+        return `${hours}h ago`;
+      } else {
+        const days = Math.floor(diffInSeconds / 86400);
+        return `${days}d ago`;
+      }
+    } catch (error) {
+      return timeString; // Fallback to original string if parsing fails
+    }
+  };
+
+  // Effect to update last execution times for all tasks from updatedAt
+  useEffect(() => {
+    const newTimes = new Map();
+    tasks.forEach((task) => {
+      const time = getLastExecutionTime(task);
+      if (time) {
+        newTimes.set(task.id, time);
+      }
+    });
+    setLastExecutionTimes(newTimes);
+  }, [tasks]);
 
   // Enhanced search function to search all task information
   const searchAllTaskInfo = (task: Task, searchTerm: string): boolean => {
@@ -1011,17 +1054,17 @@ export default function TasksPanel({
                   </TableCell>
                   <TableCell className="text-right py-1">
                     <div className="flex items-center space-x-1">
-                      {/* Incognito Mode Indicator */}
-                      <div 
-                        className={`h-8 w-8 p-0 flex items-center justify-center rounded ${
-                          (task.profile as any)?.isIncognito
-                            ? "text-blue-600 bg-blue-50"
-                            : "text-gray-600 bg-gray-50"
-                        }`}
-                        title={(task.profile as any)?.isIncognito ? "Incognito profile" : "Regular profile"}
-                      >
-                        <Users className="h-4 w-4" />
-                      </div>
+                        {/* Incognito Mode Indicator */}
+                        <div 
+                          className={`h-8 w-8 p-0 flex items-center justify-center rounded ${
+                            (task.profile as any)?.isIncognito
+                              ? "text-blue-600 bg-blue-50"
+                              : "text-gray-600 bg-gray-50"
+                          }`}
+                          title={(task.profile as any)?.isIncognito ? "Incognito profile" : "Regular profile"}
+                        >
+                          <Users className="h-4 w-4" />
+                        </div>
                       {/* Headless Mode Indicator */}
                       <div 
                         className={`h-8 w-8 p-0 flex items-center justify-center rounded ${
@@ -1088,6 +1131,13 @@ export default function TasksPanel({
                       >
                         <ExternalLink className="h-3 w-3" />
                       </Button>
+                      
+                      {/* Last execution time from log */}
+                      {lastExecutionTimes.get(task.id) && (
+                        <div className="text-xs text-gray-500 ml-2">
+                          {formatExecutionTimeAgo(lastExecutionTimes.get(task.id)!)}
+                        </div>
+                      )}
                     </div>
                   </TableCell>
                   <TableCell className="text-sm text-left py-1">

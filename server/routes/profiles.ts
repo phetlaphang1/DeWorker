@@ -281,7 +281,7 @@ export function registerProfileRoutes(app: Express) {
     
       // Update profile status to FAILED when stopped by user
       await storage.updateProfile(id, { status: "FAILED" });
-      await profileManager.updateProfileStatusInConfig(id, "FAILED");
+      await profileManager.updateProfileStatus(id, "FAILED");
 
       res.json({ message: "Profile execution stopped" });
     } catch (error) {

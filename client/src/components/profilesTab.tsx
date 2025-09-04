@@ -122,6 +122,9 @@ export default function ProfilesPanel({
   // Twitter Carring state
   const [isTwitterCarring, setIsTwitterCarring] = useState(false);
 
+  // Last execution time from profile updatedAt
+  const [lastExecutionTimes, setLastExecutionTimes] = useState<Map<number, string>>(new Map());
+
   const { toast } = useToast();
   const queryClient = useQueryClient();
 
@@ -262,7 +265,9 @@ export default function ProfilesPanel({
         proxyPassword: profile.proxyPassword || "",
         customField: profile.customField || null,
         isHeadless: profile.isHeadless || false,
-        isIncognito: profile.isIncognito || false
+        isIncognito: profile.isIncognito || false,
+        createdAt: new Date(),
+        updatedAt: new Date(),
       };
       
       return api.profiles.create(duplicateData);
@@ -360,6 +365,8 @@ export default function ProfilesPanel({
         proxyUsername: "",
         proxyPassword: "",
         status: "READY",
+        createdAt: new Date(),
+        updatedAt: new Date(),
       });
     },
     onSuccess: (data) => {
@@ -648,6 +655,47 @@ export default function ProfilesPanel({
     const diffInDays = Math.floor(diffInHours / 24);
     return `${diffInDays} days ago`;
   };
+
+  // Function to get the last execution time from profile updatedAt
+  const getLastExecutionTime = (profile: Profile) => {
+    return profile.updatedAt ? new Date(profile.updatedAt).toISOString() : null;
+  };
+
+  // Function to format execution time as relative time
+  const formatExecutionTimeAgo = (timeString: string) => {
+    try {
+      const executionTime = new Date(timeString);
+      const now = new Date();
+      const diffInSeconds = Math.floor((now.getTime() - executionTime.getTime()) / 1000);
+
+      if (diffInSeconds < 60) {
+        return `${diffInSeconds}s ago`;
+      } else if (diffInSeconds < 3600) {
+        const minutes = Math.floor(diffInSeconds / 60);
+        return `${minutes}m ago`;
+      } else if (diffInSeconds < 86400) {
+        const hours = Math.floor(diffInSeconds / 3600);
+        return `${hours}h ago`;
+      } else {
+        const days = Math.floor(diffInSeconds / 86400);
+        return `${days}d ago`;
+      }
+    } catch (error) {
+      return timeString; // Fallback to original string if parsing fails
+    }
+  };
+
+  // Effect to update last execution times for all profiles from updatedAt
+  useEffect(() => {
+    const newTimes = new Map();
+    profiles.forEach((profile) => {
+      const time = getLastExecutionTime(profile);
+      if (time) {
+        newTimes.set(profile.id, time);
+      }
+    });
+    setLastExecutionTimes(newTimes);
+  }, [profiles]);
 
   // Filter and sort profiles
   const filteredAndSortedProfiles = profiles
@@ -956,6 +1004,13 @@ export default function ProfilesPanel({
                       >
                         <ExternalLink className="h-3 w-3" />
                       </Button>
+                      
+                      {/* Last execution time from updatedAt */}
+                      {lastExecutionTimes.get(profile.id) && (
+                        <div className="text-xs text-gray-500 ml-2">
+                          {formatExecutionTimeAgo(lastExecutionTimes.get(profile.id)!)}
+                        </div>
+                      )}
                     </div>
                   </TableCell>
                   

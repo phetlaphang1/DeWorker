@@ -174,7 +174,7 @@ export async function updateProfileInfo(profile: Profile): Promise<void> {
   }
 }
 
-export async function updateProfileStatusInConfig(profileId: number, status: string) {
+export async function updateProfileStatus(profileId: number, status: string) {
   try {
     const configPath = path.join(config.LOCAL_PROFILE, profileId.toString(), 'config.json');
 
@@ -184,7 +184,8 @@ export async function updateProfileStatusInConfig(profileId: number, status: str
 
     // Update status
     profileConfig.status = status;
-
+    profileConfig.updatedAt = new Date().toISOString();
+    
     // Write back to file
     await fsPromises.writeFile(configPath, JSON.stringify(profileConfig, null, 2));
     console.log(`Updated profile ${profileId} status to ${status} in config.json`);
@@ -197,7 +198,7 @@ export async function runProfileById(id: number): Promise<ExecutionResult> {
   try {
     // Update profile status to RUNNING
     await storage.updateProfile(id, { status: "RUNNING" });
-    await updateProfileStatusInConfig(id, "RUNNING");
+    await updateProfileStatus(id, "RUNNING");
 
     const profile = await storage.getProfile(id);
 
@@ -253,7 +254,7 @@ export async function runProfileById(id: number): Promise<ExecutionResult> {
       const result = await executeScript(executionConfig);
 
       await storage.updateProfile(id, { status: result.status });
-      await updateProfileStatusInConfig(id, result.status);
+      await updateProfileStatus(id, result.status);
       // console.log(result);
       return result;      
     } catch (error) {
@@ -261,7 +262,7 @@ export async function runProfileById(id: number): Promise<ExecutionResult> {
       // Update profile status to FAILED on error
       try {
         await storage.updateProfile(id, { status: "FAILED" });
-        await updateProfileStatusInConfig(id, "FAILED");
+        await updateProfileStatus(id, "FAILED");
       } catch (statusError) {
         console.error("Failed to update profile status:", statusError);
       }

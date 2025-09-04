@@ -55,12 +55,7 @@ export const profiles = pgTable("browser_profiles", {
 
 export const insertTaskSchema = createInsertSchema(tasks);
 
-export const insertProfileSchema = createInsertSchema(
-  profiles,
-).omit({
-  createdAt: true,
-  updatedAt: true,
-});
+export const insertProfileSchema = createInsertSchema(profiles);
 
 export type InsertTask = z.infer<typeof insertTaskSchema>;
 export type Task = typeof tasks.$inferSelect;

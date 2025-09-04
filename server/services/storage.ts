@@ -153,9 +153,9 @@ export class MemStorage implements IStorage {
       customField: typeof insertProfile.customField === 'string' ? 
         JSON.parse(insertProfile.customField) : 
         insertProfile.customField || {},
-        status: 'READY',
-      createdAt: new Date(),
-      updatedAt: null
+      status: insertProfile.status || 'NEW',
+      createdAt: insertProfile.createdAt || new Date(),
+      updatedAt: insertProfile.updatedAt || null,
     };
     
     this.profiles.set(profile.id, profile);
@@ -174,7 +174,7 @@ export class MemStorage implements IStorage {
     const updatedProfile = { 
       ...profile, 
       ...updates,
-      updatedAt: updates.updatedAt || profile.updatedAt
+      updatedAt: updates.updatedAt || new Date()
     };
     
     this.profiles.set(id, updatedProfile);
