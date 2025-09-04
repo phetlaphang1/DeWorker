@@ -16,6 +16,7 @@ export const tasks = pgTable("tasks", {
   name: text("name").notNull().default('Untitled Task'),  
   profileId: integer("profile_id"), // Profile ID from Task Center  
   scriptId: integer("script_id"), // Script ID from Task Center
+  subWorkerId: integer("sub_worker_id"), // Sub Worker ID from Task Center
   description: text("description").notNull(),
   status: text("status").notNull(), // READY, RUNNING, COMPLETED, FAILED  
   profile: json("profile_data"), // Full profile object from API

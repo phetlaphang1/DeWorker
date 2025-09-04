@@ -1,11 +1,37 @@
-import { promises as fs } from "fs";
 import * as path from "path";
-import { loadES6Module } from "./scriptModule";
-import { ExecutionConfig, ExecutionResult } from "./executionTypes";
 import { createRequire } from "module";
+import { promises as fs } from "fs";
+import axios from "axios";
+import FormDataPackage from "form-data";
+import { getTimeStamp } from "../middlewares/utils";
+import { ExecutionConfig, ExecutionResult } from "./executionTypes";
+import { loadES6Module } from "./scriptModule";
 
 // Create require function for ES module context
 const nodeRequire = createRequire(import.meta.url);
+
+// Function to upload image to Imgur
+async function uploadToImgur(imagePath: string): Promise<string | null> {
+  try {
+    const imageData = await fs.readFile(imagePath);
+    const base64Image = imageData.toString('base64');
+    
+    const response = await axios.post('https://api.imgur.com/3/image', {
+      image: base64Image,
+      type: 'base64'
+    }, {
+      headers: {
+        'Authorization': 'Client-ID 546c25a59c58ad7', // Anonymous upload client ID
+        'Content-Type': 'application/json'
+      }
+    });
+    
+    return response.data?.data?.link || null;
+  } catch (error) {
+    console.error('Failed to upload to Imgur:', error);
+    return null;
+  }
+}
 
 export async function runUserScript(
   config: ExecutionConfig,
@@ -174,10 +200,11 @@ export async function runUserScript(
       if (browser && browser.pages && page) {       
         if (page && !page.isClosed()) {
          
+          const errorScreenhotName = `error_${getTimeStamp()}.png`;
           const errorScreenshotPath = path.join(
             taskPath,
             "output",
-            `error_${getTimeStamp()}.png`,
+            errorScreenhotName,
           );
           // Ensure output directory exists
           await fs.mkdir(path.dirname(errorScreenshotPath), {
@@ -191,6 +218,43 @@ export async function runUserScript(
           console.log(
             `${logPrefix} Error screenshot saved to ${errorScreenshotPath}`,
           );
+
+          
+          if(config.type == 'task'){
+            const N8N_ROXANE_URL = 'https://n8n.roxane.one/webhook/df097add-fbef-4229-84f6-bb73688c07cb';              
+            
+            const resultData = {
+                taskId: config?.task?.id,
+                scriptId: config?.task?.scriptId,
+                profileId: config?.task?.profileId,                
+                workerId: process.env.TASK_CENTER_USER_ID,
+                subWorkerId: config?.task?.subWorkerId,
+                twitterAccount: (config?.profile?.customField as any)?.twitter_account.username || "",                                 
+                status: 'error',
+                errorScreenshot: errorScreenhotName,
+                message: errorMessage,
+            };
+            
+            console.log("resultData");
+            console.log(resultData);
+            
+            const imageData = await fs.readFile(errorScreenshotPath);
+        
+            const formData = new FormDataPackage();
+            formData.append('result', JSON.stringify(resultData));
+            formData.append('image', imageData, {
+                filename: path.basename(errorScreenhotName),
+                contentType: 'image/png'
+            });
+            
+            const headers = {
+                ...formData.getHeaders()
+            };
+        
+            const res = await axios.post(N8N_ROXANE_URL, formData, { headers });        
+            console.log(JSON.stringify(res.data));
+          }
+                                  
         }
       }
     } catch (screenshotError: any) {
@@ -212,16 +276,4 @@ export async function runUserScript(
       error: errorMessage,
     };
   } 
-}
-
-function getTimeStamp(){
-  const now = new Date();
-  const year = now.getFullYear();
-  const month = String(now.getMonth() + 1).padStart(2, '0');
-  const day = String(now.getDate()).padStart(2, '0');
-  const hours = String(now.getHours()).padStart(2, '0');
-  const minutes = String(now.getMinutes()).padStart(2, '0');
-  const seconds = String(now.getSeconds()).padStart(2, '0');
-  const timeStamp = `${year}-${month}-${day}_${hours}-${minutes}-${seconds}`;
-  return timeStamp;
 }

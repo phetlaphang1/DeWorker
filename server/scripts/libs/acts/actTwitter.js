@@ -5,7 +5,12 @@ import * as act from "../act.js";
 const xpathTweet = "//article[@data-testid='tweet']";
 
 export async function loginTwitter(page, config) {
-    await page.goto("https://x.com");
+    try {
+        await page.goto("https://x.com");    
+    } catch (error) {
+        throw new Error("Failed to load home page of twitter");
+    }
+    
     
     if (await isLoggedIn(page)) {
         return true;
@@ -75,7 +80,7 @@ export async function loginTwitter(page, config) {
     if (await isLoggedIn(page)) {
         return true;
     } else {
-        return false;
+        throw new Error("Failed to login twitter account");
     }
 
     // if (cookie) {
