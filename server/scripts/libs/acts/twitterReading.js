@@ -40,6 +40,7 @@ function setupRes(config){
 
 async function readContentOfPost(page) {           
     const info = twt.getInfoFromPostURL(res.post_url);
+    const xpathPostNotExist = "//span[text()='Hmm...this page doesn’t exist. Try searching for something else.']";
     const xpathPost = "//div[div[div[div[div[div[a[contains(@href,'/status/" + info.postId + "')]]]]]]]";
     const xpathPostText = xpathPost + "//div[@data-testid='tweetText']";
     const xpathPostRichText = xpathPost + "//div[@data-testid='twitterArticleRichTextView']";
@@ -47,11 +48,16 @@ async function readContentOfPost(page) {
     const xpathPostTime = xpathPost + "//a[contains(@href,'/status/" +  info.postId + "')]/time";
     
     let tweetTextDiv;
+
+    if(await act.waitForTrueElement(page, 30, xpathPostNotExist, xpathPost)){
+        throw new Error("Post does not exist");
+    }
+
     if(await act.waitForTrueElement(page, 30, xpathPostText, xpathPostRichText)){
-        // res.post_content = await act.getAttribute(page, xpathPostText, "innerText");
-        tweetTextDiv = await act.getElement(page, xpathPostText);
-        if (tweetTextDiv) {
-            const combinedText = await page.evaluate((el) => {
+            // res.post_content = await act.getAttribute(page, xpathPostText, "innerText");
+            tweetTextDiv = await act.getElement(page, xpathPostText);
+            if (tweetTextDiv) {
+                const combinedText = await page.evaluate((el) => {
               // Find all direct children that are span or img tags
               const elements = Array.from(el.children);
               let extractedText = '';
@@ -81,7 +87,7 @@ async function readContentOfPost(page) {
         // tweetTextDiv = await act.getElement(page, xpathPostRichText);
     }
     
-   
+
     res.post_image_url = await act.getAttributes(page, xpathPostImge,"src");
     res.post_time = await act.getAttribute(page, xpathPostTime,"innerText");
 }

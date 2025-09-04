@@ -2,6 +2,7 @@ import * as path from "path";
 import { createRequire } from "module";
 import { promises as fs } from "fs";
 import axios from "axios";
+import { ERROR_N8N_ROXANE_URL } from "../config";
 import FormDataPackage from "form-data";
 import { getTimeStamp } from "../middlewares/utils";
 import { ExecutionConfig, ExecutionResult } from "./executionTypes";
@@ -9,29 +10,6 @@ import { loadES6Module } from "./scriptModule";
 
 // Create require function for ES module context
 const nodeRequire = createRequire(import.meta.url);
-
-// Function to upload image to Imgur
-async function uploadToImgur(imagePath: string): Promise<string | null> {
-  try {
-    const imageData = await fs.readFile(imagePath);
-    const base64Image = imageData.toString('base64');
-    
-    const response = await axios.post('https://api.imgur.com/3/image', {
-      image: base64Image,
-      type: 'base64'
-    }, {
-      headers: {
-        'Authorization': 'Client-ID 546c25a59c58ad7', // Anonymous upload client ID
-        'Content-Type': 'application/json'
-      }
-    });
-    
-    return response.data?.data?.link || null;
-  } catch (error) {
-    console.error('Failed to upload to Imgur:', error);
-    return null;
-  }
-}
 
 export async function runUserScript(
   config: ExecutionConfig,
@@ -206,7 +184,8 @@ export async function runUserScript(
             "output",
             errorScreenhotName,
           );
-          // Ensure output directory exists
+
+          // Ensure output directory exists then take screenshot
           await fs.mkdir(path.dirname(errorScreenshotPath), {
             recursive: true,
           });
@@ -219,10 +198,8 @@ export async function runUserScript(
             `${logPrefix} Error screenshot saved to ${errorScreenshotPath}`,
           );
 
-          
-          if(config.type == 'task'){
-            const N8N_ROXANE_URL = 'https://n8n.roxane.one/webhook/df097add-fbef-4229-84f6-bb73688c07cb';              
-            
+          // Sendinng error and image to N8N_ROXANE
+          if(config.type == 'task'){                                      
             const resultData = {
                 taskId: config?.task?.id,
                 scriptId: config?.task?.scriptId,
@@ -233,11 +210,7 @@ export async function runUserScript(
                 status: 'error',
                 errorScreenshot: errorScreenhotName,
                 message: errorMessage,
-            };
-            
-            console.log("resultData");
-            console.log(resultData);
-            
+            };                        
             const imageData = await fs.readFile(errorScreenshotPath);
         
             const formData = new FormDataPackage();
@@ -250,7 +223,17 @@ export async function runUserScript(
             const headers = {
                 ...formData.getHeaders()
             };
-        
+
+            let N8N_ROXANE_URL;
+            const profileN8N = (config.profile.customField as any).n8n_roxane_url;
+            if(profileN8N){
+              N8N_ROXANE_URL =  profileN8N;    
+            }else{
+              N8N_ROXANE_URL = ERROR_N8N_ROXANE_URL;
+            }
+
+            console.log(`Sending error to N8N: ${N8N_ROXANE_URL}`);
+
             const res = await axios.post(N8N_ROXANE_URL, formData, { headers });        
             console.log(JSON.stringify(res.data));
           }
