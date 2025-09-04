@@ -223,13 +223,13 @@ export default function SettingsPanel({
       
       <TabsContent value="general" className="space-y-4">
         {/* System Status Panel */}
-        <Card>
-          <CardHeader>
+        <Card className="space-y-2">
+          <CardHeader className="flex flex-row items-center space-y-2 pb-2 gap-4">
             <CardTitle className="flex items-center gap-2">
               <Activity className="h-5 w-5" />
               System Status
             </CardTitle>
-            <CardDescription>
+            <CardDescription className="text-sm text-muted-foreground">
               Monitor current execution status and system activity
             </CardDescription>
           </CardHeader>
@@ -259,13 +259,13 @@ export default function SettingsPanel({
         </Card>
 
         {/* System Management Panel */}
-        <Card>
-          <CardHeader>
+        <Card className="space-y-2">
+          <CardHeader className="flex flex-row items-center space-y-2 pb-2 gap-4">
             <CardTitle className="flex items-center gap-2">
               <Chrome className="h-5 w-5" />
               System Management
             </CardTitle>
-            <CardDescription>
+            <CardDescription className="text-sm text-muted-foreground">
               Manage system processes and perform maintenance tasks
             </CardDescription>
           </CardHeader>
@@ -295,12 +295,13 @@ export default function SettingsPanel({
       </TabsContent>
       
       <TabsContent value="tasks" className="space-y-4">
-        <Card>
-          <CardHeader>
+        <Card className="space-y-2">
+          <CardHeader className="flex flex-row items-center space-y-2 pb-2 gap-4">
             <CardTitle className="flex items-center gap-2">
+              <ListTodo className="h-5 w-5" />
               Task Execution Settings
             </CardTitle>
-            <CardDescription>
+            <CardDescription className="text-sm text-muted-foreground">
               Configure automatic task execution parameters
             </CardDescription>
           </CardHeader>
@@ -364,12 +365,13 @@ export default function SettingsPanel({
       
       <TabsContent value="profiles" className="space-y-4">
         {/* Auto Run Panel */}
-        <Card>
-          <CardHeader>
+        <Card className="space-y-2">
+          <CardHeader className="flex flex-row items-center space-y-2 pb-2 gap-4">
             <CardTitle className="flex items-center gap-2">
+              <Users className="h-5 w-5" />
               Auto Run Settings
             </CardTitle>
-            <CardDescription>
+            <CardDescription className="text-sm text-muted-foreground">
               Configure automatic profile execution parameters
             </CardDescription>
           </CardHeader>
@@ -431,12 +433,13 @@ export default function SettingsPanel({
         </Card>
 
         {/* Twitter Panel */}
-        <Card>
-          <CardHeader>
+        <Card className="space-y-2">
+          <CardHeader className="flex flex-row items-center space-y-2 pb-2 gap-4">
             <CardTitle className="flex items-center gap-2">
+              <Users className="h-5 w-5" />
               Twitter Settings
             </CardTitle>
-            <CardDescription>
+            <CardDescription className="text-sm text-muted-foreground">
               Configure Twitter-related functionality
             </CardDescription>
           </CardHeader>
