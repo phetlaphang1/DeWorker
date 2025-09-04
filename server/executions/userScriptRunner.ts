@@ -177,7 +177,7 @@ export async function runUserScript(
       status: "COMPLETED" as const,
       message: "Script execution completed successfully",
       duration,
-      timestamp: getTimeStamp(),
+      timestamp: new Date().toISOString(),
       browserType: "puppeteer",
       profileId: config.profileId,
       profileName: config.profile.name,

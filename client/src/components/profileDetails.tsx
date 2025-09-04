@@ -475,16 +475,19 @@ export default function ProfileDetailsModal({
                           Last Updated
                         </label>
                         <p className="text-sm text-gray-600">
-                          {new Date(profileData.updatedAt).toLocaleString(
-                            "en-US",
-                            {
-                              year: "numeric",
-                              month: "short",
-                              day: "numeric",
-                              hour: "2-digit",
-                              minute: "2-digit",
-                            },
-                          )}
+                          {profileData.updatedAt 
+                            ? new Date(profileData.updatedAt).toLocaleString(
+                                "en-US",
+                                {
+                                  year: "numeric",
+                                  month: "short",
+                                  day: "numeric",
+                                  hour: "2-digit",
+                                  minute: "2-digit",
+                                },
+                              )
+                            : ""
+                          }
                         </p>
                       </div>
                     </div>

@@ -117,7 +117,7 @@ export async function runTaskById(id: number) {
               name: `Task ${id} Profile`,
               description: `Profile for task ${id}`,              
               created: new Date().toISOString(),
-              lastModified: new Date().toISOString()
+              updatedAt: new Date().toISOString()
             };
           }
         } else {

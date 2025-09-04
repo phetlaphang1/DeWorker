@@ -877,7 +877,7 @@ export default function ProfilesPanel({
                   </button>
                 </TableHead>
                 <TableHead className="w-[200px] text-gray-500 py-1">Script</TableHead>
-                <TableHead className="w-[200px] text-gray-500 py-1">Actions</TableHead>
+                <TableHead className="w-[200px] text-gray-500 py-1">Executions</TableHead>
                 <TableHead className="w-[50px] py-1">
                   <button
                     onClick={() => handleSort('status')}

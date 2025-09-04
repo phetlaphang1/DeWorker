@@ -76,8 +76,8 @@ export async function createProfileFolder(profile: Profile): Promise<string> {
 
     // Create config.json with profile information    
     let configData: any = profile;
-    configData.created = new Date(profile.created).toISOString(),
-    configData.lastModified = new Date().toISOString(),
+    configData.createdAt = new Date(profile.createdAt).toISOString(),
+    configData.updatedAt = new Date().toISOString(),
     configData.status = "READY";
 
     await fsPromises.writeFile(

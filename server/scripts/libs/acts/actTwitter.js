@@ -50,6 +50,11 @@ export async function loginTwitter(page, config) {
         }
         console.log("Checking 01 .....");
         await act.pause(3000);
+        await page.focus("input[autocomplete='current-password']");
+        await page.keyboard.down('Control');
+        await page.keyboard.press('A');
+        await page.keyboard.up('Control');
+        await page.keyboard.press('Delete'); // Or 'Backspace'        
         await act.type(
             page,
             "//input[@autocomplete='current-password']",

@@ -23,8 +23,8 @@ export const tasks = pgTable("tasks", {
   script: json("script_data"), // Full script object from API
   request: json("request"), // Request data from Task Center
   response: json("response"), // Response data from Task Center
-  created: timestamp("created").notNull(),
-  lastUpdated: timestamp("last_updated"),
+  createdAt: timestamp("created_at").notNull(),
+  updatedAt: timestamp("updated_at"),
 });
 
 // Profiles (stored locally)
@@ -49,20 +49,17 @@ export const profiles = pgTable("browser_profiles", {
   proxyPassword: text("proxy_password"),
   customField: json("custom_field"),
   status: text("status").notNull().default("READY"), // READY, RUNNING, COMPLETED, FAILED
-  created: timestamp("created").notNull(),
-  lastUsed: timestamp("last_used"),
+  createdAt: timestamp("created_at").notNull(),
+  updatedAt: timestamp("updated_at"),
 });
 
-export const insertTaskSchema = createInsertSchema(tasks).omit({
-  created: true,
-  lastUpdated: true,
-});
+export const insertTaskSchema = createInsertSchema(tasks);
 
 export const insertProfileSchema = createInsertSchema(
   profiles,
 ).omit({
-  created: true,
-  lastUsed: true,
+  createdAt: true,
+  updatedAt: true,
 });
 
 export type InsertTask = z.infer<typeof insertTaskSchema>;

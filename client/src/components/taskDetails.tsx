@@ -35,8 +35,8 @@ interface Task {
   script: unknown;
   request: unknown;
   response: unknown;
-  created: Date;
-  lastUpdated: Date | null;
+  createdAt: Date;
+  updatedAt: Date | null;
 }
 
 interface TaskDetailsModalProps {
@@ -264,7 +264,7 @@ const TaskDetailsModal = ({ task, isOpen, onClose }: TaskDetailsModalProps) => {
                   Created
                 </label>
                 <p className="text-sm text-gray-600">
-                  {new Date(task.created).toLocaleString("en-US", {
+                  {new Date(task.createdAt).toLocaleString("en-US", {
                     year: "numeric",
                     month: "short",
                     day: "numeric",
@@ -273,23 +273,24 @@ const TaskDetailsModal = ({ task, isOpen, onClose }: TaskDetailsModalProps) => {
                   })}
                 </p>
               </div>
-              {task.lastUpdated && (
-                <div>
-                  <label className="text-sm font-medium text-gray-500 flex items-center gap-1">
-                    <Clock className="h-4 w-4" />
-                    Last Updated
-                  </label>
-                  <p className="text-sm text-gray-600">
-                    {new Date(task.lastUpdated).toLocaleString("en-US", {
-                      year: "numeric",
-                      month: "short",
-                      day: "numeric",
-                      hour: "2-digit",
-                      minute: "2-digit",
-                    })}
-                  </p>
-                </div>
-              )}
+              <div>
+                <label className="text-sm font-medium text-gray-500 flex items-center gap-1">
+                  <Clock className="h-4 w-4" />
+                  Last Updated
+                </label>
+                <p className="text-sm text-gray-600">
+                  {task.updatedAt 
+                    ? new Date(task.updatedAt).toLocaleString("en-US", {
+                        year: "numeric",
+                        month: "short",
+                        day: "numeric",
+                        hour: "2-digit",
+                        minute: "2-digit",
+                      })
+                    : ""
+                  }
+                </p>
+              </div>
             </div>
           </TabsContent>
 
@@ -344,8 +345,8 @@ const TaskDetailsModal = ({ task, isOpen, onClose }: TaskDetailsModalProps) => {
               scriptData: task.script,
               request: task.request,
               response: task.response,
-              created: task.created,
-              lastUpdated: task.lastUpdated,
+              createdAt: task.createdAt,
+              updatedAt: task.updatedAt,
             }} />
           </TabsContent>
         </Tabs>
