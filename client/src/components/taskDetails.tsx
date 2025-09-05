@@ -23,6 +23,7 @@ import { ProfileAssignment } from './profileAssignment';
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import JSONEditor, { JSONEditorMode, JSONEditorOptions } from 'jsoneditor';
 import 'jsoneditor/dist/jsoneditor.css';
+import { useTheme } from "@/contexts/ThemeContext";
 
 interface Task {
   id: number;
@@ -48,6 +49,7 @@ interface TaskDetailsModalProps {
 export const JsonDataEditor = ({ data }: { data: unknown }) => {
   const containerRef = useRef<HTMLDivElement>(null);
   const editorRef = useRef<JSONEditor | null>(null);
+  const { theme } = useTheme();
 
   useEffect(() => {
     if (containerRef.current && !editorRef.current) {
@@ -62,6 +64,22 @@ export const JsonDataEditor = ({ data }: { data: unknown }) => {
 
       editorRef.current = new JSONEditor(containerRef.current, options);
       editorRef.current.set(data);
+      
+      // Apply dark theme class to container and JSONEditor element
+      if (theme === 'dark') {
+        containerRef.current.classList.add('jsoneditor-dark');
+        console.log('TaskDetails: Applied dark theme to container');
+        // Wait for JSONEditor to render then apply class
+        setTimeout(() => {
+          const jsonEditorElement = containerRef.current?.querySelector('.jsoneditor');
+          if (jsonEditorElement) {
+            jsonEditorElement.classList.add('jsoneditor-dark');
+            console.log('TaskDetails: Applied dark theme to JSONEditor element');
+          } else {
+            console.log('TaskDetails: JSONEditor element not found');
+          }
+        }, 100);
+      }
     }
 
     return () => {
@@ -78,7 +96,23 @@ export const JsonDataEditor = ({ data }: { data: unknown }) => {
     }
   }, [data]);
 
-  return <div ref={containerRef} className="h-full min-h-[400px] max-h-[60vh] overflow-auto border rounded-md" />;
+  useEffect(() => {
+    // Update theme when it changes
+    if (containerRef.current && editorRef.current) {
+      const jsonEditorElement = containerRef.current.querySelector('.jsoneditor');
+      if (jsonEditorElement) {
+        if (theme === 'dark') {
+          containerRef.current.classList.add('jsoneditor-dark');
+          jsonEditorElement.classList.add('jsoneditor-dark');
+        } else {
+          containerRef.current.classList.remove('jsoneditor-dark');
+          jsonEditorElement.classList.remove('jsoneditor-dark');
+        }
+      }
+    }
+  }, [theme]);
+
+  return <div ref={containerRef} className={`h-full min-h-[400px] max-h-[60vh] overflow-auto border rounded-md ${theme === 'dark' ? 'dark:border-gray-600' : 'border-gray-200'}`} />;
 };
 
 const TaskDetailsModal = ({ task, isOpen, onClose }: TaskDetailsModalProps) => {

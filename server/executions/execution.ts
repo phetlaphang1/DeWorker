@@ -271,8 +271,6 @@ export async function executeScript(
         duration: 0,
         timestamp: new Date().toISOString(),
         browserType: "puppeteer" as const,
-        profileId: config.profileId,
-        profileName: config.profile.name,
         error: (error as Error).message,        
       };
     }

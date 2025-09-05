@@ -8,29 +8,32 @@ import LoginPage from './pages/login';
 import DashboardPage from './pages/dashboard';
 import NotFoundPage from './pages/not-found';
 import { RequireAuth } from '@/components/requireAuth';
+import { ThemeProvider } from '@/contexts/ThemeContext';
 
 export default function App() {
   return (
-    <QueryClientProvider client={queryClient}>
-      <TooltipProvider>
-        <Toaster />
-        <Router>
-          <AuthProvider>
-            <Routes>
-              <Route path="/login" element={<LoginPage />} />
-              <Route 
-                path="/*" 
-                element={
-                  <RequireAuth>
-                    <DashboardPage />
-                  </RequireAuth>
-                } 
-              />
-              <Route path="*" element={<NotFoundPage />} />
-            </Routes>
-          </AuthProvider>
-        </Router>
-      </TooltipProvider>
-    </QueryClientProvider>
+    <ThemeProvider>
+      <QueryClientProvider client={queryClient}>
+        <TooltipProvider>
+          <Toaster />
+          <Router>
+            <AuthProvider>
+              <Routes>
+                <Route path="/login" element={<LoginPage />} />
+                <Route 
+                  path="/*" 
+                  element={
+                    <RequireAuth>
+                      <DashboardPage />
+                    </RequireAuth>
+                  } 
+                />
+                <Route path="*" element={<NotFoundPage />} />
+              </Routes>
+            </AuthProvider>
+          </Router>
+        </TooltipProvider>
+      </QueryClientProvider>
+    </ThemeProvider>
   );
 }

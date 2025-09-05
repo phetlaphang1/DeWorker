@@ -2,7 +2,7 @@ import path from "path";
 import * as gen from "#gen";
 import * as act from "#act";
 import * as twt from "#actTwitter";
-
+let res = {}; 
 export async function twtAction(page, config){    
     // Before 
     req = gen.getRequestFromConfig(config);
@@ -18,7 +18,11 @@ export async function twtAction(page, config){
     // After           
     const N8N_ROXANE_URL = 'https://n8n.roxane.one/webhook/459504fa-ac07-4b1f-b335-f8deef0e9718';                               
     const n8nResult = await postResultToN8N(N8N_ROXANE_URL, req.comment_task_id, newPostURL);    
-    await postToTaskCenter(username, config.taskId, req.comment_task_id, newPostURL, n8nResult);    
+    // await postToTaskCenter(username, config.taskId, req.comment_task_id, newPostURL, n8nResult);   
+    res.postURL = newPostURL;
+    res.postResultToN8N = n8nResult;
+    return res;
+    
 }
 
 async function uploadImage(page, imageURL, taskPath){

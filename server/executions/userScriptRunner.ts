@@ -157,8 +157,6 @@ export async function runUserScript(
       duration,
       timestamp: new Date().toISOString(),
       browserType: "puppeteer",
-      profileId: config.profileId,
-      profileName: config.profile.name,
       details: resultDetail
     };
   } catch (scriptError) {
@@ -173,18 +171,17 @@ export async function runUserScript(
       console.log(errorStack);
     }
 
+    const errorScreenhotName = `error_${getTimeStamp()}.png`;
+    const errorScreenshotPath = path.join(
+      taskPath,
+      "output",
+      errorScreenhotName,
+    );
+
     // Capture error screenshot to output folder
     try {
       if (browser && browser.pages && page) {       
         if (page && !page.isClosed()) {
-         
-          const errorScreenhotName = `error_${getTimeStamp()}.png`;
-          const errorScreenshotPath = path.join(
-            taskPath,
-            "output",
-            errorScreenhotName,
-          );
-
           // Ensure output directory exists then take screenshot
           await fs.mkdir(path.dirname(errorScreenshotPath), {
             recursive: true,
@@ -197,53 +194,56 @@ export async function runUserScript(
           console.log(
             `${logPrefix} Error screenshot saved to ${errorScreenshotPath}`,
           );
-
-          // Sendinng error and image to N8N_ROXANE
-          if(config.type == 'task'){                                      
-            const resultData = {
-                taskId: config?.task?.id,
-                scriptId: config?.task?.scriptId,
-                profileId: config?.task?.profileId,                
-                workerId: process.env.TASK_CENTER_USER_ID,
-                subWorkerId: config?.task?.subWorkerId,
-                twitterAccount: (config?.profile?.customField as any)?.twitter_account.username || "",                                 
-                status: 'error',
-                errorScreenshot: errorScreenhotName,
-                message: errorMessage,
-            };                        
-            const imageData = await fs.readFile(errorScreenshotPath);
-        
-            const formData = new FormDataPackage();
-            formData.append('result', JSON.stringify(resultData));
-            formData.append('image', imageData, {
-                filename: path.basename(errorScreenhotName),
-                contentType: 'image/png'
-            });
-            
-            const headers = {
-                ...formData.getHeaders()
-            };
-
-            let N8N_ROXANE_URL;
-            const profileN8N = (config.profile.customField as any).n8n_roxane_url;
-            if(profileN8N){
-              N8N_ROXANE_URL =  profileN8N;    
-            }else{
-              N8N_ROXANE_URL = ERROR_N8N_ROXANE_URL;
-            }
-
-            console.log(`Sending error to N8N: ${N8N_ROXANE_URL}`);
-
-            const res = await axios.post(N8N_ROXANE_URL, formData, { headers });        
-            console.log(JSON.stringify(res.data));
-          }
-                                  
         }
       }
     } catch (screenshotError: any) {
       console.log(
         `${logPrefix} Failed to capture error screenshot: ${screenshotError.message}`,
       );
+    }
+
+    // Sendinng error and image to N8N_ROXANE
+    try {      
+      if(config.type == 'task'){                                      
+        const resultData = {
+            taskId: config?.task?.id,
+            scriptId: config?.task?.scriptId,
+            profileId: config?.task?.profileId,                
+            workerId: process.env.TASK_CENTER_USER_ID,
+            subWorkerId: config?.task?.subWorkerId,
+            twitterAccount: (config?.profile?.customField as any)?.twitter_account.username || "",                                 
+            status: 'error',
+            errorScreenshot: errorScreenhotName,
+            message: errorMessage,
+        };                        
+        const imageData = await fs.readFile(errorScreenshotPath);
+    
+        const formData = new FormDataPackage();
+        formData.append('result', JSON.stringify(resultData));
+        formData.append('image', imageData, {
+            filename: path.basename(errorScreenhotName),
+            contentType: 'image/png'
+        });
+        
+        const headers = {
+            ...formData.getHeaders()
+        };
+
+        let N8N_ROXANE_URL;
+        const profileN8N = (config.profile.customField as any).n8n_roxane_url;
+        if(profileN8N){
+          N8N_ROXANE_URL =  profileN8N;    
+        }else{
+          N8N_ROXANE_URL = ERROR_N8N_ROXANE_URL;
+        }
+
+        console.log(`Sending error to N8N: ${N8N_ROXANE_URL}`);
+
+        const res = await axios.post(N8N_ROXANE_URL, formData, { headers });        
+        console.log(JSON.stringify(res.data));
+      }
+    } catch (error: any) {
+      console.log(`Failed to send error to N8N: ${error.message}`);
     }
 
     // Return error result instead of throwing
@@ -253,8 +253,6 @@ export async function runUserScript(
       duration: Date.now() - (Date.now()), // Will be 0 for errors
       timestamp: getTimeStamp(),
       browserType: "puppeteer",
-      profileId: config.profileId,
-      profileName: config.profile.name,
       details: errorStack,
       error: errorMessage,
     };

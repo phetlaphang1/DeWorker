@@ -19,7 +19,7 @@ export async function twtReading(page, config) {
 
     // After            
     const N8N_ROXANE_URL = 'https://n8n.roxane.one/webhook/3af47a61-00c2-4233-a4c8-54ef3c7644e1';                               
-    res.post_result = await gen.postToWebhook(N8N_ROXANE_URL, res);
+    res.postResultToN8N = await gen.postToWebhook(N8N_ROXANE_URL, res);
     
     return res;
 }

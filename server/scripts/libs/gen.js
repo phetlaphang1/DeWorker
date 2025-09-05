@@ -79,7 +79,7 @@ export async function deleteFile(filepath) {
 export async function postToWebhook(url, postData) {
     try {                          
         console.log("Posting to webhook:", url);
-        console.log("Post data:", JSON.stringify(postData, null, 2));
+        // console.log("Post data:", JSON.stringify(postData, null, 2));
         
         const response = await fetch(url, {
             method: 'POST',
@@ -90,9 +90,9 @@ export async function postToWebhook(url, postData) {
         });
 
         // Log response details
-        console.log("Response status:", response.status);
-        console.log("Response status text:", response.statusText);
-        console.log("Response headers:", Object.fromEntries(response.headers.entries()));
+        // console.log("Response status:", response.status);
+        // console.log("Response status text:", response.statusText);
+        // console.log("Response headers:", Object.fromEntries(response.headers.entries()));
         
         // Check if the request was successful
         if (response.ok) {

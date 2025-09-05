@@ -42,6 +42,7 @@ import 'jsoneditor/dist/jsoneditor.css';
 import { useToast } from "@/hooks/use-toast";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { apiRequest } from "@/libs/queryClient";
+import { useTheme } from "@/contexts/ThemeContext";
 
 interface ProfileDetailsModalProps {
   profileData: any;
@@ -60,11 +61,12 @@ interface Task {
 const CustomFieldEditor = ({ value, onChange }: { value: string; onChange: (value: string) => void }) => {
   const containerRef = useRef<HTMLDivElement>(null);
   const editorRef = useRef<JSONEditor | null>(null);
+  const { theme } = useTheme();
 
   useEffect(() => {
     if (containerRef.current && !editorRef.current) {
       const options: JSONEditorOptions = {
-        mode: 'code' as JSONEditorMode,
+        mode: theme === 'dark' ? 'tree' as JSONEditorMode : 'code' as JSONEditorMode,
         modes: ['tree', 'view', 'form', 'code', 'text'] as JSONEditorMode[],
         search: true,
         history: true,
@@ -84,6 +86,18 @@ const CustomFieldEditor = ({ value, onChange }: { value: string; onChange: (valu
 
       editorRef.current = new JSONEditor(containerRef.current, options);
       
+      // Set initial theme after editor is created
+      setTimeout(() => {
+        const aceEditor = (editorRef.current as any)?.aceEditor;
+        if (aceEditor) {
+          aceEditor.setTheme(theme === 'dark' ? 'ace/theme/monokai' : 'ace/theme/textmate');
+          aceEditor.setFontSize(14);
+          aceEditor.setShowPrintMargin(false);
+          aceEditor.setHighlightActiveLine(true);
+          console.log('ProfileDetails: Applied initial theme to Ace Editor');
+        }
+      }, 100);
+      
       // Set initial value
       try {
         const initialData = value ? JSON.parse(value) : {};
@@ -99,7 +113,7 @@ const CustomFieldEditor = ({ value, onChange }: { value: string; onChange: (valu
         editorRef.current = null;
       }
     };
-  }, []);
+  }, [theme]);
 
   useEffect(() => {
     if (editorRef.current && value) {
@@ -116,7 +130,60 @@ const CustomFieldEditor = ({ value, onChange }: { value: string; onChange: (valu
     }
   }, [value]);
 
-  return <div ref={containerRef} className="h-full min-h-[400px] max-h-[50vh] overflow-auto border rounded-md" />;
+  useEffect(() => {
+    // Update theme when it changes - wait for JSONEditor to be initialized
+    if (containerRef.current && editorRef.current) {
+      setTimeout(() => {
+        const jsonEditorElement = containerRef.current?.querySelector('.jsoneditor');
+        if (jsonEditorElement && containerRef.current) {
+          if (theme === 'dark') {
+            containerRef.current.classList.add('jsoneditor-dark');
+            jsonEditorElement.classList.add('jsoneditor-dark');
+            console.log('ProfileDetails: Theme change - applied dark theme');
+            
+            // Switch to tree mode for better visibility in dark theme
+            if (editorRef.current) {
+              try {
+                editorRef.current.setMode('tree');
+                console.log('ProfileDetails: Switched to tree mode for dark theme');
+              } catch (e) {
+                console.log('ProfileDetails: Failed to switch mode:', e);
+              }
+            }
+            
+            // Also apply to any nested elements that might need it
+            const allElements = containerRef.current?.querySelectorAll('*');
+            allElements?.forEach(el => {
+              if (el.classList.contains('ace_editor') || el.classList.contains('ace_content')) {
+                el.classList.add('jsoneditor-dark');
+              }
+            });
+          } else {
+            containerRef.current.classList.remove('jsoneditor-dark');
+            jsonEditorElement.classList.remove('jsoneditor-dark');
+            console.log('ProfileDetails: Theme change - removed dark theme');
+            
+            // Switch to code mode for light theme
+            if (editorRef.current) {
+              try {
+                editorRef.current.setMode('code');
+                console.log('ProfileDetails: Switched to code mode for light theme');
+              } catch (e) {
+                console.log('ProfileDetails: Failed to switch mode:', e);
+              }
+            }
+            
+            const allElements = containerRef.current?.querySelectorAll('*');
+            allElements?.forEach(el => {
+              el.classList.remove('jsoneditor-dark');
+            });
+          }
+        }
+      }, 100);
+    }
+  }, [theme]);
+
+  return <div ref={containerRef} className={`h-full min-h-[400px] max-h-[50vh] overflow-auto border rounded-md ${theme === 'dark' ? 'dark:border-gray-600' : 'border-gray-200'}`} />;
 };
 
 export default function ProfileDetailsModal({

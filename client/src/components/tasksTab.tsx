@@ -916,15 +916,15 @@ export default function TasksPanel({
           </Button>
         </div>
       ) : (
-        <div className="bg-white rounded-lg border border-gray-200 overflow-hidden overflow-x-auto">
+        <div className="bg-white dark:bg-gray-800 rounded-lg border border-gray-200 dark:border-gray-700 overflow-hidden overflow-x-auto">
           <Table>
             <TableHeader>
-              <TableRow className="bg-gray-50 h-6">
+              <TableRow className="bg-gray-50 dark:bg-gray-900 h-6">
                 <TableHead className="w-[50px] py-1">
                   <button
                     onClick={() => handleSort('id')}
                     className={`flex items-center space-x-1 hover:text-blue-600 transition-colors ${
-                      sortBy === 'id' ? 'text-blue-600 font-semibold' : 'text-gray-700 hover:bg-blue-50'
+                      sortBy === 'id' ? 'text-blue-600 font-semibold' : 'text-gray-700 dark:text-gray-300 hover:bg-blue-50 dark:hover:bg-gray-700'
                     } p-1 rounded`}
                   >
                     <span>ID</span>
@@ -939,7 +939,7 @@ export default function TasksPanel({
                   <button
                     onClick={() => handleSort('name')}
                     className={`flex items-center space-x-1 hover:text-blue-600 transition-colors ${
-                      sortBy === 'name' ? 'text-blue-600 font-semibold' : 'text-gray-700 hover:bg-blue-50'
+                      sortBy === 'name' ? 'text-blue-600 font-semibold' : 'text-gray-700 dark:text-gray-300 hover:bg-blue-50 dark:hover:bg-gray-700'
                     } p-1 rounded`}
                   >
                     <span>Name</span>
@@ -954,7 +954,7 @@ export default function TasksPanel({
                   <button
                     onClick={() => handleSort('profile')}
                     className={`flex items-center space-x-1 hover:text-blue-600 transition-colors ${
-                      sortBy === 'profile' ? 'text-blue-600 font-semibold' : 'text-gray-700 hover:bg-blue-50'
+                      sortBy === 'profile' ? 'text-blue-600 font-semibold' : 'text-gray-700 dark:text-gray-300 hover:bg-blue-50 dark:hover:bg-gray-700'
                     } p-1 rounded`}
                   >
                     <span>Profile</span>
@@ -969,7 +969,7 @@ export default function TasksPanel({
                   <button
                     onClick={() => handleSort('script')}
                     className={`flex items-center space-x-1 hover:text-blue-600 transition-colors ${
-                      sortBy === 'script' ? 'text-blue-600 font-semibold' : 'text-gray-700 hover:bg-blue-50'
+                      sortBy === 'script' ? 'text-blue-600 font-semibold' : 'text-gray-700 dark:text-gray-300 hover:bg-blue-50 dark:hover:bg-gray-700'
                     } p-1 rounded`}
                   >
                     <span>Script</span>
@@ -980,12 +980,12 @@ export default function TasksPanel({
                     )}
                   </button>
                 </TableHead>
-                <TableHead className="w-[200px] text-gray-500 py-1">Executions</TableHead>
+                <TableHead className="w-[200px] text-gray-500 dark:text-gray-400 py-1">Executions</TableHead>
                 <TableHead className="w-[50px] py-1">
                   <button
                     onClick={() => handleSort('status')}
                     className={`flex items-center space-x-1 hover:text-blue-600 transition-colors ${
-                      sortBy === 'status' ? 'text-blue-600 font-semibold' : 'text-gray-700 hover:bg-blue-50'
+                      sortBy === 'status' ? 'text-blue-600 font-semibold' : 'text-gray-700 dark:text-gray-300 hover:bg-blue-50 dark:hover:bg-gray-700'
                     } p-1 rounded`}
                   >
                     <span>Status</span>
@@ -1003,7 +1003,7 @@ export default function TasksPanel({
               {paginatedTasks.map((task, index) => (
                 <TableRow
                   key={task.id}
-                  className={`hover:bg-gray-100 h-6 ${index % 2 === 0 ? "bg-white" : "bg-gray-50"}`}
+                  className={`hover:bg-gray-100 dark:hover:bg-gray-700 h-6 ${index % 2 === 0 ? "bg-white dark:bg-gray-800" : "bg-gray-50 dark:bg-gray-900"}`}
                 >
                   <TableCell className="font-medium text-sm py-1">
                     <button
@@ -1045,7 +1045,7 @@ export default function TasksPanel({
                     <div className="max-w-md">
                       <button
                         onClick={() => handleScriptClick(task)}
-                        className="font-medium hover:underline cursor-pointer truncate text-left text-blue-600 hover:text-blue-800"
+                        className="font-medium hover:underline cursor-pointer truncate text-left text-blue-600 hover:text-blue-800 dark:text-blue-400 dark:hover:text-blue-300"
                         title={((task as any).script?.name) || 'View script'}
                       >
                         {((task as any).script?.name) || "No Script"}
@@ -1058,8 +1058,8 @@ export default function TasksPanel({
                         <div 
                           className={`h-8 w-8 p-0 flex items-center justify-center rounded ${
                             (task.profile as any)?.isIncognito
-                              ? "text-blue-600 bg-blue-50"
-                              : "text-gray-600 bg-gray-50"
+                              ? "text-blue-600 bg-transparent"
+                              : "text-gray-600 dark:text-gray-400 bg-transparent"
                           }`}
                           title={(task.profile as any)?.isIncognito ? "Incognito profile" : "Regular profile"}
                         >
@@ -1069,8 +1069,8 @@ export default function TasksPanel({
                       <div 
                         className={`h-8 w-8 p-0 flex items-center justify-center rounded ${
                           (task.profile as any)?.isHeadless
-                            ? "text-blue-600 bg-blue-50"
-                            : "text-gray-600 bg-gray-50"
+                            ? "text-blue-600 bg-transparent"
+                            : "text-gray-600 dark:text-gray-400 bg-transparent"
                         }`}
                         title={(task.profile as any)?.isHeadless ? "Headless profile" : "Regular profile"}
                       >
@@ -1134,7 +1134,7 @@ export default function TasksPanel({
                       
                       {/* Last execution time from log */}
                       {lastExecutionTimes.get(task.id) && (
-                        <div className="text-xs text-gray-500 ml-2">
+                        <div className="text-xs text-gray-500 dark:text-gray-400 ml-2">
                           {formatExecutionTimeAgo(lastExecutionTimes.get(task.id)!)}
                         </div>
                       )}

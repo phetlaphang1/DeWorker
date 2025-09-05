@@ -7,9 +7,12 @@ import {
   ChevronLeft,
   ChevronRight,
   LogOut,
+  Sun,
+  Moon,
 } from "lucide-react";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
+import { useTheme } from "@/contexts/ThemeContext";
 
 interface SidebarProps {
   activeTab: "tasks" | "profiles" | "settings";
@@ -29,21 +32,22 @@ export default function Sidebar({
   runningProfileCount,
 }: SidebarProps) {
   const [isCollapsed, setIsCollapsed] = useState(false);
+  const { theme, toggleTheme } = useTheme();
 
   return (
     <div
-      className={`${isCollapsed ? "w-20" : "w-64"} bg-white border-r border-gray-200 flex flex-col transition-all duration-300`}
+      className={`${isCollapsed ? "w-20" : "w-64"} bg-white dark:bg-gray-900 border-r border-gray-200 dark:border-gray-700 flex flex-col transition-all duration-300`}
     >
       {/* Header */}
-      <div className="p-6 border-b border-gray-200 relative">
+      <div className="p-6 border-b border-gray-200 dark:border-gray-700 relative">
         <div className="flex items-center space-x-3">
           
           {!isCollapsed && (
             <div>
-              <h1 className="text-xl font-semibold ">
+              <h1 className="text-xl font-semibold text-gray-900 dark:text-white">
                 Worker
               </h1>
-              <p className="text-sm">
+              <p className="text-sm text-gray-600 dark:text-gray-400">
                 Task & Profile Management
               </p>
             </div>
@@ -65,7 +69,7 @@ export default function Sidebar({
                   className={`w-full flex items-center px-3 py-2 text-sm font-medium rounded-md ${
                     activeTab === "tasks"
                       ? "bg-primary text-white"
-                      : "text-gray-600 hover:bg-gray-50"
+                      : "text-gray-600 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-800"
                   } ${isCollapsed ? "justify-center" : ""}`}
                   title={isCollapsed ? "Tasks" : ""}
                 >
@@ -99,7 +103,7 @@ export default function Sidebar({
                   className={`w-full flex items-center px-3 py-2 text-sm font-medium rounded-md ${
                     activeTab === "profiles"
                       ? "bg-primary text-white"
-                      : "text-gray-600 hover:bg-gray-50"
+                      : "text-gray-600 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-800"
                   } ${isCollapsed ? "justify-center" : ""}`}
                   title={isCollapsed ? "Profiles" : ""}
                 >
@@ -131,7 +135,7 @@ export default function Sidebar({
                   className={`w-full flex items-center px-3 py-2 text-sm font-medium rounded-md ${
                     activeTab === "settings"
                       ? "bg-primary text-white"
-                      : "text-gray-600 hover:bg-gray-50"
+                      : "text-gray-600 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-800"
                   } ${isCollapsed ? "justify-center" : ""}`}
                   title={isCollapsed ? "Settings" : ""}
                 >
@@ -149,7 +153,7 @@ export default function Sidebar({
               <li>
                 <button
                   onClick={() => setIsCollapsed(!isCollapsed)}
-                  className={`w-full flex items-center px-3 py-2 text-sm font-medium rounded-md text-gray-600 hover:bg-gray-50 ${isCollapsed ? "justify-center" : ""}`}
+                  className={`w-full flex items-center px-3 py-2 text-sm font-medium rounded-md text-gray-600 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-800 ${isCollapsed ? "justify-center" : ""}`}
                   title={isCollapsed ? "Expand Sidebar" : "Collapse Sidebar"}
                 >
                   {isCollapsed ? (
@@ -169,8 +173,28 @@ export default function Sidebar({
         </div>
       </nav>
 
+      {/* Theme Toggle Section */}
+      <div className="p-4 border-t border-gray-200 dark:border-gray-700">
+        <ul>
+          <li>
+            <button
+              onClick={toggleTheme}
+              className={`w-full flex items-center px-3 py-2 text-sm font-medium rounded-md text-gray-600 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-800 ${isCollapsed ? "justify-center" : ""}`}
+              title={isCollapsed ? (theme === 'light' ? "Switch to Dark Mode" : "Switch to Light Mode") : ""}
+            >
+              {theme === 'light' ? (
+                <Moon className={`w-6 h-6 ${isCollapsed ? "" : "mr-3"}`} />
+              ) : (
+                <Sun className={`w-6 h-6 ${isCollapsed ? "" : "mr-3"}`} />
+              )}
+              {!isCollapsed && (theme === 'light' ? "Dark Mode" : "Light Mode")}
+            </button>
+          </li>
+        </ul>
+      </div>
+
       {/* Logout Section */}
-      <div className="p-4 border-t border-gray-200">
+      <div className="p-4 border-t border-gray-200 dark:border-gray-700">
         <ul>
           <li>
             <button
@@ -178,7 +202,7 @@ export default function Sidebar({
                 localStorage.removeItem('token');
                 window.location.href = '/login';
               }}
-              className={`w-full flex items-center px-3 py-2 text-sm font-medium rounded-md text-gray-600 hover:bg-gray-50 ${isCollapsed ? "justify-center" : ""}`}
+              className={`w-full flex items-center px-3 py-2 text-sm font-medium rounded-md text-gray-600 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-800 ${isCollapsed ? "justify-center" : ""}`}
               title={isCollapsed ? "Logout" : ""}
             >
               <LogOut className={`w-6 h-6 ${isCollapsed ? "" : "mr-3"}`} />
@@ -190,13 +214,13 @@ export default function Sidebar({
 
       {/* Connection Status */}
       {!isCollapsed && (
-        <div className="p-4 border-t border-gray-200 bg-gray-50">
+        <div className="p-4 border-t border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-800">
           <div className="flex items-center justify-between text-sm">
             <div className="flex items-center space-x-2">
               <div className="w-2 h-2 bg-accent rounded-full animate-pulse"></div>
-              <span className="text-secondary">Task Center Connected</span>
+              <span className="text-secondary dark:text-gray-300">Task Center Connected</span>
             </div>
-            <span className="text-xs text-gray-400">2min ago</span>
+            <span className="text-xs text-gray-400 dark:text-gray-500">2min ago</span>
           </div>
         </div>
       )}

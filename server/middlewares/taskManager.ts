@@ -63,7 +63,7 @@ export async function loaddAllTasksFromCenter() {
 
       const tasks = await storage.getTasks();
       tasks.sort((a: any, b: any) => a.id - b.id);
-      console.log("Tasks loaded from Task Center:", tasks.length);
+      // console.log("Tasks loaded from Task Center:", tasks.length);
       return tasks;
     } catch (error) {
       console.log(`Failed to fetch task from Task Center`);

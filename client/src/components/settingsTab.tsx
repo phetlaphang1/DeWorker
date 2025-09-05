@@ -166,16 +166,16 @@ export default function SettingsPanel({
           value="general" 
           className="
             flex items-center gap-2 justify-start px-4 py-3 w-32
-            bg-gray-50 border-r border-gray-200 
-            hover:bg-gray-100 
-            data-[state=active]:bg-white 
+            bg-gray-50 dark:bg-gray-700 border-r border-gray-200 dark:border-gray-600
+            hover:bg-gray-100 dark:hover:bg-gray-600
+            data-[state=active]:bg-white dark:data-[state=active]:bg-gray-800
             data-[state=active]:shadow-none
-            data-[state=active]:text-blue-600
+            data-[state=active]:text-blue-600 dark:data-[state=active]:text-blue-400
             rounded-none
             transition-all duration-200 ease-in-out
             relative
-            text-sm font-medium text-gray-600
-            hover:text-gray-900
+            text-sm font-medium text-gray-600 dark:text-gray-300
+            hover:text-gray-900 dark:hover:text-white
           "
         >
           <Settings className="h-4 w-4" />
@@ -185,16 +185,16 @@ export default function SettingsPanel({
           value="tasks" 
           className="
             flex items-center gap-2 justify-start px-4 py-3 w-28
-            bg-gray-50 border-r border-gray-200 
-            hover:bg-gray-100 
-            data-[state=active]:bg-white 
+            bg-gray-50 dark:bg-gray-700 border-r border-gray-200 dark:border-gray-600
+            hover:bg-gray-100 dark:hover:bg-gray-600
+            data-[state=active]:bg-white dark:data-[state=active]:bg-gray-800
             data-[state=active]:shadow-none
-            data-[state=active]:text-blue-600
+            data-[state=active]:text-blue-600 dark:data-[state=active]:text-blue-400
             rounded-none
             transition-all duration-200 ease-in-out
             relative
-            text-sm font-medium text-gray-600
-            hover:text-gray-900
+            text-sm font-medium text-gray-600 dark:text-gray-300
+            hover:text-gray-900 dark:hover:text-white
           "
         >
           <ListTodo className="h-4 w-4" />
@@ -204,16 +204,16 @@ export default function SettingsPanel({
           value="profiles" 
           className="
             flex items-center gap-2 justify-start px-4 py-3 w-32
-            bg-gray-50 
-            hover:bg-gray-100 
-            data-[state=active]:bg-white 
+            bg-gray-50 dark:bg-gray-700
+            hover:bg-gray-100 dark:hover:bg-gray-600
+            data-[state=active]:bg-white dark:data-[state=active]:bg-gray-800
             data-[state=active]:shadow-none
-            data-[state=active]:text-blue-600
+            data-[state=active]:text-blue-600 dark:data-[state=active]:text-blue-400
             rounded-none
             transition-all duration-200 ease-in-out
             relative
-            text-sm font-medium text-gray-600
-            hover:text-gray-900
+            text-sm font-medium text-gray-600 dark:text-gray-300
+            hover:text-gray-900 dark:hover:text-white
           "
         >
           <Users className="h-4 w-4" />
@@ -223,7 +223,7 @@ export default function SettingsPanel({
       
       <TabsContent value="general" className="space-y-4">
         {/* System Status Panel */}
-        <Card className="space-y-2">
+        <Card className="space-y-2 dark:bg-gray-800 dark:border-gray-700">
           <CardHeader className="flex flex-row items-center space-y-2 pb-2 gap-4">
             <CardTitle className="flex items-center gap-2">
               <Activity className="h-5 w-5" />
@@ -259,7 +259,7 @@ export default function SettingsPanel({
         </Card>
 
         {/* System Management Panel */}
-        <Card className="space-y-2">
+        <Card className="space-y-2 dark:bg-gray-800 dark:border-gray-700">
           <CardHeader className="flex flex-row items-center space-y-2 pb-2 gap-4">
             <CardTitle className="flex items-center gap-2">
               <Chrome className="h-5 w-5" />
@@ -295,7 +295,7 @@ export default function SettingsPanel({
       </TabsContent>
       
       <TabsContent value="tasks" className="space-y-4">
-        <Card className="space-y-2">
+        <Card className="space-y-2 dark:bg-gray-800 dark:border-gray-700">
           <CardHeader className="flex flex-row items-center space-y-2 pb-2 gap-4">
             <CardTitle className="flex items-center gap-2">
               <ListTodo className="h-5 w-5" />
@@ -365,7 +365,7 @@ export default function SettingsPanel({
       
       <TabsContent value="profiles" className="space-y-4">
         {/* Auto Run Panel */}
-        <Card className="space-y-2">
+        <Card className="space-y-2 dark:bg-gray-800 dark:border-gray-700">
           <CardHeader className="flex flex-row items-center space-y-2 pb-2 gap-4">
             <CardTitle className="flex items-center gap-2">
               <Users className="h-5 w-5" />
@@ -433,7 +433,7 @@ export default function SettingsPanel({
         </Card>
 
         {/* Twitter Panel */}
-        <Card className="space-y-2">
+        <Card className="space-y-2 dark:bg-gray-800 dark:border-gray-700">
           <CardHeader className="flex flex-row items-center space-y-2 pb-2 gap-4">
             <CardTitle className="flex items-center gap-2">
               <Users className="h-5 w-5" />
