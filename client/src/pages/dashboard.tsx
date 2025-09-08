@@ -4,17 +4,19 @@ import Sidebar from "@/components/sidebar";
 import TasksPanel from "@/components/tasksTab";
 import ProfilesPanel from "@/components/profilesTab";
 import SettingsPanel from "@/components/settingsTab";
+import TwtCaringTab from "@/components/twtCaringTab";
 import { Button } from "@/components/ui/button";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { api } from "@/libs/api";
 import { useToast } from "@/hooks/use-toast";
 
-type ActiveTab = "tasks" | "profiles" | "settings";
+type ActiveTab = "tasks" | "profiles" | "settings" | "twitter-caring";
 
 export default function Dashboard() {
   const [activeTab, setActiveTab] = useState<ActiveTab>("tasks");
   const [autoFetchInterval, setAutoFetchInterval] = useState<number>(30); // in seconds
   const [isAutoFetchEnabled, setIsAutoFetchEnabled] = useState<boolean>(false);
+  const [selectedProfileIdFilter, setSelectedProfileIdFilter] = useState<number | undefined>(undefined);
   const { toast } = useToast();
   const queryClient = useQueryClient();
 
@@ -52,6 +54,18 @@ export default function Dashboard() {
     // Save to localStorage
     localStorage.setItem("autoFetchInterval", interval.toString());
     localStorage.setItem("autoFetchEnabled", enabled.toString());
+  };
+
+  const handleNavigateToTwitterCaring = (profileId: number) => {
+    setSelectedProfileIdFilter(profileId);
+    setActiveTab("twitter-caring");
+  };
+
+  const handleTabChange = (tab: ActiveTab) => {
+    if (tab !== "twitter-caring") {
+      setSelectedProfileIdFilter(undefined);
+    }
+    setActiveTab(tab);
   };
 
   const { data: tasks = [], isLoading: tasksLoading } = useQuery({
@@ -122,7 +136,7 @@ export default function Dashboard() {
     <div className="flex h-screen bg-neutral-50 dark:bg-gray-900">
       <Sidebar 
         activeTab={activeTab} 
-        onTabChange={setActiveTab}
+        onTabChange={handleTabChange}
         taskCount={tasks.length}
         runningTaskCount={runningTaskCount}
         profileCount={profiles.length}
@@ -160,7 +174,11 @@ export default function Dashboard() {
             <ProfilesPanel 
               profiles={profiles}
               isLoading={profilesLoading}
+              onNavigateToTwitterCaring={handleNavigateToTwitterCaring}
             />
+          )}
+          {activeTab === "twitter-caring" && (
+            <TwtCaringTab profileIdFilter={selectedProfileIdFilter} />
           )}
           {activeTab === "settings" && (
             <SettingsPanel 

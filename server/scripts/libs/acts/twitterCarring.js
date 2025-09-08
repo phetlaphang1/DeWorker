@@ -15,7 +15,7 @@ let res = {
     postURL: "",
     newPostId: "",
     newPostURL: "",
-    status: "FAIL",
+    status: "FAILED",
     details: "",    
 };
 
@@ -54,7 +54,7 @@ export async function twitterCaring(page, config){
     res.username = config.profile.customField?.twitter_account?.username;    
     if(res.newPostId){
         res.newPostURL = `https://twitter.com/${res.username}/status/${postId}`;
-        res.status = "PASS";
+        res.status = "COMPLETED";
     }
     await gen.updateResult(res, "twitterCaring.json");
     return res;
@@ -120,7 +120,7 @@ async function likeTweet(page) {
         const xpathLikeTweet = "//div[div[@data-testid='inline_reply_offscreen']]//button[@data-testid='like']";
         await act.click(page, xpathLikeTweet);
         await act.pause(1000);
-        res.status = "PASS";
+        res.status = "COMPLETED";
         res.details = "Tweet liked successfully";
     } catch (error) {
         res.status = "FAIL";
@@ -136,7 +136,7 @@ async function repostTweet(page) {
         await act.click(page, xpathRetweetTweet);
         await act.click(page, xpathRepostTweet);
         await act.pause(1000);
-        res.status = "PASS";
+        res.status = "COMPLETED";
         res.details = "Tweet reposted successfully";
     } catch (error) {
         res.status = "FAIL";

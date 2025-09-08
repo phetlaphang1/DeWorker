@@ -5,6 +5,7 @@ import { registerTaskRoutes } from "./tasks";
 import { registerProfileRoutes } from "./profiles";
 import { registerProxyRoutes } from "./proxy";
 import { registerSettingsRoutes } from "./settings";
+import { registerProfileTwitterAccsRoutes } from "./profileTwitterAccs";
 
 export async function registerRoutes(app: Express): Promise<Server> {
   // Register modular routes
@@ -13,6 +14,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   registerProfileRoutes(app);
   registerProxyRoutes(app);
   registerSettingsRoutes(app);
+  registerProfileTwitterAccsRoutes(app);
 
   const server = createServer(app);
 

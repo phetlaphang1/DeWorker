@@ -80,11 +80,13 @@ import {
 interface ProfilesPanelProps {
   profiles: Profile[];
   isLoading: boolean;
+  onNavigateToTwitterCaring?: (profileId: number) => void;
 }
 
 export default function ProfilesPanel({
   profiles,
   isLoading,
+  onNavigateToTwitterCaring,
 }: ProfilesPanelProps) {
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [selectedProfile, setSelectedProfile] = useState<Profile | null>(
@@ -968,9 +970,13 @@ export default function ProfilesPanel({
 
                   <div className="max-w-md">
                       {isTwitterCaring ? (
-                        <span className="font-medium text-gray-400 cursor-not-allowed" title="Script editing disabled when Twitter Caring is enabled">
+                        <button
+                          onClick={() => onNavigateToTwitterCaring?.(profile.id)}
+                          className="font-medium text-blue-600 hover:text-blue-800 dark:text-blue-400 dark:hover:text-blue-300 hover:underline cursor-pointer"
+                          title="View Twitter Caring actions for this profile"
+                        >
                           Twitter Caring
-                        </span>
+                        </button>
                       ) : (
                         <button
                           onClick={() => showScriptDetails(profile.id)}
@@ -1004,6 +1010,11 @@ export default function ProfilesPanel({
                       >
                         <ExternalLink className="h-3 w-3" />
                       </Button>
+                      {profile.updatedAt && (
+                        <div className="text-xs text-gray-500 dark:text-gray-400 ml-2">
+                          {formatExecutionTimeAgo(profile.updatedAt.toString())}
+                        </div>
+                      )}
                     </div>
                   </TableCell>
                   
