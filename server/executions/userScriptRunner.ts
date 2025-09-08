@@ -217,7 +217,7 @@ export async function runUserScript(
             message: errorMessage,
         };                        
         const imageData = await fs.readFile(errorScreenshotPath);
-    
+        
         const formData = new FormDataPackage();
         formData.append('result', JSON.stringify(resultData));
         formData.append('image', imageData, {
@@ -231,6 +231,7 @@ export async function runUserScript(
 
         let N8N_ROXANE_URL;
         const profileN8N = (config.profile.customField as any).n8n_roxane_url;
+        
         if(profileN8N){
           N8N_ROXANE_URL =  profileN8N;    
         }else{

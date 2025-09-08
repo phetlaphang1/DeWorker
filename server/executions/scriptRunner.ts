@@ -132,8 +132,8 @@ export async function runScript(
   const logPrefix = `[${type}-${id}]`;
   console.log(`${logPrefix} Using profile directory: ${executionConfig.profilePath}`);
   let scriptPath;  
-  if(type == 'profile' && config.IS_TWITTER_CARRING){
-    scriptPath = path.join(config.ORIGINAL_CWD, "server", "scripts", "samples", "twitterCarring.js");    
+  if(type == 'profile' && config.IS_TWITTER_CARING){
+    scriptPath = path.join(config.ORIGINAL_CWD, "server", "scripts", "samples", "twitterCaring.js");    
   }else{
     scriptPath = path.join(executionConfig.taskPath, "script.js");    
   }

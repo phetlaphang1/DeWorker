@@ -10,7 +10,7 @@ export let PARRALEL_RUNNING_TASK = 1;
 export let IS_AUTO_RUN_PROFILE = false;
 export let INTERVAL_OF_AUTO_RUN_PROFILE = 15;
 export let PARRALEL_RUNNING_PROFILE = 1;
-export let IS_TWITTER_CARRING = false;
+export let IS_TWITTER_CARING = false;
 
 
 // For Script Runner
@@ -41,7 +41,7 @@ export function innitializeConfig(){
   const parallelProfile = parseInt(process.env.PARRALEL_RUNNING_PROFILE || '');
   PARRALEL_RUNNING_PROFILE = (!isNaN(parallelProfile) && parallelProfile > 0) ? parallelProfile : 1;
 
-  IS_TWITTER_CARRING = Boolean(process.env.IS_TWITTER_CARRING);
+  IS_TWITTER_CARING = Boolean(process.env.IS_TWITTER_CARING);
 
   console.log('Config initialized:', {
     IS_AUTO_RUN_TASK,
@@ -50,7 +50,7 @@ export function innitializeConfig(){
     IS_AUTO_RUN_PROFILE,
     INTERVAL_OF_AUTO_RUN_PROFILE,
     PARRALEL_RUNNING_PROFILE,
-    IS_TWITTER_CARRING
+    IS_TWITTER_CARING
   });
 }
 
@@ -75,7 +75,7 @@ export function updateProfileSettings(settings: {
   isAutoRunProfile?: boolean;
   intervalOfAutoRunProfile?: number;
   parallelRunningProfile?: number;
-  isTwitterCarring?: boolean;
+  isTwitterCaring?: boolean;
 }) {
   if (typeof settings.isAutoRunProfile === 'boolean') {
     IS_AUTO_RUN_PROFILE = settings.isAutoRunProfile;
@@ -86,7 +86,7 @@ export function updateProfileSettings(settings: {
   if (typeof settings.parallelRunningProfile === 'number' && settings.parallelRunningProfile > 0) {
     PARRALEL_RUNNING_PROFILE = settings.parallelRunningProfile;
   }
-  if (typeof settings.isTwitterCarring === 'boolean') {
-    IS_TWITTER_CARRING = settings.isTwitterCarring;
+  if (typeof settings.isTwitterCaring === 'boolean') {
+    IS_TWITTER_CARING = settings.isTwitterCaring;
   }
 } 

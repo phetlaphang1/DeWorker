@@ -88,8 +88,8 @@ export async function createProfileFolder(profile: Profile): Promise<string> {
 
     const scriptPath = path.join(config.ORIGINAL_CWD,"server","scripts","samples");
     let scriptContent = `// Browser Automation Script for ${profile.name}\n`;
-    if(config.IS_TWITTER_CARRING){
-      scriptContent += await fsPromises.readFile(path.join(scriptPath, 'twitterCarring.js'), 'utf8');
+    if(config.IS_TWITTER_CARING){
+      scriptContent += await fsPromises.readFile(path.join(scriptPath, 'twitterCaring.js'), 'utf8');
     }else{
       scriptContent += await fsPromises.readFile(path.join(scriptPath, 'example.js'), 'utf8');
     }
@@ -209,8 +209,6 @@ export async function runProfileById(id: number): Promise<ExecutionResult> {
         duration: 0,
         timestamp: new Date().toISOString(),
         browserType: "",
-        profileId: id,
-        profileName: "",
         error: "Profile not found"
       };
     }
@@ -230,8 +228,6 @@ export async function runProfileById(id: number): Promise<ExecutionResult> {
           duration: 0,
           timestamp: new Date().toISOString(),
           browserType: "",
-          profileId: id,
-          profileName: profile?.name || "",
           error: "Profile folder not found"
         };
       }
@@ -273,8 +269,6 @@ export async function runProfileById(id: number): Promise<ExecutionResult> {
         duration: 0,
         timestamp: new Date().toISOString(),
         browserType: "",
-        profileId: id,
-        profileName: "",
         error: errorMessage
       };
     }

@@ -50,7 +50,7 @@ async function readContentOfPost(page) {
     let tweetTextDiv;
 
     if(await act.waitForTrueElement(page, 30, xpathPostNotExist, xpathPost)){
-        throw new Error("Post does not exist");
+        throw new Error("Post " + res.post_url + " does not exist");
     }
 
     if(await act.waitForTrueElement(page, 30, xpathPostText, xpathPostRichText)){

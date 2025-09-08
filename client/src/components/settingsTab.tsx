@@ -34,7 +34,7 @@ interface ProfileSettings {
   isAutoRunProfile: boolean;
   intervalOfAutoRunProfile: number;
   parallelRunningProfile: number;
-  isTwitterCarring: boolean;
+  isTwitterCaring: boolean;
 }
 
 export default function SettingsPanel({
@@ -59,7 +59,7 @@ export default function SettingsPanel({
     isAutoRunProfile: true,
     intervalOfAutoRunProfile: 15,
     parallelRunningProfile: 5,
-    isTwitterCarring: true
+    isTwitterCaring: true
   });
   
   const { toast } = useToast();
@@ -447,16 +447,16 @@ export default function SettingsPanel({
             <div className="space-y-4">
               <div className="flex items-center space-x-2">
                 <Checkbox
-                  id="twitter-carring"
-                  checked={profileSettings.isTwitterCarring}
+                  id="twitter-caring"
+                  checked={profileSettings.isTwitterCaring}
                   onCheckedChange={(checked) => 
-                    setProfileSettings({...profileSettings, isTwitterCarring: checked === true})
+                    setProfileSettings({...profileSettings, isTwitterCaring: checked === true})
                   }
                 />
-                <Label htmlFor="twitter-carring" className="font-medium">
-                  Enable Twitter Carring
+                <Label htmlFor="twitter-caring" className="font-medium">
+                  Enable Twitter Caring
                 </Label>
-                <p className="text-sm text-muted-foreground">IS_TWITTER_CARRING</p>
+                <p className="text-sm text-muted-foreground">IS_TWITTER_CARING</p>
               </div>
             </div>
             

@@ -8,7 +8,7 @@
     "#rai": "./server/scripts/libs/rai.js",
     "#act": "./server/scripts/libs/act.js",
     "#actTwitter": "./server/scripts/libs/acts/actTwitter.js",
-    "#twitterCarring": "./server/scripts/libs/acts/twitterCarring.js",
+    "#twitterCaring": "./server/scripts/libs/acts/twitterCaring.js",
     "#twitterAction": "./server/scripts/libs/acts/twitterAction.js",
     "#twitterReading": "./server/scripts/libs/acts/twitterReading.js"
   },

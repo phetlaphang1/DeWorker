@@ -119,8 +119,8 @@ export default function ProfilesPanel({
   const [isRealtimeLogOpen, setIsRealtimeLogOpen] = useState(false);
   const [realtimeLogProfile, setRealtimeLogProfile] = useState<Profile | null>(null);
 
-  // Twitter Carring state
-  const [isTwitterCarring, setIsTwitterCarring] = useState(false);
+  // Twitter Caring state
+  const [isTwitterCaring, setIsTwitterCaring] = useState(false);
 
   // Last execution time from profile updatedAt
   const [lastExecutionTimes, setLastExecutionTimes] = useState<Map<number, string>>(new Map());
@@ -138,14 +138,14 @@ export default function ProfilesPanel({
   const [currentPage, setCurrentPage] = useState(1);
   const [itemsPerPage, setItemsPerPage] = useState(20);
 
-  // Fetch settings to get isTwitterCarring flag
+  // Fetch settings to get isTwitterCaring flag
   useEffect(() => {
     const fetchSettings = async () => {
       try {
         const response = await fetch('/api/settings');
         const data = await response.json();
-        if (data.profileSettings?.isTwitterCarring !== undefined) {
-          setIsTwitterCarring(data.profileSettings.isTwitterCarring);
+        if (data.profileSettings?.isTwitterCaring !== undefined) {
+          setIsTwitterCaring(data.profileSettings.isTwitterCaring);
         }
       } catch (error) {
         console.error('Failed to fetch settings:', error);
@@ -967,9 +967,9 @@ export default function ProfilesPanel({
                   <TableCell className="text-sm text-left py-1">
 
                   <div className="max-w-md">
-                      {isTwitterCarring ? (
-                        <span className="font-medium text-gray-400 cursor-not-allowed" title="Script editing disabled when Twitter Carring is enabled">
-                          Twitter Carring
+                      {isTwitterCaring ? (
+                        <span className="font-medium text-gray-400 cursor-not-allowed" title="Script editing disabled when Twitter Caring is enabled">
+                          Twitter Caring
                         </span>
                       ) : (
                         <button

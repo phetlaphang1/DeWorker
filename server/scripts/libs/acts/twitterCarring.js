@@ -19,7 +19,7 @@ let res = {
     details: "",    
 };
 
-export async function twitterCarring(page, config){         
+export async function twitterCaring(page, config){         
     // Before     
     await twt.loginTwitter(page, config);
     
@@ -56,7 +56,7 @@ export async function twitterCarring(page, config){
         res.newPostURL = `https://twitter.com/${res.username}/status/${postId}`;
         res.status = "PASS";
     }
-    await gen.updateResult(res, "twitterCarring.json");
+    await gen.updateResult(res, "twitterCaring.json");
     return res;
 }
 

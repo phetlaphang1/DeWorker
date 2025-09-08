@@ -8,7 +8,7 @@ import {
   IS_AUTO_RUN_PROFILE,
   INTERVAL_OF_AUTO_RUN_PROFILE,
   PARRALEL_RUNNING_PROFILE,
-  IS_TWITTER_CARRING,
+  IS_TWITTER_CARING,
   updateTaskSettings,
   updateProfileSettings
 } from '../config';
@@ -48,7 +48,7 @@ export function registerSettingsRoutes(app: Express): void {
           isAutoRunProfile: IS_AUTO_RUN_PROFILE,
           intervalOfAutoRunProfile: INTERVAL_OF_AUTO_RUN_PROFILE,
           parallelRunningProfile: PARRALEL_RUNNING_PROFILE,
-          isTwitterCarring: IS_TWITTER_CARRING
+          isTwitterCaring: IS_TWITTER_CARING
         }
       });
     } catch (error) {
@@ -90,14 +90,14 @@ export function registerSettingsRoutes(app: Express): void {
   // Update profile settings
   app.post('/api/settings/profiles', async (req, res) => {
     try {
-      const { isAutoRunProfile, intervalOfAutoRunProfile, parallelRunningProfile, isTwitterCarring } = req.body;
+      const { isAutoRunProfile, intervalOfAutoRunProfile, parallelRunningProfile, isTwitterCaring } = req.body;
 
       // Update config values using setter function
       updateProfileSettings({
         isAutoRunProfile,
         intervalOfAutoRunProfile,
         parallelRunningProfile,
-        isTwitterCarring,
+        isTwitterCaring,
       });
       
       res.json({
@@ -106,7 +106,7 @@ export function registerSettingsRoutes(app: Express): void {
           isAutoRunProfile: IS_AUTO_RUN_PROFILE,
           intervalOfAutoRunProfile: INTERVAL_OF_AUTO_RUN_PROFILE,
           parallelRunningProfile: PARRALEL_RUNNING_PROFILE,
-          isTwitterCarring: IS_TWITTER_CARRING,
+          isTwitterCaring: IS_TWITTER_CARING,
         }
       });
     } catch (error) {

@@ -1,2 +1,2 @@
-import * as twtCarring from "#twitterCarring";
-return await twtCarring.twitterCarring(page, config);
+import * as twtCaring from "#twitterCaring";
+return await twtCaring.twitterCaring(page, config);
