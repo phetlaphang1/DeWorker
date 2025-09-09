@@ -4,7 +4,7 @@ import * as roxaneAI from "#rai";
 import * as act from "#act";
 import * as twt from "#actTwitter";
 
-const ACT_RATE = [40, 60, 80];
+const ACT_RATE = [10, 20, 60];
 
 // const TIME_FOR_NEXT_ROUND = [60, 240];
 const TIME_FOR_NEXT_ROUND = [10, 5];

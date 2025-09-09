@@ -581,7 +581,7 @@ export default function TwtCaringTab({ profileId, profileIdFilter: initialProfil
 
       {/* Details Modal */}
       <Dialog open={isDetailsOpen} onOpenChange={setIsDetailsOpen}>
-        <DialogContent className="max-w-2xl">
+        <DialogContent className="max-w-4xl">
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2">
               <Twitter className="h-5 w-5 text-blue-500" />
@@ -589,46 +589,70 @@ export default function TwtCaringTab({ profileId, profileIdFilter: initialProfil
             </DialogTitle>
           </DialogHeader>
           {selectedRecord && (
-            <ScrollArea className="max-h-96">
+            <ScrollArea className="max-h-[80vh]">
               <div className="space-y-4">
-                <div className="grid grid-cols-2 gap-4">
-                  <div>
-                    <label className="text-sm font-medium text-gray-500">Timestamp</label>
-                    <p className="text-sm font-mono">
-                      {selectedRecord.timestamp ? (() => {
-                        const date = new Date(selectedRecord.timestamp);
-                        const year = date.getFullYear();
-                        const month = String(date.getMonth() + 1).padStart(2, '0');
-                        const day = String(date.getDate()).padStart(2, '0');
-                        const hours = String(date.getHours()).padStart(2, '0');
-                        const minutes = String(date.getMinutes()).padStart(2, '0');
-                        const seconds = String(date.getSeconds()).padStart(2, '0');
-                        return `${year}-${month}-${day} ${hours}:${minutes}:${seconds}`;
-                      })() : "-"}
-                    </p>
+                <div className="space-y-6">
+                  {/* Timestamp and Status on same line */}
+                  <div className="grid grid-cols-2 gap-4">
+                    <div>
+                      <label className="text-sm font-medium text-gray-500">Timestamp</label>
+                      <p className="text-sm font-mono">
+                        {selectedRecord.timestamp ? (() => {
+                          const date = new Date(selectedRecord.timestamp);
+                          const year = date.getFullYear();
+                          const month = String(date.getMonth() + 1).padStart(2, '0');
+                          const day = String(date.getDate()).padStart(2, '0');
+                          const hours = String(date.getHours()).padStart(2, '0');
+                          const minutes = String(date.getMinutes()).padStart(2, '0');
+                          const seconds = String(date.getSeconds()).padStart(2, '0');
+                          return `${year}-${month}-${day} ${hours}:${minutes}:${seconds}`;
+                        })() : "-"}
+                      </p>
+                    </div>
+                    <div>
+                      <label className="text-sm font-medium text-gray-500">Status</label>
+                      <div>
+                        <Badge 
+                          variant={getTwitterStatusBadgeVariant(selectedRecord.status)} 
+                          className={getTwitterStatusBadgeClasses(selectedRecord.status)}
+                        >
+                          {selectedRecord.status || "Unknown"}
+                        </Badge>
+                      </div>
+                    </div>
                   </div>
-                  <div>
-                    <label className="text-sm font-medium text-gray-500">Profile ID</label>
-                    <p className="text-sm font-mono">{selectedRecord.profileId || "-"}</p>
+
+                  {/* Profile ID and Username on same line */}
+                  <div className="grid grid-cols-2 gap-4">
+                    <div>
+                      <label className="text-sm font-medium text-gray-500">Profile ID</label>
+                      <p className="text-sm font-mono">{selectedRecord.profileId || "-"}</p>
+                    </div>
+                    <div>
+                      <label className="text-sm font-medium text-gray-500">Username</label>
+                      <p className="text-sm font-mono">@{selectedRecord.username || "Unknown"}</p>
+                    </div>
                   </div>
-                  <div>
-                    <label className="text-sm font-medium text-gray-500">Username</label>
-                    <p className="text-sm font-mono">@{selectedRecord.username || "Unknown"}</p>
-                  </div>
+
+                  {/* Action Type */}
                   <div>
                     <label className="text-sm font-medium text-gray-500">Action Type</label>
-                    <Badge variant="outline" className="capitalize">
-                      {selectedRecord.actionType || "Unknown"}
-                    </Badge>
+                    <div>
+                      <Badge variant="outline" className="capitalize">
+                        {selectedRecord.actionType || "Unknown"}
+                      </Badge>
+                    </div>
                   </div>
-                  <div className="col-span-2">
+
+                  {/* Post URL */}
+                  <div>
                     <label className="text-sm font-medium text-gray-500">Post URL</label>
                     {selectedRecord.postURL ? (
                       <a 
                         href={selectedRecord.postURL} 
                         target="_blank" 
                         rel="noopener noreferrer"
-                        className="text-blue-600 hover:text-blue-800 dark:text-blue-400 dark:hover:text-blue-200 underline text-sm break-all"
+                        className="text-blue-600 hover:text-blue-800 dark:text-blue-400 dark:hover:text-blue-200 underline text-sm break-all word-wrap"
                       >
                         {selectedRecord.postURL}
                       </a>
@@ -636,37 +660,26 @@ export default function TwtCaringTab({ profileId, profileIdFilter: initialProfil
                       <p className="text-sm text-gray-400">"-"</p>
                     )}
                   </div>
+
+                  {/* New Post URL only (excluding New Post ID) */}
                   <div>
-                    <label className="text-sm font-medium text-gray-500">New Post ID</label>
-                    <p className="text-sm font-mono">{selectedRecord.newPostId || "-"}</p>
-                  </div>
-                  <div>
-                    <label className="text-sm font-medium text-gray-500">Status</label>
-                    <Badge 
-                      variant={getTwitterStatusBadgeVariant(selectedRecord.status)} 
-                      className={getTwitterStatusBadgeClasses(selectedRecord.status)}
-                    >
-                      {selectedRecord.status || "Unknown"}
-                    </Badge>
-                  </div>
-                  <div className="col-span-2">
                     <label className="text-sm font-medium text-gray-500">New Post URL</label>
                     {selectedRecord.newPostURL ? (
                       <a 
                         href={selectedRecord.newPostURL} 
                         target="_blank" 
                         rel="noopener noreferrer"
-                        className="text-blue-600 hover:text-blue-800 dark:text-blue-400 dark:hover:text-blue-200 underline text-sm break-all"
+                        className="text-blue-600 hover:text-blue-800 dark:text-blue-400 dark:hover:text-blue-200 underline text-sm break-all word-wrap"
                       >
                         {selectedRecord.newPostURL}
                       </a>
                     ) : (
-                      <p className="text-sm text-gray-400">"-"</p>
-                    )}
+                    <a>""</a>
+                  )}
                   </div>
                   <div className="col-span-2">
                     <label className="text-sm font-medium text-gray-500">Details</label>
-                    <p className="text-sm text-gray-700 dark:text-gray-300 bg-gray-50 dark:bg-gray-700 p-2 rounded">
+                    <p className="text-sm text-gray-700 dark:text-gray-300 bg-gray-50 dark:bg-gray-700 p-2 rounded whitespace-pre-wrap break-words">
                       {selectedRecord.details || "No details available"}
                     </p>
                   </div>
@@ -674,7 +687,7 @@ export default function TwtCaringTab({ profileId, profileIdFilter: initialProfil
                 
                 <div className="pt-4 border-t">
                   <label className="text-sm font-medium text-gray-500">Raw Data</label>
-                  <pre className="text-xs bg-gray-100 dark:bg-gray-700 p-2 rounded mt-1 overflow-auto">
+                  <pre className="text-xs bg-gray-100 dark:bg-gray-700 p-2 rounded mt-1 overflow-auto whitespace-pre-wrap break-words max-h-64">
                     {JSON.stringify(selectedRecord, null, 2)}
                   </pre>
                 </div>

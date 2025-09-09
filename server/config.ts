@@ -10,6 +10,8 @@ export let PARRALEL_RUNNING_TASK = 1;
 export let IS_AUTO_RUN_PROFILE = false;
 export let INTERVAL_OF_AUTO_RUN_PROFILE = 15;
 export let PARRALEL_RUNNING_PROFILE = 1;
+
+// For Profile Execution - Twitter Caring
 export let IS_TWITTER_CARING = false;
 
 
