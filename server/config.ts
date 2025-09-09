@@ -1,20 +1,20 @@
 import * as path from 'path';
+import { setupAvailProfiles } from './middlewares/profileManager';
 
 // For Task Execution
 export let AUTO_RUN_TASK_ENABLE = false;
-export let AUTO_RUN_TASK_INTERVAL = 15;
+export let AUTO_RUN_TASK_INTERVAL = 150;
 export let AUTO_RUN_TASK_PARRALEL = 1;
 // export let START_RETRY_ID = 380;
 
 // For Profile Execution
 export let AUTO_RUN_PROFILE_ENABLE = false;
-export let AUTO_RUN_PROFILE_INTERVAL = 15;
+export let AUTO_RUN_PROFILE_INTERVAL = 150;
 export let AUTO_RUN_PROFILE_PARRALEL = 1;
 export let AUTO_RUN_PROFILE_LOOP = false;
 
 // For Profile Execution - Twitter Caring
 export let TWITTER_CARING_ENABLE = false;
-
 
 // For Script Runner
 export const ORIGINAL_CWD = process.cwd();
@@ -30,7 +30,7 @@ export function innitializeConfig(){
   
   AUTO_RUN_TASK_ENABLE = Boolean(process.env.AUTO_RUN_TASK_ENABLE) || false;
   
-  const intervalTask = parseInt(process.env.AUTO_RUN_TASK_PARRALEL || '');
+  const intervalTask = parseInt(process.env.AUTO_RUN_TASK_INTERVAL || '');
   AUTO_RUN_TASK_INTERVAL = (!isNaN(intervalTask) && intervalTask > 0) ? intervalTask : 15;
   
   const parallelTask = parseInt(process.env.AUTO_RUN_TASK_PARRALEL || '');
@@ -38,7 +38,7 @@ export function innitializeConfig(){
 
   AUTO_RUN_PROFILE_ENABLE = Boolean(process.env.AUTO_RUN_PROFILE_ENABLE);
   
-  const intervalProfile = parseInt(process.env.AUTO_RUN_TASK_INTERVAL || '');
+  const intervalProfile = parseInt(process.env.AUTO_RUN_PROFILE_INTERVAL || '');
   AUTO_RUN_PROFILE_INTERVAL = (!isNaN(intervalProfile) && intervalProfile > 0) ? intervalProfile : 15;
   
   const parallelProfile = parseInt(process.env.AUTO_RUN_PROFILE_PARRALEL || '');
@@ -57,6 +57,10 @@ export function innitializeConfig(){
     AUTO_RUN_PROFILE_PARRALEL: AUTO_RUN_PROFILE_PARRALEL,
     TWITTER_CARING_ENABLE: TWITTER_CARING_ENABLE
   });
+
+  if(AUTO_RUN_PROFILE_ENABLE){
+    setupAvailProfiles();
+  }
 }
 
 // Setter functions for updating configuration values
@@ -74,6 +78,7 @@ export function updateTaskSettings(settings: {
   if (typeof settings.parallelRunningTask === 'number' && settings.parallelRunningTask > 0) {
     AUTO_RUN_TASK_PARRALEL = settings.parallelRunningTask;
   }
+  console.log('Config Updated:', settings);
 }
 
 export function updateProfileSettings(settings: {
@@ -97,5 +102,10 @@ export function updateProfileSettings(settings: {
   }
   if (typeof settings.isTwitterCaring === 'boolean') {
     TWITTER_CARING_ENABLE = settings.isTwitterCaring;
+  }
+  console.log('Config Updated:', settings);
+
+  if(AUTO_RUN_PROFILE_ENABLE){
+    setupAvailProfiles();
   }
 } 

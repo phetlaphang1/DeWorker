@@ -275,8 +275,13 @@ export async function runProfileById(id: number): Promise<ExecutionResult> {
 }
 
 let availProfiles = new Array<number>();
-async function autoRunProfile() {  
-  
+
+export async function setupAvailProfiles() {
+  availProfiles = (await storage.getProfileIds());  
+  console.log(availProfiles);
+}
+
+async function autoRunProfile() {    
   if (config.AUTO_RUN_PROFILE_ENABLE != true) {return}
   console.log("start auto run...");
   try {      
@@ -285,21 +290,17 @@ async function autoRunProfile() {
       return;
     }
     
-    let profileIds = (await storage.getProfileIds());
-    for (const profileId of profileIds) {       
-      availProfiles.includes(profileId) ? "" : availProfiles.push(profileId);                
-    }
-    for (const profileId of availProfiles) {       
-      profileIds.includes(profileId) ? "" : availProfiles.splice(availProfiles.indexOf(profileId), 1);                
-    }
-
-    if(!availProfiles){
+    if(!availProfiles || availProfiles.length !== 0){
       console.log("No tasks found");
       return;
     }else{
       const profileId = availProfiles[0];
-      availProfiles.shift();
-      availProfiles.push(profileId); 
+      availProfiles.shift();      
+      if(config.AUTO_RUN_PROFILE_LOOP){
+        availProfiles.push(profileId); 
+      }
+
+      console.log(availProfiles);
       try {                             
         await runProfileById(profileId);
       } catch (error) {

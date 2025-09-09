@@ -132,7 +132,7 @@ export default function ProfilesPanel({
 
   // Filtering and sorting state
   const [searchTerm, setSearchTerm] = useState("");
-  const [sortBy, setSortBy] = useState<'id' | 'name' | 'status'>('id');
+  const [sortBy, setSortBy] = useState<'id' | 'name' | 'status' | 'lastRun'>('id');
   const [sortOrder, setSortOrder] = useState<'asc' | 'desc'>('asc');
   const [statusFilter, setStatusFilter] = useState("all");
   
@@ -722,6 +722,11 @@ export default function ProfilesPanel({
         case 'status':
           comparison = a.status.localeCompare(b.status);
           break;
+        case 'lastRun':
+          const aTime = a.updatedAt ? new Date(a.updatedAt).getTime() : 0;
+          const bTime = b.updatedAt ? new Date(b.updatedAt).getTime() : 0;
+          comparison = aTime - bTime;
+          break;
         default:
           comparison = a.id - b.id;
       }
@@ -735,7 +740,7 @@ export default function ProfilesPanel({
   const paginatedProfiles = filteredAndSortedProfiles.slice(startIndex, startIndex + itemsPerPage);
 
   // Handle sorting
-  const handleSort = (column: 'id' | 'name' | 'status') => {
+  const handleSort = (column: 'id' | 'name' | 'status' | 'lastRun') => {
     if (sortBy === column) {
       setSortOrder(sortOrder === 'asc' ? 'desc' : 'asc');
     } else {
@@ -928,6 +933,21 @@ export default function ProfilesPanel({
                 </TableHead>
                 <TableHead className="w-[200px] text-gray-500 dark:text-gray-400 py-1">Script</TableHead>
                 <TableHead className="w-[200px] text-gray-500 dark:text-gray-400 py-1">Executions</TableHead>
+                <TableHead className="w-[100px] py-1">
+                  <button
+                    onClick={() => handleSort('lastRun')}
+                    className={`flex items-center space-x-1 hover:text-blue-600 transition-colors ${
+                      sortBy === 'lastRun' ? 'text-blue-600 font-semibold' : 'text-gray-700 dark:text-gray-300 hover:bg-blue-50 dark:hover:bg-gray-700'
+                    } p-1 rounded`}
+                  >
+                    <span>Last</span>
+                    {sortBy === 'lastRun' ? (
+                      sortOrder === 'asc' ? <ChevronUp className="h-4 w-4" /> : <ChevronDown className="h-4 w-4" />
+                    ) : (
+                      <ChevronUp className="h-4 w-4 opacity-0 group-hover:opacity-50" />
+                    )}
+                  </button>
+                </TableHead>
                 <TableHead className="w-[50px] py-1">
                   <button
                     onClick={() => handleSort('status')}
@@ -1010,12 +1030,20 @@ export default function ProfilesPanel({
                       >
                         <ExternalLink className="h-3 w-3" />
                       </Button>
-                      {profile.updatedAt && (
-                        <div className="text-xs text-gray-500 dark:text-gray-400 ml-2">
-                          {formatExecutionTimeAgo(profile.updatedAt.toString())}
-                        </div>
-                      )}
                     </div>
+                  </TableCell>
+                  
+                  {/* Last Run Column */}
+                  <TableCell className="text-center py-1">
+                    {profile.updatedAt ? (
+                      <div className="text-xs text-gray-500 dark:text-gray-400">
+                        {formatExecutionTimeAgo(profile.updatedAt.toString())}
+                      </div>
+                    ) : (
+                      <div className="text-xs text-gray-400">
+                        Never
+                      </div>
+                    )}
                   </TableCell>
                   
                   {/* Status Column */}
