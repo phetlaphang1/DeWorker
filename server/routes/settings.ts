@@ -2,13 +2,13 @@ import type { Express } from "express";
 import { killAllChromeProcesses } from "../executions/execution";
 import { getRunningProfileCount, getRunningTaskCount } from '../middlewares/utils';
 import { 
-  IS_AUTO_RUN_TASK,
-  INTERVAL_OF_AUTO_RUN_TASK,
-  PARRALEL_RUNNING_TASK,
-  IS_AUTO_RUN_PROFILE,
-  INTERVAL_OF_AUTO_RUN_PROFILE,
-  PARRALEL_RUNNING_PROFILE,
-  IS_TWITTER_CARING,
+  AUTO_RUN_TASK_ENABLE,
+  AUTO_RUN_TASK_INTERVAL,
+  AUTO_RUN_TASK_PARRALEL,
+  AUTO_RUN_PROFILE_ENABLE,
+  AUTO_RUN_PROFILE_INTERVAL,
+  AUTO_RUN_PROFILE_PARRALEL,
+  TWITTER_CARING_ENABLE,
   updateTaskSettings,
   updateProfileSettings
 } from '../config';
@@ -40,15 +40,15 @@ export function registerSettingsRoutes(app: Express): void {
       res.json({
         executionStatus,
         taskSettings: {
-          isAutoRunTask: IS_AUTO_RUN_TASK,
-          intervalOfAutoRunTask: INTERVAL_OF_AUTO_RUN_TASK,
-          parallelRunningTask: PARRALEL_RUNNING_TASK
+          isAutoRunTask: AUTO_RUN_TASK_ENABLE,
+          intervalOfAutoRunTask: AUTO_RUN_TASK_INTERVAL,
+          parallelRunningTask: AUTO_RUN_TASK_PARRALEL
         },
         profileSettings: {
-          isAutoRunProfile: IS_AUTO_RUN_PROFILE,
-          intervalOfAutoRunProfile: INTERVAL_OF_AUTO_RUN_PROFILE,
-          parallelRunningProfile: PARRALEL_RUNNING_PROFILE,
-          isTwitterCaring: IS_TWITTER_CARING
+          isAutoRunProfile: AUTO_RUN_PROFILE_ENABLE,
+          intervalOfAutoRunProfile: AUTO_RUN_PROFILE_INTERVAL,
+          parallelRunningProfile: AUTO_RUN_PROFILE_PARRALEL,
+          isTwitterCaring: TWITTER_CARING_ENABLE
         }
       });
     } catch (error) {
@@ -74,9 +74,9 @@ export function registerSettingsRoutes(app: Express): void {
       res.json({
         success: true,
         settings: {
-          isAutoRunTask: IS_AUTO_RUN_TASK,
-          intervalOfAutoRunTask: INTERVAL_OF_AUTO_RUN_TASK,
-          parallelRunningTask: PARRALEL_RUNNING_TASK
+          isAutoRunTask: AUTO_RUN_TASK_ENABLE,
+          intervalOfAutoRunTask: AUTO_RUN_TASK_INTERVAL,
+          parallelRunningTask: AUTO_RUN_TASK_PARRALEL
         }
       });
     } catch (error) {
@@ -103,10 +103,10 @@ export function registerSettingsRoutes(app: Express): void {
       res.json({
         success: true,
         settings: {
-          isAutoRunProfile: IS_AUTO_RUN_PROFILE,
-          intervalOfAutoRunProfile: INTERVAL_OF_AUTO_RUN_PROFILE,
-          parallelRunningProfile: PARRALEL_RUNNING_PROFILE,
-          isTwitterCaring: IS_TWITTER_CARING,
+          isAutoRunProfile: AUTO_RUN_PROFILE_ENABLE,
+          intervalOfAutoRunProfile: AUTO_RUN_PROFILE_INTERVAL,
+          parallelRunningProfile: AUTO_RUN_PROFILE_PARRALEL,
+          isTwitterCaring: TWITTER_CARING_ENABLE,
         }
       });
     } catch (error) {

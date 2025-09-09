@@ -318,7 +318,7 @@ export default function SettingsPanel({
                 <Label htmlFor="auto-run-task" className="font-medium">
                   Enable Auto Run Task                  
                 </Label>
-                <p className="text-sm text-muted-foreground">IS_AUTO_RUN_TASK</p>
+                <p className="text-sm text-muted-foreground">AUTO_RUN_TASK_ENABLE</p>
               </div>
               
               <div className="flex items-center space-x-2">                
@@ -333,7 +333,7 @@ export default function SettingsPanel({
                   className="w-32"
                 />
                 <Label htmlFor="task-interval">Auto Run Interval (seconds)</Label>
-                <p className="text-sm text-muted-foreground">INTERVAL_OF_AUTO_RUN_TASK</p>
+                <p className="text-sm text-muted-foreground">AUTO_RUN_TASK_INTERVAL</p>
               </div>
               
               <div className="flex items-center space-x-2">                  
@@ -349,7 +349,7 @@ export default function SettingsPanel({
                   className="w-32"
                 />
                 <Label htmlFor="task-parallel">Parallel Running Tasks</Label>
-                <p className="text-sm text-muted-foreground">PARRALEL_RUNNING_TASK</p>
+                <p className="text-sm text-muted-foreground">AUTO_RUN_TASK_PARRALEL</p>
               </div>
             </div>
             
@@ -388,7 +388,7 @@ export default function SettingsPanel({
                 <Label htmlFor="auto-run-profile" className="font-medium">
                   Enable Auto Run Profile
                 </Label>
-                <p className="text-sm text-muted-foreground">IS_AUTO_RUN_PROFILE</p>
+                <p className="text-sm text-muted-foreground">AUTO_RUN_PROFILE_ENABLE</p>
               </div>
               
               <div className="flex items-center space-x-2">                
@@ -403,7 +403,7 @@ export default function SettingsPanel({
                   className="w-32"
                 />
                 <Label htmlFor="profile-interval">Auto Run Interval (seconds)</Label>
-                <p className="text-sm text-muted-foreground">INTERVAL_OF_AUTO_RUN_PROFILE</p>                
+                <p className="text-sm text-muted-foreground">AUTO_RUN_PROFILE_INTERVAL</p>                
               </div>
               
               <div className="flex items-center space-x-2">                
@@ -419,7 +419,7 @@ export default function SettingsPanel({
                   className="w-32"
                 />
                 <Label htmlFor="profile-parallel">Parallel Running Profiles</Label>
-                <p className="text-sm text-muted-foreground">PARRALEL_RUNNING_PROFILE</p>
+                <p className="text-sm text-muted-foreground">AUTO_RUN_PROFILE_PARRALEL</p>
               </div>
             </div>
             
@@ -456,7 +456,7 @@ export default function SettingsPanel({
                 <Label htmlFor="twitter-caring" className="font-medium">
                   Enable Twitter Caring
                 </Label>
-                <p className="text-sm text-muted-foreground">IS_TWITTER_CARING</p>
+                <p className="text-sm text-muted-foreground">TWITTER_CARING_ENABLE</p>
               </div>
             </div>
             

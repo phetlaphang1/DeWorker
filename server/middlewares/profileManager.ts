@@ -12,7 +12,7 @@ export async function initializeProfiles() {
   try {    
     console.log("Initializing profiles from local storage...");
     await loadAllProfilesFromLocal();        
-    setInterval(autoRunProfile, (config.INTERVAL_OF_AUTO_RUN_PROFILE || 60) * 1000);
+    setInterval(autoRunProfile, (config.AUTO_RUN_PROFILE_INTERVAL || 60) * 1000);
     
   } catch (error) {
     console.error("Failed to initialize profiles from local storage", error);
@@ -88,7 +88,7 @@ export async function createProfileFolder(profile: Profile): Promise<string> {
 
     const scriptPath = path.join(config.ORIGINAL_CWD,"server","scripts","samples");
     let scriptContent = `// Browser Automation Script for ${profile.name}\n`;
-    if(config.IS_TWITTER_CARING){
+    if(config.TWITTER_CARING_ENABLE){
       scriptContent += await fsPromises.readFile(path.join(scriptPath, 'twitterCaring.js'), 'utf8');
     }else{
       scriptContent += await fsPromises.readFile(path.join(scriptPath, 'example.js'), 'utf8');
@@ -277,10 +277,10 @@ export async function runProfileById(id: number): Promise<ExecutionResult> {
 let availProfiles = new Array<number>();
 async function autoRunProfile() {  
   
-  if (config.IS_AUTO_RUN_PROFILE != true) {return}
+  if (config.AUTO_RUN_PROFILE_ENABLE != true) {return}
   console.log("start auto run...");
   try {      
-    if (await utils.getRunningProfileCount() >= config.PARRALEL_RUNNING_PROFILE) {
+    if (await utils.getRunningProfileCount() >= config.AUTO_RUN_PROFILE_PARRALEL) {
       console.log("Auto run is disabled because there are running scripts");
       return;
     }

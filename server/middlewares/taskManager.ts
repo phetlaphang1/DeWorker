@@ -13,7 +13,7 @@ export async function initializeTasks() {
   try {    
     console.log("Initializing tasks from Task Center...");
     await loaddAllTasksFromCenter();        
-    setInterval(autoRunTask, (config.INTERVAL_OF_AUTO_RUN_TASK || 60) * 1000);
+    setInterval(autoRunTask, (config.AUTO_RUN_TASK_INTERVAL || 60) * 1000);
   } catch (error) {
     console.error("Failed to initialize tasks from Task Center:", error);
   }
@@ -236,10 +236,10 @@ export async function updateTaskCenter(id: string, status: string, response: any
 }
 
 async function autoRunTask() {  
-  if (config.IS_AUTO_RUN_TASK != true) {return}
+  if (config.AUTO_RUN_TASK_ENABLE != true) {return}
   console.log("start auto run...");
   try {      
-    if (await utils.getRunningTaskCount() >= config.PARRALEL_RUNNING_TASK) {
+    if (await utils.getRunningTaskCount() >= config.AUTO_RUN_TASK_PARRALEL) {
       console.log("Auto run is disabled because there are running scripts");
       return;
     }
