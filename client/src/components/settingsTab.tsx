@@ -35,6 +35,7 @@ interface ProfileSettings {
   intervalOfAutoRunProfile: number;
   parallelRunningProfile: number;
   isTwitterCaring: boolean;
+  isAutoRunProfileLoop: boolean;
 }
 
 export default function SettingsPanel({
@@ -59,7 +60,8 @@ export default function SettingsPanel({
     isAutoRunProfile: true,
     intervalOfAutoRunProfile: 15,
     parallelRunningProfile: 5,
-    isTwitterCaring: true
+    isTwitterCaring: true,
+    isAutoRunProfileLoop: false
   });
   
   const { toast } = useToast();
@@ -420,6 +422,20 @@ export default function SettingsPanel({
                 />
                 <Label htmlFor="profile-parallel">Parallel Running Profiles</Label>
                 <p className="text-sm text-muted-foreground">AUTO_RUN_PROFILE_PARRALEL</p>
+              </div>
+              
+              <div className="flex items-center space-x-2">
+                <Checkbox
+                  id="auto-run-profile-loop"
+                  checked={profileSettings.isAutoRunProfileLoop}
+                  onCheckedChange={(checked) => 
+                    setProfileSettings({...profileSettings, isAutoRunProfileLoop: checked === true})
+                  }
+                />
+                <Label htmlFor="auto-run-profile-loop" className="font-medium">
+                  Enable Auto Run Profile Loop
+                </Label>
+                <p className="text-sm text-muted-foreground">AUTO_RUN_PROFILE_LOOP</p>
               </div>
             </div>
             

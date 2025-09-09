@@ -10,6 +10,7 @@ export let AUTO_RUN_TASK_PARRALEL = 1;
 export let AUTO_RUN_PROFILE_ENABLE = false;
 export let AUTO_RUN_PROFILE_INTERVAL = 15;
 export let AUTO_RUN_PROFILE_PARRALEL = 1;
+export let AUTO_RUN_PROFILE_LOOP = false;
 
 // For Profile Execution - Twitter Caring
 export let TWITTER_CARING_ENABLE = false;
@@ -27,7 +28,7 @@ export let BROWSER_TYPE: "puppeteer" | "playwright" = "puppeteer";
 export function innitializeConfig(){
   console.log('Initializing config...');
   
-  AUTO_RUN_TASK_ENABLE = Boolean(process.env.AUTO_RUN_TASK_ENABLE);
+  AUTO_RUN_TASK_ENABLE = Boolean(process.env.AUTO_RUN_TASK_ENABLE) || false;
   
   const intervalTask = parseInt(process.env.AUTO_RUN_TASK_PARRALEL || '');
   AUTO_RUN_TASK_INTERVAL = (!isNaN(intervalTask) && intervalTask > 0) ? intervalTask : 15;
@@ -43,7 +44,9 @@ export function innitializeConfig(){
   const parallelProfile = parseInt(process.env.AUTO_RUN_PROFILE_PARRALEL || '');
   AUTO_RUN_PROFILE_PARRALEL = (!isNaN(parallelProfile) && parallelProfile > 0) ? parallelProfile : 1;
 
-  TWITTER_CARING_ENABLE = Boolean(process.env.TWITTER_CARING_ENABLE);
+  AUTO_RUN_PROFILE_LOOP = Boolean(process.env.AUTO_RUN_PROFILE_LOOP) || false;
+
+  TWITTER_CARING_ENABLE = Boolean(process.env.TWITTER_CARING_ENABLE) || false;
 
   console.log('Config initialized:', {
     AUTO_RUN_TASK_ENABLE: AUTO_RUN_TASK_ENABLE,
@@ -77,6 +80,7 @@ export function updateProfileSettings(settings: {
   isAutoRunProfile?: boolean;
   intervalOfAutoRunProfile?: number;
   parallelRunningProfile?: number;
+  loopRunningProfile?: boolean;
   isTwitterCaring?: boolean;
 }) {
   if (typeof settings.isAutoRunProfile === 'boolean') {
@@ -87,6 +91,9 @@ export function updateProfileSettings(settings: {
   }
   if (typeof settings.parallelRunningProfile === 'number' && settings.parallelRunningProfile > 0) {
     AUTO_RUN_PROFILE_PARRALEL = settings.parallelRunningProfile;
+  }
+  if (typeof settings.loopRunningProfile === 'boolean') {
+    AUTO_RUN_PROFILE_LOOP = settings.loopRunningProfile;
   }
   if (typeof settings.isTwitterCaring === 'boolean') {
     TWITTER_CARING_ENABLE = settings.isTwitterCaring;
