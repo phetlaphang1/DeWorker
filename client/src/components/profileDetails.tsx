@@ -183,7 +183,7 @@ const CustomFieldEditor = ({ value, onChange }: { value: string; onChange: (valu
     }
   }, [theme]);
 
-  return <div ref={containerRef} className={`h-full min-h-[400px] max-h-[50vh] overflow-auto border rounded-md ${theme === 'dark' ? 'dark:border-gray-600' : 'border-gray-200'}`} />;
+  return <div ref={containerRef} className={`h-full min-h-[300px] max-h-[30vh] overflow-auto border rounded-md ${theme === 'dark' ? 'dark:border-gray-600' : 'border-gray-200'}`} />;
 };
 
 export default function ProfileDetailsModal({
@@ -464,9 +464,9 @@ export default function ProfileDetailsModal({
               </TabsTrigger>
             </TabsList>
 
-            <div className="mt-4 max-h-[70vh] overflow-y-auto">
+            <div className="mt-4 max-h-[90vh] overflow-y-auto">
               {/* General Tab */}
-              <TabsContent value="general" className="space-y-4 w-full min-w-0">
+              <TabsContent value="general" className="space-y-4 w-full min-w-0 h-[40vh] overflow-hidden">
                 
                     <div className="grid grid-cols-2 gap-4">
                       <div>
@@ -562,7 +562,7 @@ export default function ProfileDetailsModal({
               </TabsContent>
 
               {/* Browser Tab */}
-              <TabsContent value="browser" className="space-y-4 w-full min-w-0">
+              <TabsContent value="browser" className="space-y-4 w-full min-w-0 h-[40vh] overflow-hidden">
                
                     <div className="space-y-4">
                       <div>
@@ -716,7 +716,7 @@ export default function ProfileDetailsModal({
               </TabsContent>
 
               {/* Proxy Tab */}
-              <TabsContent value="proxy" className="space-y-4 w-full min-w-0">
+              <TabsContent value="proxy" className="space-y-4 w-full min-w-0 h-[40vh] overflow-y-auto">
                 
                     <div className="space-y-4">
                       <div className="flex items-center space-x-2">
@@ -846,7 +846,7 @@ export default function ProfileDetailsModal({
               </TabsContent>
 
               {/* Custom Field Tab */}
-              <TabsContent value="custom" className="flex flex-col w-full min-w-0 h-[50vh]">
+              <TabsContent value="custom" className="flex flex-col w-full min-w-0 h-[30vh]">
                 <p className="text-xs text-gray-500 mb-2">
                   Enter valid JSON format. Leave empty if no custom fields
                   are needed. 

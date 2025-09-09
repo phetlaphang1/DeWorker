@@ -72,6 +72,7 @@ async function scrollDownAndUpRandomly(page) {
         } else {
             await act.scrollToHomeOfPage(page);
         }
+        await act.pause(5000);
     }
 }
 
