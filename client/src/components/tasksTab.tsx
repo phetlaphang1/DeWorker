@@ -31,6 +31,7 @@ import {
   ChevronLeft,
   ChevronRight,  
   PlayCircle,
+  PauseCircle,
   Settings,
   Chrome} from "lucide-react";
 import {
@@ -78,6 +79,7 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import { ScrollArea } from "@/components/ui/scroll-area";
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import type { Task, TaskCenterTask } from "@shared/schema";
 import { ProfileAssignment } from './profileAssignment';
 import {
@@ -150,6 +152,7 @@ export default function TasksPanel({
   
   // Last execution time from task updatedAt
   const [lastExecutionTimes, setLastExecutionTimes] = useState<Map<number, string>>(new Map());
+  const [isAutoRunEnabled, setIsAutoRunEnabled] = useState(false);
   
 
   // Real-time log viewer states
@@ -163,6 +166,21 @@ export default function TasksPanel({
     staleTime: 1000 * 60 * 5, // 5 minutes cache
     refetchOnWindowFocus: false,
   });
+
+  useEffect(() => {
+    const fetchSettings = async () => {
+      try {
+        const response = await fetch('/api/settings');
+        const data = await response.json();
+        if (data.taskSettings?.isAutoRunTask !== undefined) {
+          setIsAutoRunEnabled(data.taskSettings.isAutoRunTask);
+        }
+      } catch (error) {
+        console.error('Failed to fetch settings:', error);
+      }
+    };
+    fetchSettings();
+  }, []);
 
   // Always enable all View/Show buttons
   const taskLogStatus = {
@@ -856,15 +874,31 @@ export default function TasksPanel({
            <Search className="absolute left-3 top-2.5 h-4 w-4 text-gray-400" />
           </div>
 
-          <div className="relative">
+          <div className="relative space-x-2 w-full">
             <Button
               onClick={() => onNavigateToSettings?.()}
               variant="outline"
               className="hover:bg-gray-100 dark:hover:bg-gray-700"
             >
-              <Settings className="h-4 w-4 mr-2" />
+              <TooltipProvider>
+                <Tooltip>
+                  <TooltipTrigger>
+                    {isAutoRunEnabled ? (
+                      <PauseCircle className="h-5 w-5 text-red-500" />                
+                    ) : (
+                      <PlayCircle className="h-5 w-5 text-green-500" />                             
+                    )}                    
+                    
+                  </TooltipTrigger>
+                  
+                  <TooltipContent>
+                    <p>{isAutoRunEnabled ? "Auto run enabled" : "Auto run disabled"}</p>
+                  </TooltipContent>
+                </Tooltip>
+              </TooltipProvider>
               Settings
-            </Button>
+            </Button>             
+            
           </div>
 
         </div>

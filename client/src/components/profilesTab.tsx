@@ -30,6 +30,8 @@ import {
   ChevronLeft,
   ChevronRight,
   Settings,
+  PlayCircle,
+  PauseCircle,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -71,6 +73,7 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import { ScrollArea } from "@/components/ui/scroll-area";
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import type { Profile } from '@shared/schema';
 import {
   getStatusBadgeVariant,
@@ -126,6 +129,7 @@ export default function ProfilesPanel({
 
   // Twitter Caring state
   const [isTwitterCaring, setIsTwitterCaring] = useState(false);
+  const [isAutoRunEnabled, setIsAutoRunEnabled] = useState(false);
 
   // Last execution time from profile updatedAt
   const [lastExecutionTimes, setLastExecutionTimes] = useState<Map<number, string>>(new Map());
@@ -151,6 +155,9 @@ export default function ProfilesPanel({
         const data = await response.json();
         if (data.profileSettings?.isTwitterCaring !== undefined) {
           setIsTwitterCaring(data.profileSettings.isTwitterCaring);
+        }
+        if (data.profileSettings?.isAutoRunProfile !== undefined) {
+          setIsAutoRunEnabled(data.profileSettings.isAutoRunProfile);
         }
       } catch (error) {
         console.error('Failed to fetch settings:', error);
@@ -862,15 +869,29 @@ export default function ProfilesPanel({
             <Search className="absolute left-3 top-2.5 h-4 w-4 text-gray-400" />
           </div>
 
-          <div className="relative">
+          <div className="relative space-x-2">
             <Button
               onClick={() => onNavigateToSettings?.()}
               variant="outline"
               className="hover:bg-gray-100 dark:hover:bg-gray-700"
             >
-              <Settings className="h-4 w-4 mr-2" />
+              <TooltipProvider>
+                <Tooltip>
+                  <TooltipTrigger>
+                    {isAutoRunEnabled ? (
+                      <PauseCircle className="h-5 w-5 text-red-500" />
+                    ) : (
+                      <PlayCircle className="h-5 w-5 text-green-500" />                      
+                    )}
+                  </TooltipTrigger>
+                  <TooltipContent>
+                    <p>{isAutoRunEnabled ? "Auto run enabled" : "Auto run disabled"}</p>
+                  </TooltipContent>
+                </Tooltip>
+              </TooltipProvider>
               Settings
-            </Button>                     
+            </Button>
+                   
           </div>
         </div>
 
