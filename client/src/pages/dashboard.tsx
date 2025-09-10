@@ -2,7 +2,7 @@ import { useState, useEffect } from "react";
 import { Users, BarChart3, Server, Download, RefreshCw } from "lucide-react";
 import Sidebar from "@/components/sidebar";
 import TasksPanel from "@/components/tasksTab";
-import ProfilesPanel from "@/components/ProfilesTab";
+import ProfilesPanel from "@/components/profilesTab";
 import SettingsPanel from "@/components/settingsTab";
 import TwtCaringTab from "@/components/twtCaringTab";
 import { Button } from "@/components/ui/button";

@@ -7,13 +7,13 @@ import { executeScript } from "../executions/execution";
 import * as config from "../config"
 import * as utils from "./utils";
 import { Profile } from "../../shared/schema";
+import { autoRunTask } from "./taskAuto"; 
 
 // Initialize tasks from Task Center at startup
 export async function initializeTasks() {
   try {    
     console.log("Initializing tasks from Task Center...");
-    await loaddAllTasksFromCenter();        
-    setInterval(autoRunTask, (config.AUTO_RUN_TASK_INTERVAL || 60) * 1000);
+    await loaddAllTasksFromCenter();            
   } catch (error) {
     console.error("Failed to initialize tasks from Task Center:", error);
   }
@@ -235,49 +235,3 @@ export async function updateTaskCenter(id: string, status: string, response: any
   }
 }
 
-async function autoRunTask() {  
-  if (config.AUTO_RUN_TASK_ENABLE != true) {return}
-  console.log("start auto run...");
-  try {      
-    if (await utils.getRunningTaskCount() >= config.AUTO_RUN_TASK_PARRALEL) {
-      console.log("Auto run is disabled because there are running scripts");
-      return;
-    }
-    const tasks = await loaddAllTasksFromCenter();   
-    if(!tasks){
-      console.log("No tasks found");
-      return;
-    }   
-    
-    const task = await getTaskToRun(tasks);   
-    if(!task){
-      console.log("No task could be executed");
-      return;
-    }else{
-      try {                    
-        await runTaskById(task.id);
-      } catch (error) {
-        console.error(`Failed to auto-run task ${task.id}:`, error);
-      }
-    }     
-  
-  } catch (error) {
-    console.error('Auto-run error:', error);
-  }
-};
-
-async function getTaskToRun(tasks: any){
-  let task = null;
-  for (const centerTask of tasks ) {
-    if (centerTask.status === 'READY') {
-      if(centerTask?.profileId && await utils.isRunningProfileOfTask(centerTask?.profileId)){
-        console.log(`Profile ${centerTask?.profileId} of Task ${centerTask.id} is already running`);
-        continue;
-      }else{
-        task = centerTask;      
-        return task;
-      }      
-    }
-  }
-  return task;
-}

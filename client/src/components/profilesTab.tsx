@@ -130,6 +130,7 @@ export default function ProfilesPanel({
   // Twitter Caring state
   const [isTwitterCaring, setIsTwitterCaring] = useState(false);
   const [isAutoRunEnabled, setIsAutoRunEnabled] = useState(false);
+  const [scheduledProfilesCount, setScheduledProfilesCount] = useState(0);
 
   // Last execution time from profile updatedAt
   const [lastExecutionTimes, setLastExecutionTimes] = useState<Map<number, string>>(new Map());
@@ -147,7 +148,7 @@ export default function ProfilesPanel({
   const [currentPage, setCurrentPage] = useState(1);
   const [itemsPerPage, setItemsPerPage] = useState(20);
 
-  // Fetch settings to get isTwitterCaring flag
+  // Fetch settings and scheduled profiles count
   useEffect(() => {
     const fetchSettings = async () => {
       try {
@@ -163,7 +164,20 @@ export default function ProfilesPanel({
         console.error('Failed to fetch settings:', error);
       }
     };
+
+    const fetchScheduledProfiles = async () => {
+      try {
+        const response = await fetch('/api/scheduledProfiles');
+        const data = await response.json();
+        setScheduledProfilesCount(data.length || 0);
+      } catch (error) {
+        console.error('Failed to fetch scheduled profiles:', error);
+        setScheduledProfilesCount(0);
+      }
+    };
+
     fetchSettings();
+    fetchScheduledProfiles();
   }, []);
 
   const launchProfileMutation = useMutation({
@@ -869,7 +883,7 @@ export default function ProfilesPanel({
             <Search className="absolute left-3 top-2.5 h-4 w-4 text-gray-400" />
           </div>
 
-          <div className="relative space-x-2">
+          <div className="flex items-center space-x-2">
             <Button
               onClick={() => onNavigateToSettings?.()}
               variant="outline"
@@ -891,7 +905,30 @@ export default function ProfilesPanel({
               </TooltipProvider>
               Settings
             </Button>
-                   
+            <div 
+              className="text-sm text-gray-600 dark:text-gray-400 cursor-pointer hover:text-gray-800 dark:hover:text-gray-200 transition-colors"
+              onClick={async () => {
+                try {
+                  const response = await fetch('/api/scheduledProfiles');
+                  const data = await response.json();
+                  setScheduledProfilesCount(data.length || 0);
+                  toast({
+                    title: "Refreshed",
+                    description: `${data.length || 0} scheduled profiles`,
+                  });
+                } catch (error) {
+                  console.error('Failed to fetch scheduled profiles:', error);
+                  toast({
+                    title: "Error",
+                    description: "Failed to refresh scheduled profiles",
+                    variant: "destructive",
+                  });
+                }
+              }}
+              title="Click to refresh scheduled profiles count"
+            >
+             scheduled {scheduledProfilesCount}  of {profiles.length} profiles
+            </div>
           </div>
         </div>
 

@@ -1,5 +1,6 @@
 import * as path from 'path';
-import { setupAvailProfiles } from './middlewares/profileManager';
+import * as taskAuto from './middlewares/taskAuto';
+import * as profileAuto from './middlewares/profileAuto';
 
 // For Task Execution
 export let AUTO_RUN_TASK_ENABLE = false;
@@ -25,6 +26,10 @@ export const PATH_OF_CHROME_OTHER="/usr/bin/chromium-browser";
 export const ERROR_N8N_ROXANE_URL = 'https://n8n.roxane.one/webhook/df097add-fbef-4229-84f6-bb73688c07cb';
 export let BROWSER_TYPE: "puppeteer" | "playwright" = "puppeteer";
 
+
+let taskIntervalId: any;
+let profileIntervalId: any;
+
 export function innitializeConfig(){
   console.log('Initializing config...');
   
@@ -47,8 +52,10 @@ export function innitializeConfig(){
   AUTO_RUN_PROFILE_LOOP = Boolean(process.env.AUTO_RUN_PROFILE_LOOP) || AUTO_RUN_PROFILE_LOOP;
 
   TWITTER_CARING_ENABLE = Boolean(process.env.TWITTER_CARING_ENABLE) || TWITTER_CARING_ENABLE;
-  ;
-
+  
+  taskIntervalId = setInterval(taskAuto.autoRunTask, (AUTO_RUN_TASK_INTERVAL || 60) * 1000);
+  profileIntervalId = setInterval(profileAuto.autoRunProfile, (AUTO_RUN_PROFILE_INTERVAL || 60) * 1000);
+  
   console.log('Config initialized:', {
     AUTO_RUN_TASK_ENABLE: AUTO_RUN_TASK_ENABLE,
     AUTO_RUN_TASK_INTERVAL: AUTO_RUN_TASK_INTERVAL,
@@ -57,11 +64,7 @@ export function innitializeConfig(){
     AUTO_RUN_PROFILE_INTERVAL: AUTO_RUN_PROFILE_INTERVAL,
     AUTO_RUN_PROFILE_PARRALEL: AUTO_RUN_PROFILE_PARRALEL,
     TWITTER_CARING_ENABLE: TWITTER_CARING_ENABLE
-  });
-
-  if(AUTO_RUN_PROFILE_ENABLE){
-    setupAvailProfiles();
-  }
+  }); 
 }
 
 // Setter functions for updating configuration values
@@ -75,14 +78,18 @@ export function updateTaskSettings(settings: {
   }
   if (typeof settings.intervalOfAutoRunTask === 'number' && settings.intervalOfAutoRunTask > 0) {
     AUTO_RUN_TASK_INTERVAL = settings.intervalOfAutoRunTask;
+    clearInterval(taskIntervalId);
+    taskIntervalId = setInterval(taskAuto.autoRunTask, (AUTO_RUN_TASK_INTERVAL || 60) * 1000);
   }
   if (typeof settings.parallelRunningTask === 'number' && settings.parallelRunningTask > 0) {
     AUTO_RUN_TASK_PARRALEL = settings.parallelRunningTask;
   }
+  
+  
   console.log('Config Updated:', settings);
 }
 
-export function updateProfileSettings(settings: {
+export async function updateProfileSettings(settings: {
   isAutoRunProfile?: boolean;
   intervalOfAutoRunProfile?: number;
   parallelRunningProfile?: number;
@@ -92,8 +99,10 @@ export function updateProfileSettings(settings: {
   if (typeof settings.isAutoRunProfile === 'boolean') {
     AUTO_RUN_PROFILE_ENABLE = settings.isAutoRunProfile;
   }
-  if (typeof settings.intervalOfAutoRunProfile === 'number' && settings.intervalOfAutoRunProfile > 0) {
+  if (typeof settings.intervalOfAutoRunProfile === 'number' && settings.intervalOfAutoRunProfile > 0) {    
     AUTO_RUN_PROFILE_INTERVAL = settings.intervalOfAutoRunProfile;
+    clearInterval(profileIntervalId);
+    profileIntervalId = setInterval(profileAuto.autoRunProfile, (AUTO_RUN_PROFILE_INTERVAL || 60) * 1000);
   }
   if (typeof settings.parallelRunningProfile === 'number' && settings.parallelRunningProfile > 0) {
     AUTO_RUN_PROFILE_PARRALEL = settings.parallelRunningProfile;
@@ -107,6 +116,8 @@ export function updateProfileSettings(settings: {
   console.log('Config Updated:', settings);
 
   if(AUTO_RUN_PROFILE_ENABLE){
-    setupAvailProfiles();
+    await profileAuto.setupScheduledProfiles();
+  }else{
+    profileAuto.clearScheduledProfiles();
   }
 } 

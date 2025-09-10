@@ -5,15 +5,12 @@ import { storage } from "../services/storage";
 import {executeScript, readProfileConfig,} from "../executions/execution";
 import { ExecutionResult, ExecutionConfig } from "../executions/executionTypes";
 import * as config from "../config";
-import * as utils from "./utils";
 
 // Initialize profiles from Profile Manager at startup
 export async function initializeProfiles() {
   try {    
     console.log("Initializing profiles from local storage...");
-    await loadAllProfilesFromLocal();        
-    setInterval(autoRunProfile, (config.AUTO_RUN_PROFILE_INTERVAL || 60) * 1000);
-    
+    await loadAllProfilesFromLocal();                
   } catch (error) {
     console.error("Failed to initialize profiles from local storage", error);
   }
@@ -273,45 +270,6 @@ export async function runProfileById(id: number): Promise<ExecutionResult> {
       };
     }
 }
-
-let availProfiles = new Array<number>();
-
-export async function setupAvailProfiles() {
-  availProfiles = (await storage.getProfileIds());  
-  console.log(availProfiles);
-}
-
-async function autoRunProfile() {    
-  if (config.AUTO_RUN_PROFILE_ENABLE != true) {return}
-  console.log("Auto run profiles...");
-  try {      
-    if (await utils.getRunningProfileCount() >= config.AUTO_RUN_PROFILE_PARRALEL) {
-      console.log("Auto run is disabled because there are running scripts");
-      return;
-    }
-    
-    if(!availProfiles || availProfiles.length === 0){
-      console.log("No available profile");
-      return;
-    }else{
-      const profileId = availProfiles[0];
-      availProfiles.shift();      
-      if(config.AUTO_RUN_PROFILE_LOOP){
-        availProfiles.push(profileId); 
-      }
-
-      console.log(availProfiles);
-      try {                             
-        await runProfileById(profileId);
-      } catch (error) {
-        console.error(`Failed to auto-run task ${profileId}:`, error);
-      }
-    }     
-  
-  } catch (error) {
-    console.error('Auto-run error:', error);
-  }
-};
 
 async function ensureProfilesDirectory(): Promise<void> {
   try {

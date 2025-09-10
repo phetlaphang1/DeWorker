@@ -93,7 +93,7 @@ export function registerSettingsRoutes(app: Express): void {
       const { isAutoRunProfile, intervalOfAutoRunProfile, parallelRunningProfile, isTwitterCaring } = req.body;
 
       // Update config values using setter function
-      updateProfileSettings({
+      await updateProfileSettings({
         isAutoRunProfile,
         intervalOfAutoRunProfile,
         parallelRunningProfile,

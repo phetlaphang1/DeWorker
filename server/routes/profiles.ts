@@ -1,11 +1,12 @@
 import fs from "fs/promises";
 import path from "path";
 import { Express, Request } from "express";
+import { LOCAL_PROFILE } from "../config";
 import { storage } from "../services/storage";
-import { ORIGINAL_CWD, LOCAL_PROFILE } from "../config";
 import { killChromeProcessesUsingProfile,  openChromeWithProfile} from "../executions/execution";
 import { getLog, getOutput, getOutputFile } from "../middlewares/logAndOuput";
 import * as profileManager from "../middlewares/profileManager";
+import * as profileAuto from "../middlewares/profileAuto";
 
 
 export function registerProfileRoutes(app: Express) {
@@ -316,4 +317,16 @@ export function registerProfileRoutes(app: Express) {
     }
   });
 
+  app.get("/api/scheduledProfiles", async (req, res) => {
+    try {
+      console.log("Loading scheduled profiles...");
+      const profiles = profileAuto.scheduledProfiles;
+      res.json(profiles);
+    } catch (error) {
+      console.error("Get scheduled profiles error:", error);
+      res.status(500).json({ message: "Failed to get scheduled profiles" });
+    }
+  });
+  
 }
+
