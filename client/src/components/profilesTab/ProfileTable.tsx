@@ -14,18 +14,16 @@ import {
   ChevronDown,
   Activity,
   ExternalLink,
-  Chrome,
-  Copy,
-  Trash2,
 } from "lucide-react";
 import type { Profile } from '@shared/schema';
-import { ProfileIndicator } from './ProfileIndicator';
-import { ProfileRunButton } from './ProfileRunButton';
+import { ExecutionColumn } from '../libs/executionColumn';
+import { HandleColumn } from '../libs/handleColumn';
+import { ProfileRunButton } from '../libs/ProfileRunButton';
 import {
   getStatusBadgeVariant,
   getStatusBadgeClasses,
   mapLegacyStatus
-} from '../modals/executionStatus';
+} from '../libs/executionColumn';
 import { formatExecutionTimeAgo } from './profileUtils';
 
 interface ProfileTableProps {
@@ -182,7 +180,7 @@ export const ProfileTable: React.FC<ProfileTableProps> = ({
               </TableCell>
               <TableCell className="text-right py-1">
                 <div className="flex items-center space-x-1">
-                  <ProfileIndicator profile={profile} />
+                  <ExecutionColumn profile={profile} />
                   <ProfileRunButton 
                     profileId={profile.id} 
                     profiles={profiles}
@@ -235,46 +233,17 @@ export const ProfileTable: React.FC<ProfileTableProps> = ({
               
               {/* Handle Column */}
               <TableCell className="text-right py-1">
-                <div className="flex items-center space-x-1">
-                  {/* Open Browser for Testing */}
-                  <Button
-                    variant="ghost"
-                    size="sm"
-                    className="h-7 w-7 p-0 text-blue-600 hover:text-blue-700 hover:bg-blue-50 disabled:text-gray-300 disabled:cursor-not-allowed"
-                    onClick={() => onOpenBrowser(profile)}
-                    disabled={
-                      profile.status === 'RUNNING' || 
-                      isOpeningBrowser
-                    }
-                    title={
-                      profile.status === 'RUNNING' 
-                        ? "Cannot open browser while profile is running"
-                        : "Open Chrome browser for testing with profile configuration"
-                    }
-                  >
-                    <Chrome className="h-3 w-3" />
-                  </Button>
-                  
-                  <Button
-                    variant="ghost"
-                    size="sm"
-                    className="h-7 w-7 p-0 text-blue-600 hover:text-blue-700 hover:bg-blue-50"
-                    onClick={() => onDuplicate(profile)}
-                    disabled={isDuplicating}
-                    title="Duplicate profile with same configuration"
-                  >
-                    <Copy className="h-3 w-3" />
-                  </Button>
-                  <Button
-                    variant="ghost"
-                    size="sm"
-                    className="h-7 w-7 p-0 text-gray-400 hover:text-red-600"
-                    onClick={() => onDelete(profile)}
-                    title="Delete profile and all associated data"
-                  >
-                    <Trash2 className="h-3 w-3" />
-                  </Button>
-                </div>
+                <HandleColumn
+                  entity={profile}
+                  onOpenBrowser={() => onOpenBrowser(profile)}
+                  onDuplicate={() => onDuplicate(profile)}
+                  onDelete={() => onDelete(profile)}
+                  isOpeningBrowser={isOpeningBrowser}
+                  isDuplicating={isDuplicating}
+                  openBrowserTooltip="Open Chrome browser for testing with profile configuration"
+                  duplicateTooltip="Duplicate profile with same configuration"
+                  deleteTooltip="Delete profile and all associated data"
+                />
               </TableCell>
             </TableRow>
           ))}

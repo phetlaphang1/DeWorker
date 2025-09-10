@@ -21,11 +21,13 @@ import {
 } from "lucide-react";
 import type { Task } from '@shared/schema';
 import type { Profile } from '@shared/schema';
+import { ExecutionColumn } from '../libs/executionColumn';
+import { HandleColumn } from '../libs/handleColumn';
 import {
   getStatusBadgeVariant,
   getStatusBadgeClasses,
   mapLegacyStatus
-} from '../modals/executionStatus';
+} from '../libs/executionColumn';
 import { getDedicatedProfileId, getDedicatedProfileName, formatExecutionTimeAgo } from './taskUtils';
 
 interface TaskTableProps {
@@ -47,6 +49,12 @@ interface TaskTableProps {
   onViewLog: (task: Task) => void;
   onViewOutput: (task: Task) => void;
   runningTaskIds: Set<number>;
+  onOpenBrowser?: (task: Task, profile: Profile) => void;
+  onCreateProfileFromTask?: (task: Task, profile: Profile) => void;
+  onClearTaskStorage?: (task: Task) => void;
+  isOpeningBrowser?: boolean;
+  isCreatingProfile?: boolean;
+  isClearingStorage?: boolean;
 }
 
 export const TaskTable: React.FC<TaskTableProps> = ({
@@ -68,6 +76,12 @@ export const TaskTable: React.FC<TaskTableProps> = ({
   onViewLog,
   onViewOutput,
   runningTaskIds,
+  onOpenBrowser,
+  onCreateProfileFromTask,
+  onClearTaskStorage,
+  isOpeningBrowser = false,
+  isCreatingProfile = false,
+  isClearingStorage = false,
 }) => {
   const isTaskRunning = (taskId: number) => {
     return runningTaskIds.has(taskId);
@@ -112,7 +126,7 @@ export const TaskTable: React.FC<TaskTableProps> = ({
                 )}
               </button>
             </TableHead>
-            <TableHead className="w-[100px] py-1">
+            <TableHead className="w-[250px] py-1">
               <button
                 onClick={() => onSort('profile')}
                 className={`flex items-center space-x-1 hover:text-blue-600 transition-colors ${
@@ -142,8 +156,8 @@ export const TaskTable: React.FC<TaskTableProps> = ({
                 )}
               </button>
             </TableHead>
-            <TableHead className="w-[200px] text-gray-500 dark:text-gray-400 py-1">Actions</TableHead>
-            <TableHead className="w-[100px] py-1">
+            <TableHead className="w-[100px] text-gray-500 dark:text-gray-400 py-1">Executions</TableHead>
+            <TableHead className="w-[50px] py-1">
               <button
                 onClick={() => onSort('lastRun')}
                 className={`flex items-center space-x-1 hover:text-blue-600 transition-colors ${
@@ -178,10 +192,21 @@ export const TaskTable: React.FC<TaskTableProps> = ({
         </TableHeader>
         <TableBody>
           {paginatedTasks.map((task, index) => {
-            const profileName = getDedicatedProfileName(task) || (task as any).profile?.name;
+            const taskWithProfile = task as any;
+            const profileName = getDedicatedProfileName(task) || taskWithProfile.profile?.name;
             const dedicatedProfileId = getDedicatedProfileId(task);
-            const profileData = dedicatedProfileId ? getProfileById(dedicatedProfileId) : (task as any).profile;
-            const scriptData = (task as any).script;
+            
+            // Try to get the full profile data from profiles list
+            const profileFromList = dedicatedProfileId 
+              ? getProfileById(dedicatedProfileId) 
+              : taskWithProfile.profile?.id 
+                ? getProfileById(taskWithProfile.profile.id) 
+                : null;
+            
+            // Use the profile from list if available, otherwise use task's profile data
+            // Task's profile data from API includes isHeadless and isIncognito
+            const profileData = profileFromList || taskWithProfile.profile;
+            const scriptData = taskWithProfile.script;
             const isRunning = isTaskRunning(task.id);
             
             return (
@@ -238,7 +263,7 @@ export const TaskTable: React.FC<TaskTableProps> = ({
                 <TableCell className="text-right py-1">
                   <div className="flex items-center space-x-1">
                     {/* Assign Profile Button */}
-                    <Button
+                    {/* <Button
                       variant="ghost"
                       size="sm"
                       className="h-7 w-7 p-0 text-blue-600 hover:text-blue-700 hover:bg-blue-50"
@@ -246,7 +271,10 @@ export const TaskTable: React.FC<TaskTableProps> = ({
                       title={dedicatedProfileId ? "Change assigned profile" : "Assign profile"}
                     >
                       <UserPlus className="h-3 w-3" />
-                    </Button>
+                    </Button> */}
+                    
+                    {/* Profile Execution Indicators */}
+                    <ExecutionColumn profile={profileData} />
                     
                     {/* Run/Stop Button */}
                     <Button
@@ -267,30 +295,7 @@ export const TaskTable: React.FC<TaskTableProps> = ({
                       title={isRunning ? "Stop task" : "Run task"}
                     >
                       {isRunning ? <Square className="h-3 w-3" /> : <Play className="h-3 w-3" />}
-                    </Button>
-                    
-                    {/* Complete/Clear Button */}
-                    {task.status === 'COMPLETED' ? (
-                      <Button
-                        variant="ghost"
-                        size="sm"
-                        className="h-7 w-7 p-0 text-gray-600 hover:text-gray-700 hover:bg-gray-50"
-                        onClick={() => onClearTask(task)}
-                        title="Clear completed task"
-                      >
-                        <Check className="h-3 w-3" />
-                      </Button>
-                    ) : (
-                      <Button
-                        variant="ghost"
-                        size="sm"
-                        className="h-7 w-7 p-0 text-blue-600 hover:text-blue-700 hover:bg-blue-50"
-                        onClick={() => onCompleteTask(task.id)}
-                        title="Mark as completed"
-                      >
-                        <Check className="h-3 w-3" />
-                      </Button>
-                    )}
+                    </Button>                                      
                     
                     {/* View Log Button */}
                     <Button
@@ -339,10 +344,26 @@ export const TaskTable: React.FC<TaskTableProps> = ({
                   </Badge>
                 </TableCell>
                 
-                {/* Handle Column - Empty for now */}
+                {/* Handle Column */}
                 <TableCell className="text-right py-1">
-                  <div className="flex items-center space-x-1">
-                  </div>
+                  <HandleColumn
+                    entity={profileData}
+                    onOpenBrowser={profileData && onOpenBrowser ? () => onOpenBrowser(task, profileData) : undefined}
+                    onDuplicate={profileData && onCreateProfileFromTask ? () => onCreateProfileFromTask(task, profileData) : undefined}
+                    onDelete={onClearTaskStorage ? () => onClearTaskStorage(task) : undefined}
+                    isOpeningBrowser={isOpeningBrowser}
+                    isDuplicating={isCreatingProfile}
+                    isDeleting={isClearingStorage}
+                    showOpenBrowser={Boolean(profileData && onOpenBrowser)}
+                    showDuplicate={Boolean(profileData && onCreateProfileFromTask)}
+                    showDelete={Boolean(onClearTaskStorage)}
+                    openBrowserTooltip="Open Chrome browser for testing with task's profile configuration"
+                    duplicateTooltip="Create new local profile from task's profile"
+                    deleteTooltip="Clear task and remove profile folder from storage"
+                    disableOpenBrowser={isRunning || !onOpenBrowser}
+                    disableDuplicate={!onCreateProfileFromTask}
+                    disableDelete={!onClearTaskStorage}
+                  />
                 </TableCell>
               </TableRow>
             );

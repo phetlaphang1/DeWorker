@@ -44,7 +44,7 @@ import {
 import {
   getStatusBadgeVariant,
   getStatusBadgeClasses,
-} from './modals/executionStatus';
+} from './libs/executionColumn';
 
 interface TwitterCaringData {
   timestamp?: string;

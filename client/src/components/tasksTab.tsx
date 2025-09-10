@@ -29,7 +29,7 @@ import { TaskTable } from './tasksTab/TaskTable';
 import { TaskControls } from './tasksTab/TaskControls';
 import { TaskPagination } from './tasksTab/TaskPagination';
 import { useTaskMutations } from './tasksTab/useTaskMutations';
-import { getLastExecutionTime, getDedicatedProfileName, searchAllTaskInfo } from './tasksTab/taskUtils';
+import { getLastExecutionTime, getDedicatedProfileName, getDedicatedProfileId, searchAllTaskInfo } from './tasksTab/taskUtils';
 
 interface TasksPanelProps {
   tasks: Task[];
@@ -98,6 +98,11 @@ export default function TasksPanel({
   // Last execution time from task updatedAt
   const [lastExecutionTimes, setLastExecutionTimes] = useState<Map<number, string>>(new Map());
   const [isAutoRunEnabled, setIsAutoRunEnabled] = useState(false);
+  
+  // Loading states for new actions
+  const [isOpeningBrowser, setIsOpeningBrowser] = useState(false);
+  const [isCreatingProfile, setIsCreatingProfile] = useState(false);
+  const [isClearingStorage, setIsClearingStorage] = useState(false);
 
   // Fetch profiles for selection
   const { data: profiles = [] } = useQuery({
@@ -256,6 +261,93 @@ export default function TasksPanel({
         description: "Failed to load output files",
         variant: "destructive",
       });
+    }
+  };
+
+  const handleOpenBrowser = async (task: Task, profile: any) => {
+    setIsOpeningBrowser(true);
+    try {
+      const response = await fetch(`/api/tasks/${task.id}/open-browser`, {
+        method: 'POST',
+      });
+      if (response.ok) {
+        toast({
+          title: "Browser Opened",
+          description: `Chrome browser opened for task ${task.name || task.id}`,
+        });
+      } else {
+        throw new Error('Failed to open browser');
+      }
+    } catch (error) {
+      toast({
+        title: "Error",
+        description: error instanceof Error ? error.message : "Failed to open Chrome browser",
+        variant: "destructive",
+      });
+    } finally {
+      setIsOpeningBrowser(false);
+    }
+  };
+
+  const handleCreateProfileFromTask = async (task: Task, profile: any) => {
+    setIsCreatingProfile(true);
+    try {
+      // Create a new profile based on the task's profile data
+      const response = await fetch('/api/profiles', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ 
+          name: `${profile?.name || 'Profile'} (Copy from Task ${task.id})`,
+          isIncognito: profile?.isIncognito || false,
+          isHeadless: profile?.isHeadless || false,
+          browser: profile?.browser || 'chrome',
+          userAgent: profile?.userAgent || profile?.customUserAgent || '',
+        }),
+      });
+      if (response.ok) {
+        const newProfile = await response.json();
+        toast({
+          title: "Profile Created",
+          description: `New profile "${newProfile.name}" created successfully`,
+        });
+        queryClient.invalidateQueries({ queryKey: ["/api/profiles"] });
+      } else {
+        throw new Error('Failed to create profile');
+      }
+    } catch (error) {
+      toast({
+        title: "Error",
+        description: error instanceof Error ? error.message : "Failed to create profile from task",
+        variant: "destructive",
+      });
+    } finally {
+      setIsCreatingProfile(false);
+    }
+  };
+
+  const handleClearTaskStorage = async (task: Task) => {
+    setIsClearingStorage(true);
+    try {
+      const response = await fetch(`/api/tasks/${task.id}/clear`, {
+        method: 'POST',
+      });
+      if (response.ok) {
+        toast({
+          title: "Task Cleared",
+          description: `Task ${task.name} and its storage have been cleared`,
+        });
+        queryClient.invalidateQueries({ queryKey: ["/api/tasks"] });
+      } else {
+        throw new Error('Failed to clear task storage');
+      }
+    } catch (error) {
+      toast({
+        title: "Error",
+        description: "Failed to clear task storage",
+        variant: "destructive",
+      });
+    } finally {
+      setIsClearingStorage(false);
     }
   };
 
@@ -422,6 +514,12 @@ export default function TasksPanel({
             onViewLog={handleLogClick}
             onViewOutput={handleOutputClick}
             runningTaskIds={runningTaskIds}
+            onOpenBrowser={handleOpenBrowser}
+            onCreateProfileFromTask={handleCreateProfileFromTask}
+            onClearTaskStorage={handleClearTaskStorage}
+            isOpeningBrowser={isOpeningBrowser}
+            isCreatingProfile={isCreatingProfile}
+            isClearingStorage={isClearingStorage}
           />
 
           <TaskPagination
