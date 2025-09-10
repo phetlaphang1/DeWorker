@@ -2,7 +2,7 @@ import React from 'react';
 import { Button } from '@/components/ui/button';
 import { Activity, ExternalLink } from 'lucide-react';
 import type { Profile } from '@shared/schema';
-import { ProfileIndicator } from './ProfileIndicator';
+import { ProfileIndicator } from './executionColumn';
 import { ProfileRunButton } from './ProfileRunButton';
 
 interface ProfileExecutionActionsProps {
