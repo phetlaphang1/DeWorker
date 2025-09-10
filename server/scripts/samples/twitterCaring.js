@@ -1,2 +1,2 @@
 import * as twtCaring from "#twitterCaring";
-return await twtCaring.twitterCaring(page, config);
+return await twtCaring.execute(page, config);
