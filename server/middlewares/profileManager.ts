@@ -283,15 +283,15 @@ export async function setupAvailProfiles() {
 
 async function autoRunProfile() {    
   if (config.AUTO_RUN_PROFILE_ENABLE != true) {return}
-  console.log("start auto run...");
+  console.log("Auto run profiles...");
   try {      
     if (await utils.getRunningProfileCount() >= config.AUTO_RUN_PROFILE_PARRALEL) {
       console.log("Auto run is disabled because there are running scripts");
       return;
     }
     
-    if(!availProfiles || availProfiles.length !== 0){
-      console.log("No tasks found");
+    if(!availProfiles || availProfiles.length === 0){
+      console.log("No available profile");
       return;
     }else{
       const profileId = availProfiles[0];

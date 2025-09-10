@@ -29,9 +29,10 @@ import {
   ChevronDown,
   Filter,
   ChevronLeft,
-  ChevronRight,
-  Chrome,
-} from "lucide-react";
+  ChevronRight,  
+  PlayCircle,
+  Settings,
+  Chrome} from "lucide-react";
 import {
   Table,
   TableBody,
@@ -92,6 +93,7 @@ interface TasksPanelProps {
   isFetching: boolean;
   onRefresh?: () => void;
   isRefreshing?: boolean;
+  onNavigateToSettings?: () => void;
 }
 
 export default function TasksPanel({
@@ -101,6 +103,7 @@ export default function TasksPanel({
   isFetching,
   onRefresh,
   isRefreshing = false,
+  onNavigateToSettings,
 }: TasksPanelProps) {
   const { toast } = useToast();
   const queryClient = useQueryClient();
@@ -829,9 +832,9 @@ export default function TasksPanel({
   }
 
   return (
-    <div className="p-6">
-      {/* Task Controls */}
-      <div className="mb-6 flex items-center justify-between">                
+    <div className="p-6">      
+      <div className="mb-6 flex items-center justify-between">         
+        {/* Task Controls */}       
         <div className="flex items-center space-x-4 w-full">           
           <Button
               onClick={onFetchTasks}
@@ -840,9 +843,9 @@ export default function TasksPanel({
               >
               <RefreshCw className={`h-4 w-4 mr-2 ${isFetching ? "animate-spin" : ""}`} />
               {isFetching ? "Syncing..." : "Sync"}
-            </Button>       
+          </Button>
 
-            <div className="relative">
+          <div className="relative">
            <Input
              type="text"
              placeholder="Search tasks, profiles, scripts, requests, responses..."
@@ -851,10 +854,21 @@ export default function TasksPanel({
              className="pl-10 w-64"
            />
            <Search className="absolute left-3 top-2.5 h-4 w-4 text-gray-400" />
-         </div>
+          </div>
 
-         
-        </div>                          
+          <div className="relative">
+            <Button
+              onClick={() => onNavigateToSettings?.()}
+              variant="outline"
+              className="hover:bg-gray-100 dark:hover:bg-gray-700"
+            >
+              <Settings className="h-4 w-4 mr-2" />
+              Settings
+            </Button>
+          </div>
+
+        </div>
+                                 
         {/* Filters and Info */}
         <div className="flex items-center justify-between w-full">
           <div></div>
@@ -1155,7 +1169,7 @@ export default function TasksPanel({
                   </TableCell>
                   
                   {/* Last Run Column */}
-                  <TableCell className="text-center py-1">
+                  <TableCell className="text-left py-1">
                     {lastExecutionTimes.get(task.id) ? (
                       <div className="text-xs text-gray-500 dark:text-gray-400">
                         {formatExecutionTimeAgo(lastExecutionTimes.get(task.id)!)}

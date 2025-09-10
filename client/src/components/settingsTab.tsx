@@ -22,6 +22,7 @@ interface SettingsPanelProps {
   autoFetchInterval: number;
   isAutoFetchEnabled: boolean;
   onAutoFetchChange: (interval: number, enabled: boolean) => void;
+  defaultTab?: string;
 }
 
 interface TaskSettings {
@@ -41,7 +42,8 @@ interface ProfileSettings {
 export default function SettingsPanel({
   autoFetchInterval,
   isAutoFetchEnabled,
-  onAutoFetchChange
+  onAutoFetchChange,
+  defaultTab = "general"
 }: SettingsPanelProps) {
   const [isTerminatingChrome, setIsTerminatingChrome] = useState<boolean>(false);
   const [showConfirmDialog, setShowConfirmDialog] = useState<boolean>(false);
@@ -162,7 +164,7 @@ export default function SettingsPanel({
   };
 
   return (
-    <Tabs defaultValue="general" className="w-full">
+    <Tabs defaultValue={defaultTab} className="w-full">
       <TabsList className="h-auto p-0 bg-transparent rounded-none flex w-fit gap-0">
         <TabsTrigger 
           value="general" 

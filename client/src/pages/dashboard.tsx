@@ -2,7 +2,7 @@ import { useState, useEffect } from "react";
 import { Users, BarChart3, Server, Download, RefreshCw } from "lucide-react";
 import Sidebar from "@/components/sidebar";
 import TasksPanel from "@/components/tasksTab";
-import ProfilesPanel from "@/components/profilesTab";
+import ProfilesPanel from "@/components/ProfilesTab";
 import SettingsPanel from "@/components/settingsTab";
 import TwtCaringTab from "@/components/twtCaringTab";
 import { Button } from "@/components/ui/button";
@@ -17,6 +17,7 @@ export default function Dashboard() {
   const [autoFetchInterval, setAutoFetchInterval] = useState<number>(30); // in seconds
   const [isAutoFetchEnabled, setIsAutoFetchEnabled] = useState<boolean>(false);
   const [selectedProfileIdFilter, setSelectedProfileIdFilter] = useState<number | undefined>(undefined);
+  const [settingsDefaultTab, setSettingsDefaultTab] = useState<string>("general");
   const { toast } = useToast();
   const queryClient = useQueryClient();
 
@@ -59,6 +60,16 @@ export default function Dashboard() {
   const handleNavigateToTwitterCaring = (profileId: number) => {
     setSelectedProfileIdFilter(profileId);
     setActiveTab("twitter-caring");
+  };
+
+  const handleNavigateToProfileSettings = () => {
+    setSettingsDefaultTab("profiles");
+    setActiveTab("settings");
+  };
+
+  const handleNavigateToTaskSettings = () => {
+    setSettingsDefaultTab("tasks");
+    setActiveTab("settings");
   };
 
   const handleTabChange = (tab: ActiveTab) => {
@@ -168,6 +179,7 @@ export default function Dashboard() {
               isFetching={fetchTasksMutation.isPending}
               onRefresh={refreshTasks}
               isRefreshing={isRefreshing}
+              onNavigateToSettings={handleNavigateToTaskSettings}
             />
           )}
           {activeTab === "profiles" && (
@@ -175,6 +187,7 @@ export default function Dashboard() {
               profiles={profiles}
               isLoading={profilesLoading}
               onNavigateToTwitterCaring={handleNavigateToTwitterCaring}
+              onNavigateToSettings={handleNavigateToProfileSettings}
             />
           )}
           {activeTab === "twitter-caring" && (
@@ -185,6 +198,7 @@ export default function Dashboard() {
               autoFetchInterval={autoFetchInterval}
               isAutoFetchEnabled={isAutoFetchEnabled}
               onAutoFetchChange={handleAutoFetchChange}
+              defaultTab={settingsDefaultTab}
             />
           )}
         </main>

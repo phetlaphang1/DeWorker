@@ -19,7 +19,7 @@ let res = {
     details: "",    
 };
 
-export async function twitterCaring(page, config){         
+export async function execute(page, config){         
     // Before     
     await twt.loginTwitter(page, config);
     

@@ -3,7 +3,7 @@ import * as gen from "#gen";
 import * as act from "#act";
 import * as twt from "#actTwitter";
 let res = {}; 
-export async function twtAction(page, config){    
+export async function execute(page, config){    
     // Before 
     req = gen.getRequestFromConfig(config);
     const username = config.profile.customField?.twitter_account?.username;

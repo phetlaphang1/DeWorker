@@ -1,12 +1,11 @@
 import * as gen from "#gen";
 import * as act from "#act";
 import * as twt from "#actTwitter";
-import { loadConfigFromFile } from "vite";
 
 // const default_post_url = "https://x.com/ai_artworkgen/status/1958102908504780853";
 const default_post_url = "https://x.com/eyishazyer/status/1961395568712012122";
 let res = {}; 
-export async function twtReading(page, config) {     
+export async function execute(page, config) {     
     // Before     
     setupRes(config);
     await twt.loginTwitter(page, config);

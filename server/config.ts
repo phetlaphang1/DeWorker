@@ -28,25 +28,26 @@ export let BROWSER_TYPE: "puppeteer" | "playwright" = "puppeteer";
 export function innitializeConfig(){
   console.log('Initializing config...');
   
-  AUTO_RUN_TASK_ENABLE = Boolean(process.env.AUTO_RUN_TASK_ENABLE) || false;
+  AUTO_RUN_TASK_ENABLE = Boolean(process.env.AUTO_RUN_TASK_ENABLE) || AUTO_RUN_TASK_ENABLE;
   
   const intervalTask = parseInt(process.env.AUTO_RUN_TASK_INTERVAL || '');
-  AUTO_RUN_TASK_INTERVAL = (!isNaN(intervalTask) && intervalTask > 0) ? intervalTask : 15;
+  AUTO_RUN_TASK_INTERVAL  = (!isNaN(intervalTask) && intervalTask > 0) ? intervalTask : AUTO_RUN_TASK_INTERVAL;
   
   const parallelTask = parseInt(process.env.AUTO_RUN_TASK_PARRALEL || '');
-  AUTO_RUN_TASK_PARRALEL = (!isNaN(parallelTask) && parallelTask > 0) ? parallelTask : 1;
+  AUTO_RUN_TASK_PARRALEL = (!isNaN(parallelTask) && parallelTask > 0) ? parallelTask : AUTO_RUN_TASK_PARRALEL;
 
-  AUTO_RUN_PROFILE_ENABLE = Boolean(process.env.AUTO_RUN_PROFILE_ENABLE);
+  AUTO_RUN_PROFILE_ENABLE = Boolean(process.env.AUTO_RUN_PROFILE_ENABLE) || AUTO_RUN_PROFILE_ENABLE;
   
   const intervalProfile = parseInt(process.env.AUTO_RUN_PROFILE_INTERVAL || '');
-  AUTO_RUN_PROFILE_INTERVAL = (!isNaN(intervalProfile) && intervalProfile > 0) ? intervalProfile : 15;
+  AUTO_RUN_PROFILE_INTERVAL = (!isNaN(intervalProfile) && intervalProfile > 0) ? intervalProfile : AUTO_RUN_PROFILE_INTERVAL;
   
   const parallelProfile = parseInt(process.env.AUTO_RUN_PROFILE_PARRALEL || '');
-  AUTO_RUN_PROFILE_PARRALEL = (!isNaN(parallelProfile) && parallelProfile > 0) ? parallelProfile : 1;
+  AUTO_RUN_PROFILE_PARRALEL = (!isNaN(parallelProfile) && parallelProfile > 0) ? parallelProfile : AUTO_RUN_PROFILE_PARRALEL;
 
-  AUTO_RUN_PROFILE_LOOP = Boolean(process.env.AUTO_RUN_PROFILE_LOOP) || false;
+  AUTO_RUN_PROFILE_LOOP = Boolean(process.env.AUTO_RUN_PROFILE_LOOP) || AUTO_RUN_PROFILE_LOOP;
 
-  TWITTER_CARING_ENABLE = Boolean(process.env.TWITTER_CARING_ENABLE) || false;
+  TWITTER_CARING_ENABLE = Boolean(process.env.TWITTER_CARING_ENABLE) || TWITTER_CARING_ENABLE;
+  ;
 
   console.log('Config initialized:', {
     AUTO_RUN_TASK_ENABLE: AUTO_RUN_TASK_ENABLE,

@@ -29,6 +29,7 @@ import {
   Filter,
   ChevronLeft,
   ChevronRight,
+  Settings,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -81,12 +82,14 @@ interface ProfilesPanelProps {
   profiles: Profile[];
   isLoading: boolean;
   onNavigateToTwitterCaring?: (profileId: number) => void;
+  onNavigateToSettings?: () => void;
 }
 
 export default function ProfilesPanel({
   profiles,
   isLoading,
   onNavigateToTwitterCaring,
+  onNavigateToSettings,
 }: ProfilesPanelProps) {
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [selectedProfile, setSelectedProfile] = useState<Profile | null>(
@@ -835,8 +838,9 @@ export default function ProfilesPanel({
 
   return (
     <div className="p-6">
-      {/* Profile Controls */}
+      {/* Profile Info */}
       <div className="mb-6 flex items-center justify-between">
+        {/* Profile Control */}
         <div className="flex items-center space-x-4 w-full">       
           <Button
             onClick={() => createNewProfileMutation.mutate()}
@@ -845,7 +849,9 @@ export default function ProfilesPanel({
           >
             <Plus className="h-4 w-4 mr-2" />
             {createNewProfileMutation.isPending ? "Creating..." : "New"}
-          </Button>          
+          </Button>
+
+          <div className="relative">
             <Input
               type="text"
               placeholder="Search profiles..."
@@ -853,9 +859,21 @@ export default function ProfilesPanel({
               onChange={(e) => setSearchTerm(e.target.value)}
               className="pl-10 w-64"
             />
-            <Search className="absolute left-3 top-2.5 h-4 w-4 text-gray-400" />                     
+            <Search className="absolute left-3 top-2.5 h-4 w-4 text-gray-400" />
+          </div>
+
+          <div className="relative">
+            <Button
+              onClick={() => onNavigateToSettings?.()}
+              variant="outline"
+              className="hover:bg-gray-100 dark:hover:bg-gray-700"
+            >
+              <Settings className="h-4 w-4 mr-2" />
+              Settings
+            </Button>                     
+          </div>
         </div>
-        
+
         {/* Filters and Info */}
         <div className="flex items-center justify-between w-full">
          <div></div>
@@ -1034,7 +1052,7 @@ export default function ProfilesPanel({
                   </TableCell>
                   
                   {/* Last Run Column */}
-                  <TableCell className="text-center py-1">
+                  <TableCell className="text-left py-1">
                     {profile.updatedAt ? (
                       <div className="text-xs text-gray-500 dark:text-gray-400">
                         {formatExecutionTimeAgo(profile.updatedAt.toString())}
