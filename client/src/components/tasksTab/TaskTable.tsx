@@ -1,0 +1,354 @@
+import React from 'react';
+import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
+import {
+  ChevronUp,
+  ChevronDown,
+  Play,
+  Square,
+  UserPlus,
+  Check,
+  Activity,
+  ExternalLink,
+} from "lucide-react";
+import type { Task } from '@shared/schema';
+import type { Profile } from '@shared/schema';
+import {
+  getStatusBadgeVariant,
+  getStatusBadgeClasses,
+  mapLegacyStatus
+} from '../modals/executionStatus';
+import { getDedicatedProfileId, getDedicatedProfileName, formatExecutionTimeAgo } from './taskUtils';
+
+interface TaskTableProps {
+  tasks: Task[];
+  paginatedTasks: Task[];
+  profiles: Profile[];
+  sortBy: string;
+  sortOrder: 'asc' | 'desc';
+  lastExecutionTimes: Map<number, string>;
+  onSort: (column: 'id' | 'name' | 'profile' | 'script' | 'status' | 'lastRun') => void;
+  onTaskClick: (task: Task) => void;
+  onProfileClick: (profileData: any) => void;
+  onScriptClick: (scriptData: any) => void;
+  onAssignProfile: (task: Task) => void;
+  onRunTask: (task: Task, profileId?: number, useRandomProfile?: boolean) => void;
+  onStopTask: (taskId: number) => void;
+  onCompleteTask: (taskId: number) => void;
+  onClearTask: (task: Task) => void;
+  onViewLog: (task: Task) => void;
+  onViewOutput: (task: Task) => void;
+  runningTaskIds: Set<number>;
+}
+
+export const TaskTable: React.FC<TaskTableProps> = ({
+  tasks,
+  paginatedTasks,
+  profiles,
+  sortBy,
+  sortOrder,
+  lastExecutionTimes,
+  onSort,
+  onTaskClick,
+  onProfileClick,
+  onScriptClick,
+  onAssignProfile,
+  onRunTask,
+  onStopTask,
+  onCompleteTask,
+  onClearTask,
+  onViewLog,
+  onViewOutput,
+  runningTaskIds,
+}) => {
+  const isTaskRunning = (taskId: number) => {
+    return runningTaskIds.has(taskId);
+  };
+
+  const getProfileById = (profileId: number) => {
+    return profiles.find(p => p.id === profileId);
+  };
+
+  return (
+    <div className="bg-white dark:bg-gray-800 rounded-lg border border-gray-200 dark:border-gray-700 overflow-hidden overflow-x-auto">
+      <Table>
+        <TableHeader>
+          <TableRow className="bg-gray-50 dark:bg-gray-900 h-6">
+            <TableHead className="w-[40px] py-1">
+              <button
+                onClick={() => onSort('id')}
+                className={`flex items-center space-x-1 hover:text-blue-600 transition-colors ${
+                  sortBy === 'id' ? 'text-blue-600 font-semibold' : 'text-gray-700 dark:text-gray-300 hover:bg-blue-50 dark:hover:bg-gray-700'
+                } p-1 rounded`}
+              >
+                <span>ID</span>
+                {sortBy === 'id' ? (
+                  sortOrder === 'asc' ? <ChevronUp className="h-4 w-4" /> : <ChevronDown className="h-4 w-4" />
+                ) : (
+                  <ChevronUp className="h-4 w-4 opacity-0 group-hover:opacity-50" />
+                )}
+              </button>
+            </TableHead>
+            <TableHead className="w-[100px] py-1">
+              <button
+                onClick={() => onSort('name')}
+                className={`flex items-center space-x-1 hover:text-blue-600 transition-colors ${
+                  sortBy === 'name' ? 'text-blue-600 font-semibold' : 'text-gray-700 dark:text-gray-300 hover:bg-blue-50 dark:hover:bg-gray-700'
+                } p-1 rounded`}
+              >
+                <span>Name</span>
+                {sortBy === 'name' ? (
+                  sortOrder === 'asc' ? <ChevronUp className="h-4 w-4" /> : <ChevronDown className="h-4 w-4" />
+                ) : (
+                  <ChevronUp className="h-4 w-4 opacity-0 group-hover:opacity-50" />
+                )}
+              </button>
+            </TableHead>
+            <TableHead className="w-[100px] py-1">
+              <button
+                onClick={() => onSort('profile')}
+                className={`flex items-center space-x-1 hover:text-blue-600 transition-colors ${
+                  sortBy === 'profile' ? 'text-blue-600 font-semibold' : 'text-gray-700 dark:text-gray-300 hover:bg-blue-50 dark:hover:bg-gray-700'
+                } p-1 rounded`}
+              >
+                <span>Profile</span>
+                {sortBy === 'profile' ? (
+                  sortOrder === 'asc' ? <ChevronUp className="h-4 w-4" /> : <ChevronDown className="h-4 w-4" />
+                ) : (
+                  <ChevronUp className="h-4 w-4 opacity-0 group-hover:opacity-50" />
+                )}
+              </button>
+            </TableHead>
+            <TableHead className="w-[100px] py-1">
+              <button
+                onClick={() => onSort('script')}
+                className={`flex items-center space-x-1 hover:text-blue-600 transition-colors ${
+                  sortBy === 'script' ? 'text-blue-600 font-semibold' : 'text-gray-700 dark:text-gray-300 hover:bg-blue-50 dark:hover:bg-gray-700'
+                } p-1 rounded`}
+              >
+                <span>Script</span>
+                {sortBy === 'script' ? (
+                  sortOrder === 'asc' ? <ChevronUp className="h-4 w-4" /> : <ChevronDown className="h-4 w-4" />
+                ) : (
+                  <ChevronUp className="h-4 w-4 opacity-0 group-hover:opacity-50" />
+                )}
+              </button>
+            </TableHead>
+            <TableHead className="w-[200px] text-gray-500 dark:text-gray-400 py-1">Actions</TableHead>
+            <TableHead className="w-[100px] py-1">
+              <button
+                onClick={() => onSort('lastRun')}
+                className={`flex items-center space-x-1 hover:text-blue-600 transition-colors ${
+                  sortBy === 'lastRun' ? 'text-blue-600 font-semibold' : 'text-gray-700 dark:text-gray-300 hover:bg-blue-50 dark:hover:bg-gray-700'
+                } p-1 rounded`}
+              >
+                <span>Last</span>
+                {sortBy === 'lastRun' ? (
+                  sortOrder === 'asc' ? <ChevronUp className="h-4 w-4" /> : <ChevronDown className="h-4 w-4" />
+                ) : (
+                  <ChevronUp className="h-4 w-4 opacity-0 group-hover:opacity-50" />
+                )}
+              </button>
+            </TableHead>
+            <TableHead className="w-[50px] py-1">
+              <button
+                onClick={() => onSort('status')}
+                className={`flex items-center space-x-1 hover:text-blue-600 transition-colors ${
+                  sortBy === 'status' ? 'text-blue-600 font-semibold' : 'text-gray-700 dark:text-gray-300 hover:bg-blue-50 dark:hover:bg-gray-700'
+                } p-1 rounded`}
+              >
+                <span>Status</span>
+                {sortBy === 'status' ? (
+                  sortOrder === 'asc' ? <ChevronUp className="h-4 w-4" /> : <ChevronDown className="h-4 w-4" />
+                ) : (
+                  <ChevronUp className="h-4 w-4 opacity-0 group-hover:opacity-50" />
+                )}
+              </button>
+            </TableHead>
+            <TableHead className="w-[50px] py-1">Handle</TableHead>
+          </TableRow>
+        </TableHeader>
+        <TableBody>
+          {paginatedTasks.map((task, index) => {
+            const profileName = getDedicatedProfileName(task) || (task as any).profile?.name;
+            const dedicatedProfileId = getDedicatedProfileId(task);
+            const profileData = dedicatedProfileId ? getProfileById(dedicatedProfileId) : (task as any).profile;
+            const scriptData = (task as any).script;
+            const isRunning = isTaskRunning(task.id);
+            
+            return (
+              <TableRow
+                key={task.id}
+                className={`hover:bg-gray-100 dark:hover:bg-gray-700 h-6 ${index % 2 === 0 ? "bg-white dark:bg-gray-800" : "bg-gray-50 dark:bg-gray-900"}`}
+              >
+                <TableCell className="font-medium text-sm text-left w-[40px] py-1">
+                  {task.id}
+                </TableCell>
+                <TableCell className="text-sm text-left py-1">
+                  <div className="max-w-[100px]">
+                    <button
+                      onClick={() => onTaskClick(task)}
+                      className="font-medium hover:underline cursor-pointer truncate text-left text-blue-600 hover:text-blue-800 dark:text-blue-400 dark:hover:text-blue-300"
+                      title="View task details"
+                    >
+                      {task.name}
+                    </button>
+                  </div>
+                </TableCell>
+                <TableCell className="text-sm text-left py-1">
+                  <div className="max-w-[100px]">
+                    {profileData ? (
+                      <button
+                        onClick={() => onProfileClick(profileData)}
+                        className="font-medium hover:underline cursor-pointer truncate text-left text-blue-600 hover:text-blue-800 dark:text-blue-400 dark:hover:text-blue-300"
+                        title="View profile details"
+                      >
+                        {profileName || 'Unknown'}
+                      </button>
+                    ) : (
+                      <span className="text-gray-400">No Profile</span>
+                    )}
+                  </div>
+                </TableCell>
+                <TableCell className="text-sm text-left py-1">
+                  <div className="max-w-[100px]">
+                    {scriptData ? (
+                      <button
+                        onClick={() => onScriptClick(scriptData)}
+                        className="font-medium hover:underline cursor-pointer truncate text-left text-blue-600 hover:text-blue-800 dark:text-blue-400 dark:hover:text-blue-300"
+                        title="View script details"
+                      >
+                        {scriptData.name || 'Unnamed Script'}
+                      </button>
+                    ) : (
+                      <span className="text-gray-400">No Script</span>
+                    )}
+                  </div>
+                </TableCell>
+                
+                {/* Actions Column */}
+                <TableCell className="text-right py-1">
+                  <div className="flex items-center space-x-1">
+                    {/* Assign Profile Button */}
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      className="h-7 w-7 p-0 text-blue-600 hover:text-blue-700 hover:bg-blue-50"
+                      onClick={() => onAssignProfile(task)}
+                      title={dedicatedProfileId ? "Change assigned profile" : "Assign profile"}
+                    >
+                      <UserPlus className="h-3 w-3" />
+                    </Button>
+                    
+                    {/* Run/Stop Button */}
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      className={`h-7 w-7 p-0 ${
+                        isRunning 
+                          ? "text-red-600 hover:text-red-700 bg-red-50 hover:bg-red-100" 
+                          : "text-green-600 hover:text-green-700 hover:bg-green-50"
+                      }`}
+                      onClick={() => {
+                        if (isRunning) {
+                          onStopTask(task.id);
+                        } else {
+                          onRunTask(task, dedicatedProfileId || undefined, !dedicatedProfileId);
+                        }
+                      }}
+                      title={isRunning ? "Stop task" : "Run task"}
+                    >
+                      {isRunning ? <Square className="h-3 w-3" /> : <Play className="h-3 w-3" />}
+                    </Button>
+                    
+                    {/* Complete/Clear Button */}
+                    {task.status === 'COMPLETED' ? (
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        className="h-7 w-7 p-0 text-gray-600 hover:text-gray-700 hover:bg-gray-50"
+                        onClick={() => onClearTask(task)}
+                        title="Clear completed task"
+                      >
+                        <Check className="h-3 w-3" />
+                      </Button>
+                    ) : (
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        className="h-7 w-7 p-0 text-blue-600 hover:text-blue-700 hover:bg-blue-50"
+                        onClick={() => onCompleteTask(task.id)}
+                        title="Mark as completed"
+                      >
+                        <Check className="h-3 w-3" />
+                      </Button>
+                    )}
+                    
+                    {/* View Log Button */}
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      className="h-7 w-7 p-0 text-blue-600 hover:text-blue-700 hover:bg-blue-50"
+                      onClick={() => onViewLog(task)}
+                      title="View log file"
+                    >
+                      <Activity className="h-3 w-3" />
+                    </Button>
+                    
+                    {/* View Output Button */}
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      className="h-7 w-7 p-0 text-blue-600 hover:text-blue-700 hover:bg-blue-50"
+                      onClick={() => onViewOutput(task)}
+                      title="Show output files"
+                    >
+                      <ExternalLink className="h-3 w-3" />
+                    </Button>
+                  </div>
+                </TableCell>
+                
+                {/* Last Run Column */}
+                <TableCell className="text-left py-1">
+                  {lastExecutionTimes.get(task.id) ? (
+                    <div className="text-xs text-gray-500 dark:text-gray-400">
+                      {formatExecutionTimeAgo(lastExecutionTimes.get(task.id)!)}
+                    </div>
+                  ) : (
+                    <div className="text-xs text-gray-400">
+                      Never
+                    </div>
+                  )}
+                </TableCell>
+                
+                {/* Status Column */}
+                <TableCell className="text-sm text-left py-1">
+                  <Badge
+                    variant={getStatusBadgeVariant(task.status)}
+                    className={`text-xs ${getStatusBadgeClasses(task.status)}`}
+                  >
+                    {mapLegacyStatus(task.status)}
+                  </Badge>
+                </TableCell>
+                
+                {/* Handle Column - Empty for now */}
+                <TableCell className="text-right py-1">
+                  <div className="flex items-center space-x-1">
+                  </div>
+                </TableCell>
+              </TableRow>
+            );
+          })}
+        </TableBody>
+      </Table>
+    </div>
+  );
+};

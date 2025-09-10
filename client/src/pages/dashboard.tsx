@@ -1,10 +1,10 @@
 import { useState, useEffect } from "react";
 import { Users, BarChart3, Server, Download, RefreshCw } from "lucide-react";
-import Sidebar from "@/components/sidebar";
+import Sidebar from "@/components/others/sidebar";
 import TasksPanel from "@/components/tasksTab";
 import ProfilesPanel from "@/components/profilesTab";
 import SettingsPanel from "@/components/settingsTab";
-import TwtCaringTab from "@/components/twtCaringTab";
+import TwtCaringTab from "@/components/twitterTab";
 import { Button } from "@/components/ui/button";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { api } from "@/libs/api";

@@ -17,7 +17,7 @@ import {
   Settings,
   UserPlus,
 } from "lucide-react";
-import { TaskCenterTask } from '../../../shared/schema';
+import { TaskCenterTask } from '../../../../shared/schema';
 import { useState, useEffect, useRef } from 'react';
 import { ProfileAssignment } from './profileAssignment';
 import { useQuery, useQueryClient } from "@tanstack/react-query";

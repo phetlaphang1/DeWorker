@@ -7,7 +7,7 @@ import { queryClient } from './libs/queryClient';
 import LoginPage from './pages/login';
 import DashboardPage from './pages/dashboard';
 import NotFoundPage from './pages/not-found';
-import { RequireAuth } from '@/components/requireAuth';
+import { RequireAuth } from '@/components/others/requireAuth';
 import { ThemeProvider } from '@/contexts/ThemeContext';
 
 export default function App() {
