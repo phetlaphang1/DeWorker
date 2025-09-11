@@ -3,7 +3,8 @@
     "allow": [
       "Bash(dir \"C:\\Git\\CloudWorkers\\Worker\\client\\src\\components\\tasks\")",
       "Bash(dir:*)",
-      "Bash(findstr:*)"
+      "Bash(findstr:*)",
+      "Bash(del \"C:\\Git\\CloudWorkers\\Worker\\server\\routes\\proxy.ts\")"
     ],
     "deny": [],
     "ask": []

@@ -2,9 +2,9 @@ import { Express } from 'express';
 import path from 'path';
 import fs from 'fs';
 
-export const registerProfileTwitterAccsRoutes = (app: Express) => {
+export const registerTwitterCaringRoutes = (app: Express) => {
   // Get all Twitter caring data
-  app.get('/api/twitters/carring', (req, res) => {
+  app.get('/api/twitters/caring', (req, res) => {
     try {
       const twitterCaringPath = path.join(process.cwd(), 'storage', 'local', 'twitterCaring.json');
       
@@ -27,7 +27,7 @@ export const registerProfileTwitterAccsRoutes = (app: Express) => {
   });
 
   // Get Twitter caring data for specific profile ID
-  app.get('/api/twitters/carring/:id', (req, res) => {
+  app.get('/api/twitters/caring/:id', (req, res) => {
     try {
       const profileId = parseInt(req.params.id);
       

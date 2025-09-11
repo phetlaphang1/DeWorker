@@ -90,11 +90,11 @@ export default function TwtCaringTab({ profileId, profileIdFilter: initialProfil
 
   // Fetch Twitter caring data
   const { data: twitterData = [], isLoading, refetch, isRefetching } = useQuery<TwitterCaringData[]>({
-    queryKey: [profileId ? `/api/twitters/carring/${profileId}` : "/api/twitters/carring"],
+    queryKey: [profileId ? `/api/twitters/caring/${profileId}` : "/api/twitters/caring"],
     queryFn: async (): Promise<TwitterCaringData[]> => {
       const endpoint = profileId 
-        ? `/api/twitters/carring/${profileId}` 
-        : "/api/twitters/carring";
+        ? `/api/twitters/caring/${profileId}` 
+        : "/api/twitters/caring";
       
       try {
         const response = await fetch(endpoint);
