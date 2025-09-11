@@ -8,11 +8,11 @@ import type { Task } from "@shared/schema";
 import type { Profile } from "@shared/schema";
 
 // Import components
-import TaskDetailsModal from "./modals/taskDetails";
-import ProfileDetailsModal from "./modals/profileDetails";
-import ScriptDetailsModal from "./modals/scriptDetails";
-import { LogDetailsModal, OutputDetailsModal } from "./modals/executionDetails";
-import { ProfileAssignment } from "./modals/profileAssignment";
+import TaskDetailsModal from "./modals-details/taskDetails";
+import ProfileDetailsModal from "./modals-details/profileDetails";
+import ScriptDetailsModal from "./modals-details/scriptDetails";
+import { LogDetailsModal, OutputDetailsModal } from "./modals-details/executionDetails";
+import { ProfileAssignment } from "./functions/profileAssignment";
 import {
   AlertDialog,
   AlertDialogAction,

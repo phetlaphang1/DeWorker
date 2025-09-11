@@ -21,13 +21,13 @@ import {
 } from "lucide-react";
 import type { Task } from '@shared/schema';
 import type { Profile } from '@shared/schema';
-import { ExecutionColumn } from '../libs/executionColumn';
-import { HandleColumn } from '../libs/handleColumn';
+import { ExecutionColumn } from '../modals/executionColumn';
+import { HandleColumn } from '../modals/handleColumn';
 import {
   getStatusBadgeVariant,
   getStatusBadgeClasses,
   mapLegacyStatus
-} from '../libs/executionColumn';
+} from '../modals/executionColumn';
 import { getDedicatedProfileId, getDedicatedProfileName, formatExecutionTimeAgo } from './taskUtils';
 
 interface TaskTableProps {

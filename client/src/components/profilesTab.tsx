@@ -7,12 +7,12 @@ import { useQueryClient } from "@tanstack/react-query";
 import type { Profile } from '@shared/schema';
 
 // Import components
-import ProfileDetailsModal from "./modals/profileDetails";
-import { LogDetailsModal, OutputDetailsModal } from "./modals/executionDetails";
+import ProfileDetailsModal from "./modals-details/profileDetails";
+import { LogDetailsModal, OutputDetailsModal } from "./modals-details/executionDetails";
 import { ProfileTable } from './profilesTab/ProfileTable';
 import { ProfileControls } from './profilesTab/ProfileControls';
 import { ProfilePagination } from './profilesTab/ProfilePagination';
-import { ScriptModal, DeleteConfirmDialog, ImagePreviewModal } from './profilesTab/ProfileModals';
+import { ScriptModal, DeleteConfirmDialog, ImagePreviewModal } from './modals/ProfileModals';
 import { getLastExecutionTime } from './profilesTab/profileUtils';
 import { useProfileMutations } from './profilesTab/useProfileMutations';
 

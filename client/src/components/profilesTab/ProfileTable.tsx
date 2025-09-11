@@ -16,14 +16,14 @@ import {
   ExternalLink,
 } from "lucide-react";
 import type { Profile } from '@shared/schema';
-import { ExecutionColumn } from '../libs/executionColumn';
-import { HandleColumn } from '../libs/handleColumn';
-import { ProfileRunButton } from '../libs/ProfileRunButton';
+import { ExecutionColumn } from '../modals/executionColumn';
+import { HandleColumn } from '../modals/handleColumn';
+import { ProfileRunButton } from '../modals/ProfileRunButton';
 import {
   getStatusBadgeVariant,
   getStatusBadgeClasses,
   mapLegacyStatus
-} from '../libs/executionColumn';
+} from '../modals/executionColumn';
 import { formatExecutionTimeAgo } from './profileUtils';
 
 interface ProfileTableProps {

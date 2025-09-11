@@ -1,6 +1,6 @@
 import { useState, useEffect } from "react";
 import { Users, BarChart3, Server, Download, RefreshCw } from "lucide-react";
-import Sidebar from "@/components/others/sidebar";
+import Sidebar from "@/components/functions/sidebar";
 import TasksPanel from "@/components/tasksTab";
 import ProfilesPanel from "@/components/profilesTab";
 import SettingsPanel from "@/components/settingsTab";

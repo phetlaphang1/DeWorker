@@ -19,7 +19,7 @@ import {
 } from "lucide-react";
 import { TaskCenterTask } from '../../../../shared/schema';
 import { useState, useEffect, useRef } from 'react';
-import { ProfileAssignment } from './profileAssignment';
+import { ProfileAssignment } from '../functions/profileAssignment';
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import JSONEditor, { JSONEditorMode, JSONEditorOptions } from 'jsoneditor';
 import 'jsoneditor/dist/jsoneditor.css';
