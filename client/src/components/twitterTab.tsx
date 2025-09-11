@@ -348,6 +348,18 @@ export default function TwtCaringTab({ profileId, profileIdFilter: initialProfil
           <Table>
             <TableHeader>
               <TableRow className="bg-gray-50 dark:bg-gray-900 h-6">
+                <TableHead className="w-[160px] py-1">
+                  <button
+                    onClick={() => handleSort('timestamp')}
+                    className={`flex items-center space-x-1 hover:text-blue-600 transition-colors ${
+                      sortField === 'timestamp' ? 'text-blue-600 font-semibold' : 'text-gray-700 dark:text-gray-300 hover:bg-blue-50 dark:hover:bg-gray-700'
+                    } p-1 rounded`}
+                  >
+                    <Clock className="h-3 w-3" />
+                    <span>Timestamp</span>
+                    <SortIcon field="timestamp" />
+                  </button>
+                </TableHead>
                 <TableHead className="w-[80px] py-1">
                   <button
                     onClick={() => handleSort('profileId')}
@@ -396,16 +408,15 @@ export default function TwtCaringTab({ profileId, profileIdFilter: initialProfil
                     <SortIcon field="status" />
                   </button>
                 </TableHead>
-                <TableHead className="w-[160px] py-1">
+                <TableHead className="w-[200px] py-1">
                   <button
-                    onClick={() => handleSort('timestamp')}
+                    onClick={() => handleSort('details')}
                     className={`flex items-center space-x-1 hover:text-blue-600 transition-colors ${
-                      sortField === 'timestamp' ? 'text-blue-600 font-semibold' : 'text-gray-700 dark:text-gray-300 hover:bg-blue-50 dark:hover:bg-gray-700'
+                      sortField === 'details' ? 'text-blue-600 font-semibold' : 'text-gray-700 dark:text-gray-300 hover:bg-blue-50 dark:hover:bg-gray-700'
                     } p-1 rounded`}
                   >
-                    <Clock className="h-3 w-3" />
-                    <span>Timestamp</span>
-                    <SortIcon field="timestamp" />
+                    <span>Details</span>
+                    <SortIcon field="details" />
                   </button>
                 </TableHead>
               </TableRow>
@@ -416,6 +427,26 @@ export default function TwtCaringTab({ profileId, profileIdFilter: initialProfil
                   key={`${record.profileId}-${record.timestamp}-${index}`}
                   className={`hover:bg-gray-100 dark:hover:bg-gray-700 h-6 ${index % 2 === 0 ? "bg-white dark:bg-gray-800" : "bg-gray-50 dark:bg-gray-900"}`}
                 >
+                  <TableCell className="font-mono text-xs text-left py-1">
+                    {record.timestamp ? (
+                      <button
+                        onClick={() => handleViewDetails(record)}
+                        className="text-blue-600 hover:text-blue-800 dark:text-blue-400 dark:hover:text-blue-200 hover:underline cursor-pointer"
+                        title="Click to view details"
+                      >
+                        {(() => {
+                          const date = new Date(record.timestamp);
+                          const year = date.getFullYear();
+                          const month = String(date.getMonth() + 1).padStart(2, '0');
+                          const day = String(date.getDate()).padStart(2, '0');
+                          const hours = String(date.getHours()).padStart(2, '0');
+                          const minutes = String(date.getMinutes()).padStart(2, '0');
+                          const seconds = String(date.getSeconds()).padStart(2, '0');
+                          return `${year}-${month}-${day} ${hours}:${minutes}:${seconds}`;
+                        })()}
+                      </button>
+                    ) : "-"}
+                  </TableCell>
                   <TableCell className="font-medium text-sm text-left py-1">
                     {record.profileId || "-"}
                   </TableCell>
@@ -474,25 +505,14 @@ export default function TwtCaringTab({ profileId, profileIdFilter: initialProfil
                       {record.status || "Unknown"}
                     </Badge>
                   </TableCell>
-                  <TableCell className="font-mono text-xs text-left py-1">
-                    {record.timestamp ? (
-                      <button
-                        onClick={() => handleViewDetails(record)}
-                        className="text-blue-600 hover:text-blue-800 dark:text-blue-400 dark:hover:text-blue-200 hover:underline cursor-pointer"
-                        title="Click to view details"
-                      >
-                        {(() => {
-                          const date = new Date(record.timestamp);
-                          const year = date.getFullYear();
-                          const month = String(date.getMonth() + 1).padStart(2, '0');
-                          const day = String(date.getDate()).padStart(2, '0');
-                          const hours = String(date.getHours()).padStart(2, '0');
-                          const minutes = String(date.getMinutes()).padStart(2, '0');
-                          const seconds = String(date.getSeconds()).padStart(2, '0');
-                          return `${year}-${month}-${day} ${hours}:${minutes}:${seconds}`;
-                        })()}
-                      </button>
-                    ) : "-"}
+                  <TableCell className="text-sm text-left py-1">
+                    <div className="text-xs" title={record.details || "No details"}>
+                      {record.details ? (
+                        record.details.length > 30 
+                          ? `${record.details.substring(0, 30)}...` 
+                          : record.details
+                      ) : "-"}
+                    </div>
                   </TableCell>
                 </TableRow>
               ))}
