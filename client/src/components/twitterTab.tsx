@@ -13,6 +13,7 @@ import {
   Filter,
   ChevronLeft,
   ChevronRight,
+  Calendar,
 } from "lucide-react";
 import {
   Table,
@@ -76,6 +77,7 @@ export default function TwtCaringTab({ profileId, profileIdFilter: initialProfil
   const [usernameFilter, setUsernameFilter] = useState<string>("all");
   const [actionTypeFilter, setActionTypeFilter] = useState<string>("all");
   const [statusFilter, setStatusFilter] = useState<string>("all");
+  const [dayFilter, setDayFilter] = useState<string>("all");
   
   // Pagination state
   const [currentPage, setCurrentPage] = useState(1);
@@ -154,6 +156,33 @@ export default function TwtCaringTab({ profileId, profileIdFilter: initialProfil
         return false;
       }
       
+      // Day filter
+      if (dayFilter !== "all" && record.timestamp) {
+        const recordDate = new Date(record.timestamp);
+        const today = new Date();
+        today.setHours(0, 0, 0, 0);
+        
+        if (dayFilter === "today") {
+          const startOfToday = new Date(today);
+          const endOfToday = new Date(today);
+          endOfToday.setDate(endOfToday.getDate() + 1);
+          if (recordDate < startOfToday || recordDate >= endOfToday) return false;
+        } else if (dayFilter === "yesterday") {
+          const startOfYesterday = new Date(today);
+          startOfYesterday.setDate(startOfYesterday.getDate() - 1);
+          const endOfYesterday = new Date(today);
+          if (recordDate < startOfYesterday || recordDate >= endOfYesterday) return false;
+        } else if (dayFilter === "last7days") {
+          const sevenDaysAgo = new Date(today);
+          sevenDaysAgo.setDate(sevenDaysAgo.getDate() - 7);
+          if (recordDate < sevenDaysAgo) return false;
+        } else if (dayFilter === "last30days") {
+          const thirtyDaysAgo = new Date(today);
+          thirtyDaysAgo.setDate(thirtyDaysAgo.getDate() - 30);
+          if (recordDate < thirtyDaysAgo) return false;
+        }
+      }
+      
       return true;
     });
 
@@ -182,7 +211,7 @@ export default function TwtCaringTab({ profileId, profileIdFilter: initialProfil
     });
 
     return sortedData;
-  }, [twitterData, searchTerm, sortField, sortDirection, profileIdFilter, usernameFilter, actionTypeFilter, statusFilter]);
+  }, [twitterData, searchTerm, sortField, sortDirection, profileIdFilter, usernameFilter, actionTypeFilter, statusFilter, dayFilter]);
 
   // Pagination logic
   const totalPages = Math.ceil(processedData.length / itemsPerPage);
@@ -281,6 +310,19 @@ export default function TwtCaringTab({ profileId, profileIdFilter: initialProfil
           {/* Right: Filters */}
           <div className="flex items-center space-x-2">
             <Filter className="h-4 w-4 text-gray-500" />
+            <Select value={dayFilter} onValueChange={setDayFilter}>
+              <SelectTrigger className="w-32">
+                <SelectValue placeholder="Day" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="all">All Time</SelectItem>
+                <SelectItem value="today">Today</SelectItem>
+                <SelectItem value="yesterday">Yesterday</SelectItem>
+                <SelectItem value="last7days">Last 7 Days</SelectItem>
+                <SelectItem value="last30days">Last 30 Days</SelectItem>
+              </SelectContent>
+            </Select>
+            
             <Select value={profileIdFilter} onValueChange={setProfileIdFilter}>
               <SelectTrigger className="w-28">
                 <SelectValue placeholder="Profile ID" />
@@ -348,7 +390,7 @@ export default function TwtCaringTab({ profileId, profileIdFilter: initialProfil
           <Table>
             <TableHeader>
               <TableRow className="bg-gray-50 dark:bg-gray-900 h-6">
-                <TableHead className="w-[160px] py-1">
+                <TableHead className="w-[80px] py-1">
                   <button
                     onClick={() => handleSort('timestamp')}
                     className={`flex items-center space-x-1 hover:text-blue-600 transition-colors ${
@@ -360,7 +402,7 @@ export default function TwtCaringTab({ profileId, profileIdFilter: initialProfil
                     <SortIcon field="timestamp" />
                   </button>
                 </TableHead>
-                <TableHead className="w-[80px] py-1">
+                <TableHead className="w-[30px] py-1">
                   <button
                     onClick={() => handleSort('profileId')}
                     className={`flex items-center space-x-1 hover:text-blue-600 transition-colors ${
@@ -408,7 +450,7 @@ export default function TwtCaringTab({ profileId, profileIdFilter: initialProfil
                     <SortIcon field="status" />
                   </button>
                 </TableHead>
-                <TableHead className="w-[200px] py-1">
+                <TableHead className="w-[250px] py-1">
                   <button
                     onClick={() => handleSort('details')}
                     className={`flex items-center space-x-1 hover:text-blue-600 transition-colors ${
@@ -506,12 +548,8 @@ export default function TwtCaringTab({ profileId, profileIdFilter: initialProfil
                     </Badge>
                   </TableCell>
                   <TableCell className="text-sm text-left py-1">
-                    <div className="text-xs" title={record.details || "No details"}>
-                      {record.details ? (
-                        record.details.length > 30 
-                          ? `${record.details.substring(0, 30)}...` 
-                          : record.details
-                      ) : "-"}
+                    <div className="text-xs truncate max-w-[250px]" title={record.details || "No details"}>
+                      {record.details || "-"}
                     </div>
                   </TableCell>
                 </TableRow>

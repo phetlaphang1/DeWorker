@@ -29,9 +29,11 @@ export const formatExecutionTimeAgo = (timeString: string) => {
 
 export const getLocalProfileId = (task: Task): number | null => {
   const localProfileId = (task as any).profile.localProfileId; 
-  if(localProfileId){return localProfileId};
-  if(task.profileId){return task.profileId}
-  return  null;
+  if(localProfileId){
+    return localProfileId
+  }else{
+    return null;
+  }  
 };
 
 export const searchAllTaskInfo = (task: Task, searchTerm: string): boolean => {

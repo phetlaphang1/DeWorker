@@ -72,6 +72,36 @@ export async function loaddAllTasksFromCenter() {
   }
 }
 
+export async function updateTaskCenter(id: string, status: string, response: any) {  
+  if (process.env.TASK_CENTER_URL) {
+    try {
+      const apiKey = process.env.TASK_CENTER_API_KEY;
+      const userId = process.env.TASK_CENTER_USER_ID;
+      if (!apiKey) {
+        return;
+      }      
+      const updateUrl = `${process.env.TASK_CENTER_URL}/api/users/${userId}/tasks/${id}`;
+      console.log("Updating task to center.....", updateUrl)
+      const updateResult = await fetch(updateUrl, {
+        method: 'PUT',
+        headers: {
+          'api-key': apiKey,
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify({
+          status: status,
+          response: response
+        }),
+      });
+      if (!updateResult.ok) {
+        throw new Error(`Failed to update task in Task Center: ${updateResult.status}`);
+      }
+    } catch (error) {
+      console.error(`[Task ${id}] Failed to update Task Center:`, error);
+    }
+  }
+}
+
 export async function runTaskById(id: number) {          
     try {    
       const task: Task | undefined = await storage.getTask(id);
@@ -204,34 +234,4 @@ export async function runTaskById(id: number) {
   
 }
 
-export async function updateTaskCenter(id: string, status: string, response: any) {
-  
-  if (process.env.TASK_CENTER_URL) {
-    try {
-      const apiKey = process.env.TASK_CENTER_API_KEY;
-      const userId = process.env.TASK_CENTER_USER_ID;
-      if (!apiKey) {
-        return;
-      }      
-      const updateUrl = `${process.env.TASK_CENTER_URL}/api/users/${userId}/tasks/${id}`;
-      console.log("Updating task to center.....", updateUrl)
-      const updateResult = await fetch(updateUrl, {
-        method: 'PUT',
-        headers: {
-          'api-key': apiKey,
-          'Content-Type': 'application/json'
-        },
-        body: JSON.stringify({
-          status: status,
-          response: response
-        }),
-      });
-      if (!updateResult.ok) {
-        throw new Error(`Failed to update task in Task Center: ${updateResult.status}`);
-      }
-    } catch (error) {
-      console.error(`[Task ${id}] Failed to update Task Center:`, error);
-    }
-  }
-}
 

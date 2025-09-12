@@ -227,15 +227,26 @@ export const TaskTable: React.FC<TaskTableProps> = ({
                   </div>
                 </TableCell>
                 <TableCell className="text-sm text-left py-1">
-                  <div className="max-w-[100px]">
+                  <div className="max-w-[250px] flex items-center gap-1">
                     {profileData ? (
-                      <button
-                        onClick={() => onProfileClick(profileData)}
-                        className="font-medium hover:underline cursor-pointer truncate text-left text-blue-600 hover:text-blue-800 dark:text-blue-400 dark:hover:text-blue-300"
-                        title="View profile details"
-                      >
-                        {profileName || 'Unknown'}
-                      </button>
+                      <>
+                        <button
+                          onClick={() => onProfileClick(profileData)}
+                          className="font-medium hover:underline cursor-pointer truncate text-left text-blue-600 hover:text-blue-800 dark:text-blue-400 dark:hover:text-blue-300"
+                          title="View profile details"
+                        >
+                          {profileName || 'Unknown'}
+                        </button>
+                        {localProfileId && (
+                          <Badge 
+                            variant="secondary" 
+                            className="text-xs px-1 py-0 h-4 bg-green-100 text-green-700 dark:bg-green-900 dark:text-green-300 border-green-200 dark:border-green-700"
+                            title={`Local Profile ID: ${localProfileId}`}
+                          >
+                            L
+                          </Badge>
+                        )}
+                      </>
                     ) : (
                       <span className="text-gray-400">No Profile</span>
                     )}
