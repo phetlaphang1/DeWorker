@@ -9,47 +9,57 @@ export const useTaskMutations = () => {
 
   const launchTaskMutation = useMutation({
     mutationFn: async (params: { 
-      taskId: number; 
+      taskId: number;
+      onTaskFinish?: (taskId: number) => void;
     }) => {
-      const { taskId} = params;
+      const { taskId, onTaskFinish } = params;
       
       // Build request body
       const body: any = {};     
       console.log("Launching task with params:", { taskId, ...body });
       
-      const response = await fetch(`/api/tasks/${taskId}/launch`, {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify(body),
-      });
-      
-      if (!response.ok) {
-        const error = await response.json();
-        throw new Error(error.message || "Failed to launch task");
+      try {
+        const response = await fetch(`/api/tasks/${taskId}/launch`, {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify(body),
+        });
+        
+        if (!response.ok) {
+          const error = await response.json();
+          throw new Error(error.message || "Failed to launch task");
+        }
+        
+        const result = await response.json();
+        console.log("Task launch response:", result);
+        return result;
+      } finally {
+        // Always call onTaskFinish regardless of success or failure
+        if (onTaskFinish) {
+          onTaskFinish(taskId);
+        }
       }
-      
-      const result = await response.json();
-      console.log("Task launch response:", result);
-      return result;
     },
     onSuccess: (data, params) => {
       console.log("Task data: ", data); 
       console.log("Task params: ",params); 
 
       toast({
-        title: `Task [${params.taskId}] completed`,
-        description: `Task [${params.taskId}] completed`,
+        title: `Task [${params.taskId}] Execution Completed`,
+        description: `Task [${params.taskId}] executed successfully`,
       });
       queryClient.invalidateQueries({ queryKey: ["/api/tasks"] });
     },
     onError: (error: any, params) => {
+      console.error("Task execution failed:", error);
       toast({
-        title: `Task [${params.taskId}] Launch Failed`,
+        title: `Task [${params.taskId}] Execution Failed`,
         description: error.message || "Failed to launch task",
         variant: "destructive",
       });
+      queryClient.invalidateQueries({ queryKey: ["/api/tasks"] });
     },
   });
 

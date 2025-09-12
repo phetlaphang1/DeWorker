@@ -153,6 +153,8 @@ export class MemStorage implements IStorage {
       customField: typeof insertProfile.customField === 'string' ? 
         JSON.parse(insertProfile.customField) : 
         insertProfile.customField || {},
+      localWorkerId: insertProfile.localWorkerId || null,
+      localProfileId: insertProfile.localProfileId || null,
       status: insertProfile.status || 'NEW',
       createdAt: insertProfile.createdAt || new Date(),
       updatedAt: insertProfile.updatedAt || null,

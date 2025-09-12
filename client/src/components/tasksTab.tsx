@@ -175,7 +175,14 @@ export default function TasksPanel({
       return newSet;
     });
     launchTaskMutation.mutate({
-      taskId: task.id
+      taskId: task.id,
+      onTaskFinish: (taskId: number) => {
+        setRunningTaskIds(prev => {
+          const newSet = new Set(prev);
+          newSet.delete(taskId);
+          return newSet;
+        });
+      }
     });
   };
 

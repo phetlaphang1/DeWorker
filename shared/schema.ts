@@ -48,7 +48,8 @@ export const profiles = pgTable("browser_profiles", {
   proxyUsername: text("proxy_username"),
   proxyPassword: text("proxy_password"),
   customField: json("custom_field"),
-  localProfileId: integer("local_profile_id"), // Profile ID from Task Center  
+  localWorkerId: integer("local_worker_id"), // Worker ID from Task Center  
+  localProfileId: integer("local_profile_id"), // Profile ID from Task Center    
   status: text("status").notNull().default("READY"), // READY, RUNNING, COMPLETED, FAILED
   createdAt: timestamp("created_at").notNull(),
   updatedAt: timestamp("updated_at"),

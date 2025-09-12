@@ -60,11 +60,21 @@ export function registerTaskRoutes(app: Express) {
       });
     }
     const result = await taskManager.runTaskById(taskId);
-    res.json({
-      message: `Task [${task.id}] Executed Completely`,
-      status: "success",
-      execution: result,
-    });
+
+    if (result.status === "COMPLETED") {
+      res.json({
+        status: "success",
+        message: `Task [${taskId}] Executed Completely`,
+        execution: result,
+      });
+    } else {
+      res.status(500).json({
+        message: `Task  [${taskId}] execution failed`,
+        error: result.error,
+        execution: result,
+      });
+    }
+
     } catch (error) {
       console.error("Task execution error:", error);
       return res.status(500).json({

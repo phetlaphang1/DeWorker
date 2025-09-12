@@ -2,7 +2,7 @@ import * as fs from "fs";
 import * as path from "path";
 import { Task, TaskCenterTask } from "../../shared/schema";
 import { storage } from "../services/storage";
-import { ExecutionConfig } from "../executions/executionTypes";
+import { ExecutionConfig, ExecutionResult } from "../executions/executionTypes";
 import { executeScript } from "../executions/execution";
 import * as config from "../config"
 import * as utils from "./utils";
@@ -118,24 +118,44 @@ export async function updateTaskCenter(id: string, status: string, response: any
   }
 }
 
-export async function runTaskById(id: number) {          
+export async function runTaskById(id: number): Promise<ExecutionResult> {
     try {    
       const task: Task | undefined = await storage.getTask(id);
-      
-      if(!task){
-       
-        console.log(`Task ${id} not found`);
-        return;
+      let errorDetails;
+      if(!task) {       
+        errorDetails = `Task ${id} not found`;      
+        return {
+          status: "FAILED",
+          message: errorDetails,
+          duration: 0,
+          timestamp: new Date().toISOString(),
+          browserType: "",
+          error: errorDetails,
+        };
       }
+      
       if(await utils.isRunningTask(id)){
-        throw new Error(`Task ${id} is already running`);
+        errorDetails = `Task ${id} is already running`;
       }
+
       if(task?.profileId && await utils.isRunningProfileOfTask(task?.profileId)){
-        console.log(`Profile ${task?.profileId} of Task ${id} is already running`);
-        return;
+        errorDetails = `Profile ${task?.profileId} of Task ${id} is already running`;      
+      }
+
+      if(errorDetails){
+        console.log(errorDetails);
+        return {
+          status: "FAILED",
+          message: errorDetails,
+          duration: 0,
+          timestamp: new Date().toISOString(),
+          browserType: "",
+          error: errorDetails,
+        };
+        
       }
       
-      const profileData = task.profile as any;      
+      const profileData = task?.profile as any;      
       const localProfileId = profileData?.localProfileId ?? null;      
       
       // Profile management functionality is now handled directly in profiles.ts      
@@ -169,12 +189,12 @@ export async function runTaskById(id: number) {
         } else {
           // Use original task profile data logic
           // Create task profile directory
-          const profileId = task.profileId?.toString()||"Unknown";        
+          const profileId = task?.profileId?.toString()||"Unknown";        
           profilePath = path.join(config.TASKS_PROFILE, profileId);
           await fs.promises.mkdir(profilePath, { recursive: true });
           console.log(`[Task ${id}] Created temporary profile directory: ${profilePath} (folder: ${profileId})`);
         
-          profileConfig = task.profile as any || {};
+          profileConfig = task?.profile as any || {};
 
           try{
             profileConfig.customField = JSON.parse(profileConfig.customField);
@@ -194,14 +214,14 @@ export async function runTaskById(id: number) {
         await fs.promises.mkdir(taskPath, { recursive: true });
   
         // Write script file
-        const script = task.script as { content?: string } || {};
+        const script = task?.script as { content?: string } || {};
         scriptContent = script.content || '';
         const scriptPath = path.join(taskPath, 'script.js');
         await fs.promises.writeFile(scriptPath, scriptContent, 'utf8');
         console.log(`[Task ${id}] Created script.js`);
   
         // Write request file
-        const request = task.request;
+        const request = task?.request;
         const requestPath = path.join(taskPath, 'request.json');
         // Handle both string and object formats
         const requestData = typeof request === 'string' ? request : JSON.stringify(request, null, 2);
@@ -213,9 +233,9 @@ export async function runTaskById(id: number) {
           taskId: id,
           taskPath: taskPath,
           task: task,
-          profileId: (task.profile as Profile).id,
+          profileId: (task?.profile as Profile).id,
           profilePath: profilePath,
-          profile: task.profile as Profile,
+          profile: task?.profile as Profile,
           config: config
         };      
 
@@ -238,6 +258,7 @@ export async function runTaskById(id: number) {
     
         // Update task in Task Center if URL is configured
         await updateTaskCenter(id.toString(), result.status , result);
+        return result;
        
       } catch (error) {
         console.error(`[Task ${id}] Error during execution:`, error);
