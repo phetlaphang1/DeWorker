@@ -27,12 +27,11 @@ export const formatExecutionTimeAgo = (timeString: string) => {
   }
 };
 
-export const getDedicatedProfileId = (task: Task): number | null => {
-  return (task as any).dedicatedProfileId || task.profileId || null;
-};
-
-export const getDedicatedProfileName = (task: Task): string | null => {
-  return (task as any).dedicatedProfileName || null;
+export const getLocalProfileId = (task: Task): number | null => {
+  const localProfileId = (task as any).profile.localProfileId; 
+  if(localProfileId){return localProfileId};
+  if(task.profileId){return task.profileId}
+  return  null;
 };
 
 export const searchAllTaskInfo = (task: Task, searchTerm: string): boolean => {
@@ -46,7 +45,7 @@ export const searchAllTaskInfo = (task: Task, searchTerm: string): boolean => {
   if (task.status?.toLowerCase().includes(search)) return true;
   
   // Search in profile name
-  const profileName = getDedicatedProfileName(task) || (task as any).profile?.name;
+  const profileName = (task as any).profile?.name;
   if (profileName?.toLowerCase().includes(search)) return true;
   
   // Search in script name

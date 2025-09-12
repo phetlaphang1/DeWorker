@@ -28,7 +28,7 @@ import {
   getStatusBadgeClasses,
   mapLegacyStatus
 } from '../modals/executionColumn';
-import { getDedicatedProfileId, getDedicatedProfileName, formatExecutionTimeAgo } from './taskUtils';
+import { getLocalProfileId, formatExecutionTimeAgo } from './taskUtils';
 
 interface TaskTableProps {
   tasks: Task[];
@@ -41,7 +41,6 @@ interface TaskTableProps {
   onTaskClick: (task: Task) => void;
   onProfileClick: (profileData: any) => void;
   onScriptClick: (scriptData: any) => void;
-  onAssignProfile: (task: Task) => void;
   onRunTask: (task: Task, profileId?: number, useRandomProfile?: boolean) => void;
   onStopTask: (taskId: number) => void;
   onCompleteTask: (taskId: number) => void;
@@ -68,7 +67,6 @@ export const TaskTable: React.FC<TaskTableProps> = ({
   onTaskClick,
   onProfileClick,
   onScriptClick,
-  onAssignProfile,
   onRunTask,
   onStopTask,
   onCompleteTask,
@@ -193,12 +191,12 @@ export const TaskTable: React.FC<TaskTableProps> = ({
         <TableBody>
           {paginatedTasks.map((task, index) => {
             const taskWithProfile = task as any;
-            const profileName = getDedicatedProfileName(task) || taskWithProfile.profile?.name;
-            const dedicatedProfileId = getDedicatedProfileId(task);
+            const profileName = taskWithProfile.profile?.name;
+            const localProfileId = getLocalProfileId(task);
             
             // Try to get the full profile data from profiles list
-            const profileFromList = dedicatedProfileId 
-              ? getProfileById(dedicatedProfileId) 
+            const profileFromList = localProfileId 
+              ? getProfileById(localProfileId) 
               : taskWithProfile.profile?.id 
                 ? getProfileById(taskWithProfile.profile.id) 
                 : null;
@@ -261,18 +259,7 @@ export const TaskTable: React.FC<TaskTableProps> = ({
                 
                 {/* Actions Column */}
                 <TableCell className="text-right py-1">
-                  <div className="flex items-center space-x-1">
-                    {/* Assign Profile Button */}
-                    {/* <Button
-                      variant="ghost"
-                      size="sm"
-                      className="h-7 w-7 p-0 text-blue-600 hover:text-blue-700 hover:bg-blue-50"
-                      onClick={() => onAssignProfile(task)}
-                      title={dedicatedProfileId ? "Change assigned profile" : "Assign profile"}
-                    >
-                      <UserPlus className="h-3 w-3" />
-                    </Button> */}
-                    
+                  <div className="flex items-center space-x-1">                    
                     {/* Profile Execution Indicators */}
                     <ExecutionColumn profile={profileData} />
                     
@@ -289,7 +276,7 @@ export const TaskTable: React.FC<TaskTableProps> = ({
                         if (isRunning) {
                           onStopTask(task.id);
                         } else {
-                          onRunTask(task, dedicatedProfileId || undefined, !dedicatedProfileId);
+                          onRunTask(task, localProfileId || undefined, !localProfileId);
                         }
                       }}
                       title={isRunning ? "Stop task" : "Run task"}

@@ -8,7 +8,7 @@ import { killChromeProcessesUsingProfile, openChromeWithProfile} from "../execut
 import { getLog, getOutput, getOutputFile } from "../middlewares/logAndOuput";
 import * as taskManager from "../middlewares/taskManager";
 import { getTaskPathFromTaskId } from "../middlewares/utils";
-import { TASKS_PROFILE } from "../config";
+import { LOCAL_PROFILE, TASKS_PROFILE } from "../config";
 
 export function registerTaskRoutes(app: Express) {
   // Task routes - Fast endpoint that only reads from local storage
@@ -46,16 +46,16 @@ export function registerTaskRoutes(app: Express) {
       return res.status(404).json({ message: "Task not found" });
     }
 
-    // Check if task has dedicated profile or profile/script data
+    // Check if task has profile/script data or local profile
     const profileData = task.profile as TaskCenterTask['profile'] | null;
-    const dedicatedProfileId = profileData?.dedicatedProfileId ?? null;
-    if (!dedicatedProfileId && (!task.profile || !task.script)) {
+    const localProfileId = profileData?.localProfileId ?? null;
+    if (!localProfileId && (!task.profile || !task.script)) {
       return res.status(400).json({ 
-        message: "Task missing dedicated profile or profile/script data",
-        details: {
-          hasDedicatedProfile: !!dedicatedProfileId,
+        message: "Task missing profile/script data or local profil",
+        details: {          
           hasProfile: !!task.profile,
-          hasScript: !!task.script
+          hasScript: !!task.script,
+          hasLocalProfile: !!localProfileId,
         }
       });
     }
@@ -175,36 +175,9 @@ export function registerTaskRoutes(app: Express) {
   // Serve task output files (images, etc.)
   app.get("/api/tasks/:id/output/:filename", (req, res) => getOutputFile(req, res, true));
 
-  // Clear task data endpoint - removes profile folder and resets dedicatedProfileId
+  // Clear task data endpoint - removes profile folder
   app.post("/api/tasks/:id/clear", async (req, res) => {
-    try {
-      // const taskId = parseInt(req.params.id);
-      // const task = await storage.getTask(taskId);
-      
-      // if (!task) {
-      //   return res.status(404).json({ message: "Task not found" });
-      // }
-
-      // const profileData = task.profileData as TaskCenterTask['profile'] | null;
-      // const dedicatedProfileId = profileData?.dedicatedProfileId ?? null;
-
-      // const folderName = task.id.toString();
-      // const taskProfilePath = path.join(TASKS_PROFILE, folderName);
-      
-      // // Remove task profile folder if it exists
-      // try {
-      //   await fs.promises.rm(taskProfilePath, { recursive: true, force: true });
-      //   console.log(`[Task ${taskId}] Removed profile folder: ${taskProfilePath}`);
-      // } catch (removeError) {
-      //   console.log(`[Task ${taskId}] No profile folder to remove or removal failed:`, (removeError as Error).message);
-      // }
-
-      // res.json({ 
-      //   message: "Task data cleared successfully",
-      //   clearedFolder: taskProfilePath,
-      //   resetDedicatedProfile: !!dedicatedProfileId
-      // });
-
+    try {     
     } catch (error) {
       console.error(`[Task Clear] Error clearing task ${req.params.id}:`, error);
       res.status(500).json({ 
@@ -266,17 +239,22 @@ export function registerTaskRoutes(app: Express) {
       }
 
       const profileData = task.profile as TaskCenterTask['profile'] | null;
-      const dedicatedProfileId = profileData?.dedicatedProfileId ?? null;
-
-      if (dedicatedProfileId) {
-        // Use dedicated profile folder
-        const profileDir = path.join(TASKS_PROFILE, dedicatedProfileId.toString(), "chrome-profile");
-        await openChromeWithProfile(profileDir, profileData);
-        res.json({ 
-          message: "Browser opened with dedicated profile",
-          profileId: dedicatedProfileId
-        });
-      } else if (task.profile) {
+     
+      if (profileData?.localWorerkId) {
+        const localProfileId = profileData?.localProfileId ?? null;
+        if (localProfileId) {
+          // Use local profile folder
+          const profileDir = path.join(LOCAL_PROFILE, localProfileId.toString(), "chrome-profile");
+          await openChromeWithProfile(profileDir, profileData);
+          res.json({ 
+            message: "Browser opened with local profile",
+            profileId: localProfileId
+          });
+        }else{
+          return res.status(400).json({ message: "Task has no local profile configuration" });
+        }        
+      }
+       else if (task.profile) {
         // Use task-specific profile folder
         const taskProfileDir = path.join(TASKS_PROFILE, task.profileId?.toString() || "", "chrome-profile");
         await openChromeWithProfile(taskProfileDir, task.profile);

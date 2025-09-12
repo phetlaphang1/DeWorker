@@ -90,7 +90,7 @@ export async function launchPlaywright(executionConfig: ExecutionConfig){
       // Instead, the viewport is set on the page or context itself.
     ],
 
-    // 5. Playwright has a dedicated option to ignore certificate errors
+    // 5. Playwright has a option to ignore certificate errors
     ignoreHTTPSErrors: true,
 
   };
@@ -262,7 +262,7 @@ export async function runScript(
   
 
   try {
-    // Execute the user script using the dedicated script execution module
+    // Execute the user script using the script execution module
     result = await runUserScript(
       executionConfig,
       scriptContent,

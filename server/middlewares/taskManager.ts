@@ -90,7 +90,7 @@ export async function runTaskById(id: number) {
       }
       
       const profileData = task.profile as any;      
-      const dedicatedProfileId = profileData?.dedicatedProfileId ?? null;      
+      const localProfileId = profileData?.localProfileId ?? null;      
       
       // Profile management functionality is now handled directly in profiles.ts      
       let profilePath;
@@ -98,19 +98,19 @@ export async function runTaskById(id: number) {
       let scriptContent = '';
   
       try {
-        // Check if task has dedicated profile
-        if (dedicatedProfileId) {
-          const profileId = dedicatedProfileId.toString();
+        // Check if task has local profile
+        if (localProfileId) {
+          const profileId = localProfileId.toString();
           profilePath = path.join(config.LOCAL_PROFILE, profileId);
           const configPath = path.join(profilePath, 'config.json');
-          console.log(`[Task ${id}] Using dedicated profile ${profileId} from ${profilePath}`);
+          console.log(`[Task ${id}] Using local profile ${profileId} from ${profilePath}`);
           
           try {
-            const dedicatedConfigData = await fs.promises.readFile(profilePath, 'utf8');
-            profileConfig = JSON.parse(dedicatedConfigData);
-            console.log(`[Task ${id}] Read config.json from dedicated profile`);
+            const localConfigData = await fs.promises.readFile(profilePath, 'utf8');
+            profileConfig = JSON.parse(localConfigData);
+            console.log(`[Task ${id}] Read config.json from local profile`);
           } catch (configError) {
-            console.error(`[Task ${id}] Failed to read config from dedicated profile:`, configError);
+            console.error(`[Task ${id}] Failed to read config from local profile:`, configError);
             // Fallback to default config
             profileConfig = {
               id: id.toString(),

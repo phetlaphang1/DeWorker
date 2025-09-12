@@ -12,7 +12,6 @@ import TaskDetailsModal from "./modals-details/taskDetails";
 import ProfileDetailsModal from "./modals-details/profileDetails";
 import ScriptDetailsModal from "./modals-details/scriptDetails";
 import { LogDetailsModal, OutputDetailsModal } from "./modals-details/executionDetails";
-import { ProfileAssignment } from "./functions/profileAssignment";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -29,7 +28,7 @@ import { TaskTable } from './tasksTab/TaskTable';
 import { TaskControls } from './tasksTab/TaskControls';
 import { TaskPagination } from './tasksTab/TaskPagination';
 import { useTaskMutations } from './tasksTab/useTaskMutations';
-import { getLastExecutionTime, getDedicatedProfileName, getDedicatedProfileId, searchAllTaskInfo } from './tasksTab/taskUtils';
+import { getLastExecutionTime, searchAllTaskInfo } from './tasksTab/taskUtils';
 
 interface TasksPanelProps {
   tasks: Task[];
@@ -118,7 +117,6 @@ export default function TasksPanel({
     stopTaskMutation,
     markTaskCompletedMutation,
     clearTaskMutation,
-    assignProfileMutation,
   } = useTaskMutations();
 
   useEffect(() => {
@@ -170,23 +168,7 @@ export default function TasksPanel({
     setScriptDetailsOpen(true);
   };
 
-  const handleAssignProfileClick = (task: Task) => {
-    setTaskForProfileSelection(task);
-    setIsProfileSelectionOpen(true);
-  };
-
-  const handleProfileAssign = (profileId: number | null) => {
-    if (taskForProfileSelection) {
-      assignProfileMutation.mutate({
-        taskId: taskForProfileSelection.id,
-        profileId: profileId,
-      });
-      setIsProfileSelectionOpen(false);
-      setTaskForProfileSelection(null);
-    }
-  };
-
-  const handleRunTask = (task: Task, profileId?: number, useRandomProfile?: boolean) => {
+ const handleRunTask = (task: Task, profileId?: number, useRandomProfile?: boolean) => {
     setRunningTaskIds(prev => {
       const newSet = new Set(prev);
       newSet.add(task.id);
@@ -356,7 +338,7 @@ export default function TasksPanel({
     .filter(task => {
       const matchesSearch = searchAllTaskInfo(task, searchTerm);
       
-      const profileName = getDedicatedProfileName(task) || (task as any).profile?.name;
+      const profileName = (task as any).profile?.name;
       const matchesProfile = !profileFilter || profileFilter === "all" || 
                             (profileName && profileName === profileFilter) ||
                             (!profileName && profileFilter === "No Profile");
@@ -382,8 +364,8 @@ export default function TasksPanel({
           comparison = (a.name || '').localeCompare(b.name || '');
           break;
         case 'profile':
-          const aProfile = getDedicatedProfileName(a) || (a as any).profile?.name || '';
-          const bProfile = getDedicatedProfileName(b) || (b as any).profile?.name || '';
+          const aProfile = (a as any).profile?.name || '';
+          const bProfile = (b as any).profile?.name || '';
           comparison = aProfile.localeCompare(bProfile);
           break;
         case 'script':
@@ -421,7 +403,7 @@ export default function TasksPanel({
 
   // Get unique values for filters
   const profileNames = tasks.map(task => {
-    const profileName = getDedicatedProfileName(task) || (task as any).profile?.name;
+    const profileName = (task as any).profile?.name;
     return profileName && profileName.trim() !== "" ? profileName : "No Profile";
   }).filter(name => name && name.trim() !== "");
   const uniqueProfiles = Array.from(new Set(profileNames));
@@ -506,7 +488,6 @@ export default function TasksPanel({
             onTaskClick={handleTaskDetailsClick}
             onProfileClick={handleProfileDetailsClick}
             onScriptClick={handleScriptDetailsClick}
-            onAssignProfile={handleAssignProfileClick}
             onRunTask={handleRunTask}
             onStopTask={handleStopTask}
             onCompleteTask={handleCompleteTask}
@@ -554,19 +535,6 @@ export default function TasksPanel({
         scriptData={selectedScriptData}
         isOpen={scriptDetailsOpen}
         onClose={() => setScriptDetailsOpen(false)}
-      />
-
-      <ProfileAssignment
-        isOpen={isProfileSelectionOpen}
-        onOpenChange={(open) => {
-          setIsProfileSelectionOpen(open);
-          if (!open) {
-            setTaskForProfileSelection(null);
-          }
-        }}
-        task={taskForProfileSelection}
-        profiles={profiles}
-        onSuccess={handleProfileAssign}
       />
 
       <LogDetailsModal

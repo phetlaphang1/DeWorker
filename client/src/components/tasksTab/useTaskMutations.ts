@@ -149,44 +149,10 @@ export const useTaskMutations = () => {
     },
   });
 
-  const assignProfileMutation = useMutation({
-    mutationFn: async ({ taskId, profileId }: { taskId: number; profileId: number | null }) => {
-      const response = await fetch(`/api/tasks/${taskId}/assign-profile`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ profileId }),
-      });
-      
-      if (!response.ok) {
-        const error = await response.json();
-        throw new Error(error.message || "Failed to assign profile");
-      }
-      
-      return response.json();
-    },
-    onSuccess: (data, variables) => {
-      toast({
-        title: "Profile Assigned",
-        description: variables.profileId 
-          ? `Profile ${variables.profileId} assigned to task ${variables.taskId}`
-          : `Profile unassigned from task ${variables.taskId}`,
-      });
-      queryClient.invalidateQueries({ queryKey: ["/api/tasks"] });
-    },
-    onError: (error: any) => {
-      toast({
-        title: "Assignment Failed",
-        description: error.message || "Failed to assign profile",
-        variant: "destructive",
-      });
-    },
-  });
-
   return {
     launchTaskMutation,
     stopTaskMutation,
     markTaskCompletedMutation,
-    clearTaskMutation,
-    assignProfileMutation,
+    clearTaskMutation,    
   };
 };

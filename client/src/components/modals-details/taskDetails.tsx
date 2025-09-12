@@ -19,7 +19,6 @@ import {
 } from "lucide-react";
 import { TaskCenterTask } from '../../../../shared/schema';
 import { useState, useEffect, useRef } from 'react';
-import { ProfileAssignment } from '../functions/profileAssignment';
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import JSONEditor, { JSONEditorMode, JSONEditorOptions } from 'jsoneditor';
 import 'jsoneditor/dist/jsoneditor.css';
@@ -122,8 +121,7 @@ const TaskDetailsModal = ({ task, isOpen, onClose }: TaskDetailsModalProps) => {
   );
   
   const profileName = localProfileData?.name ?? 'No profile';
-  const isDedicated = localProfileData?.isDedicated ?? false;
-  const dedicatedProfileId = localProfileData?.dedicatedProfileId ?? null;
+  const localProfileId = localProfileData?.localProfileId ?? null;
 
   const scriptData = (task as any).script;
   const scriptName = scriptData?.name ?? 'No script';
@@ -148,36 +146,6 @@ const TaskDetailsModal = ({ task, isOpen, onClose }: TaskDetailsModalProps) => {
       default:
         return "outline";
     }
-  };
-
-  const [isDedicatedProfileOpen, setIsDedicatedProfileOpen] = useState(false);
-  const [selectedDedicatedProfile, setSelectedDedicatedProfile] = useState<number | null>(null);
-  const queryClient = useQueryClient();
-  
-  const handleProfileAssigned = (newProfileId: number) => {
-    // setLocalProfileData(prev => {
-    //   if (!prev) {
-    //     return {
-    //       id: 0,
-    //       userId: 0,
-    //       name: '',
-    //       browser: '',
-    //       userAgent: '',
-    //       proxy: null,
-    //       isDedicated: true,
-    //       dedicatedProfileId: newProfileId,
-    //       createdAt: new Date().toISOString(),
-    //       updatedAt: new Date().toISOString()
-    //     };
-    //   }
-    //   return {
-    //     ...prev,
-    //     isDedicated: true,
-    //     dedicatedProfileId: newProfileId
-    //   };
-    // });
-    // queryClient.invalidateQueries({ queryKey: ['/api/tasks'] });
-    // setIsDedicatedProfileOpen(false);
   };
 
   return (
@@ -258,38 +226,7 @@ const TaskDetailsModal = ({ task, isOpen, onClose }: TaskDetailsModalProps) => {
                 </p>
               </div>
             </div>
-
-            {/* Dedicated Profile Section */}
-            <div className="grid grid-cols-2 gap-4 pt-4 border-t">
-              <div>
-                <label className="text-sm font-medium text-gray-500">
-                  Dedicated Profile
-                </label>
-                <div className="flex items-center gap-2">
-                  <Badge variant={isDedicated ? 'default' : 'outline'}>
-                    {isDedicated ? 'YES' : 'NO'}
-                  </Badge>
-                  {isDedicated && (
-                    <Button 
-                      variant="outline" 
-                      size="sm"
-                      onClick={() => setIsDedicatedProfileOpen(true)}
-                    >
-                      Change
-                    </Button>
-                  )}
-                </div>
-              </div>
-              {isDedicated && (
-                <div>
-                  <label className="text-sm font-medium text-gray-500">
-                    Dedicated Profile ID
-                  </label>
-                  <p className="text-sm">{dedicatedProfileId || 'Not selected'}</p>
-                </div>
-              )}
-            </div>
-
+            
             {/* Timestamps */}
             <div className="grid grid-cols-2 gap-4 pt-4 border-t">
               <div>
@@ -385,17 +322,6 @@ const TaskDetailsModal = ({ task, isOpen, onClose }: TaskDetailsModalProps) => {
           </TabsContent>
         </Tabs>
       </DialogContent>
-
-      <ProfileAssignment
-        isOpen={isDedicatedProfileOpen}
-        onOpenChange={setIsDedicatedProfileOpen}
-        task={task as any}
-        profiles={profiles}
-        onSuccess={(profileId: number) => handleProfileAssigned(profileId)}
-      />
-
-
-
     </Dialog>
   );
 }

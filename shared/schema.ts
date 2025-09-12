@@ -48,6 +48,7 @@ export const profiles = pgTable("browser_profiles", {
   proxyUsername: text("proxy_username"),
   proxyPassword: text("proxy_password"),
   customField: json("custom_field"),
+  localProfileId: integer("local_profile_id"), // Profile ID from Task Center  
   status: text("status").notNull().default("READY"), // READY, RUNNING, COMPLETED, FAILED
   createdAt: timestamp("created_at").notNull(),
   updatedAt: timestamp("updated_at"),
@@ -88,16 +89,16 @@ export interface TaskCenterTask {
     userId: number;
     isHeadless: boolean;
     isIncognito: boolean;
-    isDedicated: boolean;
-    dedicatedProfileId: number;
     name: string;    
     browser: string;
     userAgent: string;
     customUserAgent: string;
     proxy: any;
     customField?: any;
+    localWorerkId: number;
+    localProfileId: number;
     createdAt: string;
-    updatedAt: string;
+    updatedAt: string;    
   };
   script?: {
     id: number;

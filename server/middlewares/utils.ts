@@ -38,8 +38,8 @@ export async function getTaskPathFromTaskId(taskId: number): Promise<string | nu
         return null;
       }
       
-      if ((task.profile as any).dedicatedProfileId) {      
-        return path.join(LOCAL_PROFILE, (task.profile as any).dedicatedProfileId.toString(), `task-${taskId}`);
+      if ((task.profile as any).localProfileId) {      
+        return path.join(LOCAL_PROFILE, (task.profile as any).localProfileId.toString(), `task-${taskId}`);
         
       }
       
