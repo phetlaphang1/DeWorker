@@ -37,7 +37,7 @@ export function registerTaskRoutes(app: Express) {
   });
 
   // Task execution route - creates temporary profile and runs script
-  app.post("/api/tasks/:id/run", async (req, res) => {
+  app.post("/api/tasks/:id/launch", async (req, res) => {
     try {
     const taskId = parseInt(req.params.id);      
     const { headless = false } = req.body; // Extract headless parameter from request body
@@ -239,24 +239,32 @@ export function registerTaskRoutes(app: Express) {
       }
 
       const profileData = task.profile as TaskCenterTask['profile'] | null;
-     
-      if (profileData?.localWorerkId) {
-        const localProfileId = profileData?.localProfileId ?? null;
-        if (localProfileId) {
-          // Use local profile folder
-          const profileDir = path.join(LOCAL_PROFILE, localProfileId.toString(), "chrome-profile");
-          await openChromeWithProfile(profileDir, profileData);
-          res.json({ 
-            message: "Browser opened with local profile",
-            profileId: localProfileId
-          });
-        }else{
-          return res.status(400).json({ message: "Task has no local profile configuration" });
-        }        
-      }
-       else if (task.profile) {
-        // Use task-specific profile folder
-        const taskProfileDir = path.join(TASKS_PROFILE, task.profileId?.toString() || "", "chrome-profile");
+      
+      // Check if task has a local profile ID
+      const localProfileId = profileData?.localProfileId ?? null;
+      console.log(`Task profile: ${JSON.stringify(profileData)}`);
+      console.log(`Local profile ID: ${localProfileId}`);
+      
+      if (localProfileId) {
+        // Use local profile folder when localProfileId is available
+        const profileDir = path.join(LOCAL_PROFILE, localProfileId.toString(), "chrome-profile");
+        console.log(`Opening browser with local profile ID: ${localProfileId} for task ${taskId}`);
+        
+        // Get the local profile data to merge with task profile settings
+        const localProfile = await storage.getProfile(localProfileId);
+        const mergedProfile = localProfile ? { ...profileData, ...localProfile } : profileData;
+        
+        await openChromeWithProfile(profileDir, mergedProfile);
+        res.json({ 
+          message: "Browser opened with local profile",
+          profileId: localProfileId,
+          taskId: taskId
+        });
+      } else if (task.profile) {
+        // Use task-specific profile folder if no local profile
+        const taskProfileDir = path.join(TASKS_PROFILE, task.profileId?.toString() || taskId.toString(), "chrome-profile");
+        console.log(`Opening browser with task profile for task ${taskId}`);
+        
         await openChromeWithProfile(taskProfileDir, task.profile);
         res.json({ 
           message: "Browser opened with task profile",

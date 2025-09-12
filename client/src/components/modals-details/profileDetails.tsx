@@ -350,6 +350,7 @@ export default function ProfileDetailsModal({
             formData={formData}
             handleInputChange={handleInputChange}
             CustomFieldEditor={CustomFieldEditor}
+            isTaskProfile={isTaskProfile}
           />
 
           <div className="flex justify-end mt-6 pt-4 border-t">

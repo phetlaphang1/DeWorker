@@ -43,9 +43,25 @@ export async function loaddAllTasksFromCenter() {
       let syncedCount = 0;
       let newCount = 0;
       
+      // Get all local profiles to match by name
+      const localProfiles = await storage.getProfiles();
+      
       if (taskCenterTasks && taskCenterTasks.length > 0) {
         // Sync loaded tasks with in-memory storage
         for (const task of taskCenterTasks) {
+          // If task has a profile, try to find matching local profile by name
+          if (task.profile && task.profile.name) {
+            const matchingLocalProfile = localProfiles.find(
+              (localProfile: Profile) => localProfile.name === task.profile.name
+            );
+            
+            if (matchingLocalProfile) {
+              // Set the localProfileId to the matching local profile's ID
+              task.profile.localProfileId = matchingLocalProfile.id;
+              console.log(`Matched profile "${task.profile.name}" with local profile ID: ${matchingLocalProfile.id}`);
+            }
+          }
+          
           const existingTask = await storage.getTask(task.id);
           if (!existingTask) {
             // Task exists in Task Center but not in memory, add it to storage

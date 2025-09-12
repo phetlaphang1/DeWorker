@@ -10,19 +10,11 @@ export const useTaskMutations = () => {
   const launchTaskMutation = useMutation({
     mutationFn: async (params: { 
       taskId: number; 
-      profileId?: number;
-      useRandomProfile?: boolean;
     }) => {
-      const { taskId, profileId, useRandomProfile } = params;
+      const { taskId} = params;
       
       // Build request body
-      const body: any = {};
-      if (profileId) {
-        body.profileId = profileId;
-      } else if (useRandomProfile) {
-        body.useRandomProfile = true;
-      }
-      
+      const body: any = {};     
       console.log("Launching task with params:", { taskId, ...body });
       
       const response = await fetch(`/api/tasks/${taskId}/launch`, {
@@ -43,9 +35,12 @@ export const useTaskMutations = () => {
       return result;
     },
     onSuccess: (data, params) => {
+      console.log("Task data: ", data); 
+      console.log("Task params: ",params); 
+
       toast({
-        title: `Task [${params.taskId}] Started`,
-        description: `Task is now running${params.profileId ? ` with profile ${params.profileId}` : ''}`,
+        title: `Task [${params.taskId}] completed`,
+        description: `Task [${params.taskId}] completed`,
       });
       queryClient.invalidateQueries({ queryKey: ["/api/tasks"] });
     },

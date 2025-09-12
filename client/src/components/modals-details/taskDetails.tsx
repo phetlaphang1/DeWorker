@@ -122,6 +122,7 @@ const TaskDetailsModal = ({ task, isOpen, onClose }: TaskDetailsModalProps) => {
   
   const profileName = localProfileData?.name ?? 'No profile';
   const localProfileId = localProfileData?.localProfileId ?? null;
+  const localWorkerId = localProfileData?.localWorerkId ?? null;
 
   const scriptData = (task as any).script;
   const scriptName = scriptData?.name ?? 'No script';
@@ -223,6 +224,26 @@ const TaskDetailsModal = ({ task, isOpen, onClose }: TaskDetailsModalProps) => {
                 </label>
                 <p className="text-base">
                   {scriptName}
+                </p>
+              </div>
+            </div>
+            
+            {/* Local IDs Information */}
+            <div className="grid grid-cols-2 gap-4">
+              <div>
+                <label className="text-sm font-medium text-gray-500">
+                  Local Worker ID
+                </label>
+                <p className="text-base font-mono">                  
+                  {localWorkerId || '-'}
+                </p>
+              </div>
+              <div>
+                <label className="text-sm font-medium text-gray-500">
+                  Local Profile ID
+                </label>
+                <p className="text-base font-mono">
+                  {localProfileId || '-'}
                 </p>
               </div>
             </div>

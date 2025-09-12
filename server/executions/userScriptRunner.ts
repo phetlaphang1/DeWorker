@@ -203,49 +203,7 @@ export async function runUserScript(
     }
 
     // Sendinng error and image to N8N_ROXANE
-    try {      
-      if(config.type == 'task'){                                      
-        const resultData = {
-            taskId: config?.task?.id,
-            scriptId: config?.task?.scriptId,
-            profileId: config?.task?.profileId,                
-            workerId: process.env.TASK_CENTER_USER_ID,
-            subWorkerId: config?.task?.subWorkerId,
-            twitterAccount: (config?.profile?.customField as any)?.twitter_account.username || "",                                 
-            status: 'error',
-            errorScreenshot: errorScreenhotName,
-            message: errorMessage,
-        };                        
-        const imageData = await fs.readFile(errorScreenshotPath);
-        
-        const formData = new FormDataPackage();
-        formData.append('result', JSON.stringify(resultData));
-        formData.append('image', imageData, {
-            filename: path.basename(errorScreenhotName),
-            contentType: 'image/png'
-        });
-        
-        const headers = {
-            ...formData.getHeaders()
-        };
-
-        let N8N_ROXANE_URL;
-        const profileN8N = (config.profile.customField as any).n8n_roxane_url;
-        
-        if(profileN8N){
-          N8N_ROXANE_URL =  profileN8N;    
-        }else{
-          N8N_ROXANE_URL = ERROR_N8N_ROXANE_URL;
-        }
-
-        console.log(`Sending error to N8N: ${N8N_ROXANE_URL}`);
-
-        const res = await axios.post(N8N_ROXANE_URL, formData, { headers });        
-        console.log(JSON.stringify(res.data));
-      }
-    } catch (error: any) {
-      console.log(`Failed to send error to N8N: ${error.message}`);
-    }
+    
 
     // Return error result instead of throwing
     return {
@@ -258,4 +216,60 @@ export async function runUserScript(
       error: errorMessage,
     };
   } 
+}
+
+async function sendErrorToN8N(config: any, errorScreenshotPath: string, errorScreenhotName: string, errorMessage: string){
+
+  try {      
+    if(config.type != 'task'){    
+      return;
+    }               
+    const N8N_SCRIPTS = [9,10];        
+    const scriptId: number = config.task?.scriptId;
+    if(!N8N_SCRIPTS.includes(scriptId)){
+      // console.log(`Script ${scriptId} is not configured to send error to N8N`);
+      return;
+    }               
+
+    const resultData = {
+        taskId: config?.task?.id,
+        scriptId: config?.task?.scriptId,
+        profileId: config?.task?.profileId,                
+        workerId: process.env.TASK_CENTER_USER_ID,
+        subWorkerId: config?.task?.subWorkerId,
+        twitterAccount: (config?.profile?.customField as any)?.twitter_account.username || "",                                 
+        status: 'error',
+        errorScreenshot: errorScreenhotName,
+        message: errorMessage,
+    };                        
+    const imageData = await fs.readFile(errorScreenshotPath);
+    
+    const formData = new FormDataPackage();
+    formData.append('result', JSON.stringify(resultData));
+    formData.append('image', imageData, {
+        filename: path.basename(errorScreenhotName),
+        contentType: 'image/png'
+    });
+    
+    const headers = {
+        ...formData.getHeaders()
+    };
+    
+    let N8N_ROXANE_URL;
+    const profileN8N = (config.profile.customField as any).n8n_roxane_url;
+    
+    if(profileN8N){
+      N8N_ROXANE_URL =  profileN8N;    
+    }else{
+      N8N_ROXANE_URL = ERROR_N8N_ROXANE_URL;
+    }
+
+    console.log(`Sending error to N8N: ${N8N_ROXANE_URL}`);
+
+    const res = await axios.post(N8N_ROXANE_URL, formData, { headers });        
+    console.log(JSON.stringify(res.data));
+  
+  } catch (error: any) {
+    console.log(`Failed to send error to N8N: ${error.message}`);
+  }
 }

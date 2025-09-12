@@ -168,16 +168,14 @@ export default function TasksPanel({
     setScriptDetailsOpen(true);
   };
 
- const handleRunTask = (task: Task, profileId?: number, useRandomProfile?: boolean) => {
+ const handleRunTask = (task: Task) => {
     setRunningTaskIds(prev => {
       const newSet = new Set(prev);
       newSet.add(task.id);
       return newSet;
     });
     launchTaskMutation.mutate({
-      taskId: task.id,
-      profileId,
-      useRandomProfile,
+      taskId: task.id
     });
   };
 
@@ -253,12 +251,17 @@ export default function TasksPanel({
         method: 'POST',
       });
       if (response.ok) {
+        const data = await response.json();
+        const profileInfo = data.profileId 
+          ? `using local profile ID: ${data.profileId}` 
+          : 'using task profile';
         toast({
           title: "Browser Opened",
-          description: `Chrome browser opened for task ${task.name || task.id}`,
+          description: `Chrome browser opened for task "${task.name || task.id}" ${profileInfo}`,
         });
       } else {
-        throw new Error('Failed to open browser');
+        const error = await response.json();
+        throw new Error(error.message || 'Failed to open browser');
       }
     } catch (error) {
       toast({
@@ -529,6 +532,7 @@ export default function TasksPanel({
         profileData={selectedProfileData}
         isOpen={profileDetailsOpen}
         onClose={() => setProfileDetailsOpen(false)}
+        isTaskProfile={true}
       />
 
       <ScriptDetailsModal

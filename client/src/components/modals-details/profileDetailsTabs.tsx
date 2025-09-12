@@ -31,6 +31,7 @@ interface ProfileDetailsTabsProps {
   formData: any;
   handleInputChange: (field: string, value: any) => void;
   CustomFieldEditor: React.ComponentType<CustomFieldEditorProps>;
+  isTaskProfile?: boolean;
 }
 
 export default function ProfileDetailsTabs({
@@ -38,6 +39,7 @@ export default function ProfileDetailsTabs({
   formData,
   handleInputChange,
   CustomFieldEditor,
+  isTaskProfile = false,
 }: ProfileDetailsTabsProps) {
   const { toast } = useToast();
 
@@ -190,26 +192,28 @@ export default function ProfileDetailsTabs({
               <Label htmlFor="headless-mode">Headless Mode</Label>
             </div>
           </div>
-          <div className="grid grid-cols-2 gap-4 pt-2">
-            <div>
-              <Label htmlFor="local-worker-id">Local Worker ID</Label>
-              <Input
-                id="local-worker-id"
-                value={profileData.localWorkerId || ""}
-                disabled
-                className="bg-gray-50 dark:bg-gray-800 text-gray-900 dark:text-gray-100"
-              />
+          {isTaskProfile && (
+            <div className="grid grid-cols-2 gap-4 pt-2">
+              <div>
+                <Label htmlFor="local-worker-id">Local Worker ID</Label>
+                <Input
+                  id="local-worker-id"
+                  value={profileData.localWorkerId || profileData.localWorerkId || ""}
+                  disabled
+                  className="bg-gray-50 dark:bg-gray-800 text-gray-900 dark:text-gray-100"
+                />
+              </div>
+              <div>
+                <Label htmlFor="local-profile-id">Local Profile ID</Label>
+                <Input
+                  id="local-profile-id"
+                  value={profileData.localProfileId || ""}
+                  disabled
+                  className="bg-gray-50 dark:bg-gray-800 text-gray-900 dark:text-gray-100"
+                />
+              </div>
             </div>
-            <div>
-              <Label htmlFor="local-profile-id">Local Profile ID</Label>
-              <Input
-                id="local-profile-id"
-                value={profileData.localProfileId || ""}
-                disabled
-                className="bg-gray-50 dark:bg-gray-800 text-gray-900 dark:text-gray-100"
-              />
-            </div>
-          </div>
+          )}
           <div className="grid grid-cols-2 gap-4 pt-4 border-t">
             <div>
               <label className="text-sm font-medium text-gray-500 flex items-center gap-1">

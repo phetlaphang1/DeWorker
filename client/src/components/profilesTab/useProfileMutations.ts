@@ -35,14 +35,16 @@ export const useProfileMutations = () => {
       return result ;
     },
     onSuccess: (data, params) => {
+      console.log("Profile data: ", data); 
+      console.log("Profile params: ",params); 
       const execution = data.execution;
-      console.log("Profile execution: ",execution); 
+      
       
       // Only show success toast if the execution wasn't stopped
       if (execution.status !== 'STOPPED') {
         toast({
-          title: `Profile [${execution.profileId}] Executed Completely`,
-          description: `Script executed for ${execution.profileName} at ${new Date(execution.timestamp).toLocaleTimeString()}`,
+          title: `Profile [${params.profileId}] Executed Completely`,
+          description: `Script executed completely at ${new Date(execution.timestamp).toLocaleTimeString()}`,
         });
       }
 

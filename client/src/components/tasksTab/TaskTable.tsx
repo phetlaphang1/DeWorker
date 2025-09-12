@@ -41,7 +41,7 @@ interface TaskTableProps {
   onTaskClick: (task: Task) => void;
   onProfileClick: (profileData: any) => void;
   onScriptClick: (scriptData: any) => void;
-  onRunTask: (task: Task, profileId?: number, useRandomProfile?: boolean) => void;
+  onRunTask: (task: Task) => void;
   onStopTask: (taskId: number) => void;
   onCompleteTask: (taskId: number) => void;
   onClearTask: (task: Task) => void;
@@ -201,9 +201,9 @@ export const TaskTable: React.FC<TaskTableProps> = ({
                 ? getProfileById(taskWithProfile.profile.id) 
                 : null;
             
-            // Use the profile from list if available, otherwise use task's profile data
-            // Task's profile data from API includes isHeadless and isIncognito
-            const profileData = profileFromList || taskWithProfile.profile;
+            // Use task's profile data for display (includes all Task Center info)
+            // profileFromList is only used for certain operations
+            const profileData = taskWithProfile.profile;
             const scriptData = taskWithProfile.script;
             const isRunning = isTaskRunning(task.id);
             
@@ -272,7 +272,7 @@ export const TaskTable: React.FC<TaskTableProps> = ({
                 <TableCell className="text-right py-1">
                   <div className="flex items-center space-x-1">                    
                     {/* Profile Execution Indicators */}
-                    <ExecutionColumn profile={profileData} />
+                    <ExecutionColumn profile={profileFromList || profileData} />
                     
                     {/* Run/Stop Button */}
                     <Button
@@ -287,7 +287,7 @@ export const TaskTable: React.FC<TaskTableProps> = ({
                         if (isRunning) {
                           onStopTask(task.id);
                         } else {
-                          onRunTask(task, localProfileId || undefined, !localProfileId);
+                          onRunTask(task);
                         }
                       }}
                       title={isRunning ? "Stop task" : "Run task"}
@@ -345,15 +345,15 @@ export const TaskTable: React.FC<TaskTableProps> = ({
                 {/* Handle Column */}
                 <TableCell className="text-right py-1">
                   <HandleColumn
-                    entity={profileData}
-                    onOpenBrowser={profileData && onOpenBrowser ? () => onOpenBrowser(task, profileData) : undefined}
-                    onDuplicate={profileData && onCreateProfileFromTask ? () => onCreateProfileFromTask(task, profileData) : undefined}
+                    entity={profileFromList || profileData}
+                    onOpenBrowser={(profileFromList || profileData) && onOpenBrowser ? () => onOpenBrowser(task, profileFromList || profileData) : undefined}
+                    onDuplicate={(profileFromList || profileData) && onCreateProfileFromTask ? () => onCreateProfileFromTask(task, profileFromList || profileData) : undefined}
                     onDelete={onClearTaskStorage ? () => onClearTaskStorage(task) : undefined}
                     isOpeningBrowser={isOpeningBrowser}
                     isDuplicating={isCreatingProfile}
                     isDeleting={isClearingStorage}
-                    showOpenBrowser={Boolean(profileData && onOpenBrowser)}
-                    showDuplicate={Boolean(profileData && onCreateProfileFromTask)}
+                    showOpenBrowser={Boolean((profileFromList || profileData) && onOpenBrowser)}
+                    showDuplicate={Boolean((profileFromList || profileData) && onCreateProfileFromTask)}
                     showDelete={Boolean(onClearTaskStorage)}
                     openBrowserTooltip="Open Chrome browser for testing with task's profile configuration"
                     duplicateTooltip="Create new local profile from task's profile"

@@ -80,7 +80,7 @@ app.use((req, res, next) => {
 async function initialize(){
   initializeWebSocketServer();
   innitializeConfig();
-  await initializeTasks();
   await initializeProfiles();
+  await initializeTasks();  
 }
 
