@@ -50,15 +50,20 @@ export async function loaddAllTasksFromCenter() {
         // Sync loaded tasks with in-memory storage
         for (const task of taskCenterTasks) {
           // If task has a profile, try to find matching local profile by name
-          if (task.profile && task.profile.name) {
+          if ( task.profile.localWorkerId) {
             const matchingLocalProfile = localProfiles.find(
               (localProfile: Profile) => localProfile.name === task.profile.name
             );
             
             if (matchingLocalProfile) {
-              // Set the localProfileId to the matching local profile's ID
-              task.profile.localProfileId = matchingLocalProfile.id;
-              console.log(`Matched profile "${task.profile.name}" with local profile ID: ${matchingLocalProfile.id}`);
+              if(task.profile.localProfileId != matchingLocalProfile.id){
+                // Set the localProfileId to the matching local profile's ID
+                task.profile.localProfileId = matchingLocalProfile.id;
+                console.log(`Matched profile "${task.profile.name}" with local profile ID: ${matchingLocalProfile.id}`);
+              }
+            }else{
+              task.profile.localProfileId = -1;
+              console.log(`Profile "${task.profile.name}" not found in local storage`);
             }
           }
           
@@ -138,9 +143,26 @@ export async function runTaskById(id: number): Promise<ExecutionResult> {
         errorDetails = `Task ${id} is already running`;
       }
 
-      if(task?.profileId && await utils.isRunningProfileOfTask(task?.profileId)){
-        errorDetails = `Profile ${task?.profileId} of Task ${id} is already running`;      
+      const profile = task.profile as any;
+      if(profile.localWorkerId ){
+        if(profile.localProfileId){
+          if(profile.localProfileId == -1){
+            errorDetails = `Profile "With Custom Field" not found in local storage`;
+          }else{
+            if( await utils.isRunningProfile(profile.localProfileId)){
+              errorDetails = `Local profile ${profile.localProfileId} of Task ${id} is already running`;
+            }
+          }
+        }else{
+          errorDetails = `Please sync task to load local Profile Id`;
+        }
+      }else{
+        if(task?.profileId && await utils.isRunningProfileOfTask(task?.profileId)){
+          errorDetails = `Profile ${task?.profileId} of Task ${id} is already running`;      
+        }
       }
+
+      
 
       if(errorDetails){
         console.log(errorDetails);

@@ -68,8 +68,11 @@ export function registerTaskRoutes(app: Express) {
         execution: result,
       });
     } else {
+      // Use the specific error message from runTaskById if available
+      console.log("Task execution failed:", result);
+      const errorMessage = result.message || result.error || `Task [${taskId}] execution failed`;
       res.status(500).json({
-        message: `Task  [${taskId}] execution failed`,
+        message: errorMessage,
         error: result.error,
         execution: result,
       });

@@ -27,13 +27,16 @@ export const useTaskMutations = () => {
           body: JSON.stringify(body),
         });
         
-        if (!response.ok) {
-          const error = await response.json();
-          throw new Error(error.message || "Failed to launch task");
+        const result = await response.json();
+        
+        // Check if the response indicates an error
+        if (!response.ok || result.status === 'error' || result.execution?.status === 'FAILED') {
+          // Extract the most specific error message
+          const errorMessage = result.message || result.error || "Task execution failed";
+          console.error("Task execution failed:", errorMessage);
+          throw new Error(errorMessage);
         }
         
-        const result = await response.json();
-        console.log("Task launch response:", result);
         return result;
       } finally {
         // Always call onTaskFinish regardless of success or failure
@@ -42,10 +45,7 @@ export const useTaskMutations = () => {
         }
       }
     },
-    onSuccess: (data, params) => {
-      console.log("Task data: ", data); 
-      console.log("Task params: ",params); 
-
+    onSuccess: (data, params) => {      
       toast({
         title: `Task [${params.taskId}] Execution Completed`,
         description: `Task [${params.taskId}] executed successfully`,
@@ -53,7 +53,6 @@ export const useTaskMutations = () => {
       queryClient.invalidateQueries({ queryKey: ["/api/tasks"] });
     },
     onError: (error: any, params) => {
-      console.error("Task execution failed:", error);
       toast({
         title: `Task [${params.taskId}] Execution Failed`,
         description: error.message || "Failed to launch task",

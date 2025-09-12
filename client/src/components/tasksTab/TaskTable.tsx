@@ -240,10 +240,14 @@ export const TaskTable: React.FC<TaskTableProps> = ({
                         {localProfileId && (
                           <Badge 
                             variant="secondary" 
-                            className="text-xs px-1 py-0 h-4 bg-green-100 text-green-700 dark:bg-green-900 dark:text-green-300 border-green-200 dark:border-green-700"
-                            title={`Local Profile ID: ${localProfileId}`}
+                            className={`text-xs px-1 py-0 h-4 ${
+                              localProfileId === -1 
+                                ? 'bg-red-100 text-red-700 dark:bg-red-900 dark:text-red-300 border-red-200 dark:border-red-700' 
+                                : 'bg-green-100 text-green-700 dark:bg-green-900 dark:text-green-300 border-green-200 dark:border-green-700'
+                            }`}
+                            title={localProfileId === -1 ? 'Profile not found in local storage' : `Local Profile ID: ${localProfileId}`}
                           >
-                            L
+                             {localProfileId === -1 ? '!' : localProfileId}
                           </Badge>
                         )}
                       </>
