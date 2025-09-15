@@ -12,16 +12,12 @@ import {
 import {
   ChevronUp,
   ChevronDown,
-  Play,
-  Square,
   UserPlus,
   Check,
-  Activity,
-  ExternalLink,
 } from "lucide-react";
 import type { Task } from '@shared/schema';
 import type { Profile } from '@shared/schema';
-import { ExecutionColumn } from '../modals/executionColumn';
+import { ExecutionColumn, ExecutionActions } from '../modals/executionColumn';
 import { HandleColumn } from '../modals/handleColumn';
 import {
   getStatusBadgeVariant,
@@ -274,53 +270,19 @@ export const TaskTable: React.FC<TaskTableProps> = ({
                 
                 {/* Actions Column */}
                 <TableCell className="text-right py-1">
-                  <div className="flex items-center space-x-1">                    
-                    {/* Profile Execution Indicators */}
-                    <ExecutionColumn profile={profileFromList || profileData} />
-                    
-                    {/* Run/Stop Button */}
-                    <Button
-                      variant="ghost"
-                      size="sm"
-                      className={`h-7 w-7 p-0 ${
-                        isRunning 
-                          ? "text-red-600 hover:text-red-700 bg-red-50 hover:bg-red-100" 
-                          : "text-green-600 hover:text-green-700 hover:bg-green-50"
-                      }`}
-                      onClick={() => {
-                        if (isRunning) {
-                          onStopTask(task.id);
-                        } else {
-                          onRunTask(task);
-                        }
-                      }}
-                      title={isRunning ? "Stop task" : "Run task"}
-                    >
-                      {isRunning ? <Square className="h-3 w-3" /> : <Play className="h-3 w-3" />}
-                    </Button>                                      
-                    
-                    {/* View Log Button */}
-                    <Button
-                      variant="ghost"
-                      size="sm"
-                      className="h-7 w-7 p-0 text-blue-600 hover:text-blue-700 hover:bg-blue-50"
-                      onClick={() => onViewLog(task)}
-                      title="View log file"
-                    >
-                      <Activity className="h-3 w-3" />
-                    </Button>
-                    
-                    {/* View Output Button */}
-                    <Button
-                      variant="ghost"
-                      size="sm"
-                      className="h-7 w-7 p-0 text-blue-600 hover:text-blue-700 hover:bg-blue-50"
-                      onClick={() => onViewOutput(task)}
-                      title="Show output files"
-                    >
-                      <ExternalLink className="h-3 w-3" />
-                    </Button>
-                  </div>
+                  <ExecutionActions
+                    isRunning={isRunning}
+                    onRun={() => onRunTask(task)}
+                    onStop={() => onStopTask(task.id)}
+                    onViewLog={() => onViewLog(task)}
+                    onViewOutput={() => onViewOutput(task)}
+                    showIndicator={true}
+                    indicatorComponent={<ExecutionColumn profile={profileFromList || profileData} />}
+                    runTooltip="Run task"
+                    stopTooltip="Stop task"
+                    logTooltip="View log file"
+                    outputTooltip="Show output files"
+                  />
                 </TableCell>
                 
                 {/* Last Run Column */}

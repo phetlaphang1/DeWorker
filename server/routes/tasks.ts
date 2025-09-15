@@ -233,7 +233,7 @@ export function registerTaskRoutes(app: Express) {
 
       // Update status to storage and Task Center
       await storage.updateTask(taskId, { status: "FAILED" });
-      await taskManager.updateTaskToTaskCenter(taskId.toString(), "FAILED", null);
+      await taskManager.updateTaskToTaskCenter(taskId, "FAILED", null);
 
       res.json({ message: "Task execution stopped" });
     } catch (error) {

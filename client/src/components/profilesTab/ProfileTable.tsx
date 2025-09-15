@@ -12,13 +12,10 @@ import {
 import {
   ChevronUp,
   ChevronDown,
-  Activity,
-  ExternalLink,
 } from "lucide-react";
 import type { Profile } from '@shared/schema';
-import { ExecutionColumn } from '../modals/executionColumn';
+import { ExecutionColumn, ExecutionActions } from '../modals/executionColumn';
 import { HandleColumn } from '../modals/handleColumn';
-import { ProfileRunButton } from '../modals/ProfileRunButton';
 import {
   getStatusBadgeVariant,
   getStatusBadgeClasses,
@@ -179,33 +176,19 @@ export const ProfileTable: React.FC<ProfileTableProps> = ({
                 </div>                    
               </TableCell>
               <TableCell className="text-right py-1">
-                <div className="flex items-center space-x-1">
-                  <ExecutionColumn profile={profile} />
-                  <ProfileRunButton 
-                    profileId={profile.id} 
-                    profiles={profiles}
-                    onRun={onRunProfile}
-                    onStop={onStopProfile}
-                  />                     
-                  <Button
-                    variant="ghost"
-                    size="sm"
-                    className="h-7 w-7 p-0 text-blue-600 hover:text-blue-700 hover:bg-blue-50"
-                    onClick={() => onLogClick(profile)}
-                    title="View log file"
-                  >
-                    <Activity className="h-3 w-3" />
-                  </Button>
-                  <Button
-                    variant="ghost"
-                    size="sm"
-                    className="h-7 w-7 p-0 text-blue-600 hover:text-blue-700 hover:bg-blue-50"
-                    onClick={() => onOutputClick(profile)}
-                    title="Show output files"
-                  >
-                    <ExternalLink className="h-3 w-3" />
-                  </Button>
-                </div>
+                <ExecutionActions
+                  isRunning={profile.status === 'RUNNING'}
+                  onRun={() => onRunProfile(profile.id)}
+                  onStop={() => onStopProfile(profile.id)}
+                  onViewLog={() => onLogClick(profile)}
+                  onViewOutput={() => onOutputClick(profile)}
+                  showIndicator={true}
+                  indicatorComponent={<ExecutionColumn profile={profile} />}
+                  runTooltip="Run profile"
+                  stopTooltip="Stop profile"
+                  logTooltip="View log file"
+                  outputTooltip="Show output files"
+                />
               </TableCell>
               
               {/* Last Run Column */}

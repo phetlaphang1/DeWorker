@@ -4,7 +4,11 @@
       "Bash(dir \"C:\\Git\\CloudWorkers\\Worker\\client\\src\\components\\tasks\")",
       "Bash(dir:*)",
       "Bash(findstr:*)",
-      "Bash(del \"C:\\Git\\CloudWorkers\\Worker\\server\\routes\\proxy.ts\")"
+      "Bash(del \"C:\\Git\\CloudWorkers\\Worker\\server\\routes\\proxy.ts\")",
+      "Bash(copy \"C:\\Git\\CloudWorkers\\Worker\\client\\src\\components\\modals\\ProfileExecutionActions.tsx\" \"C:\\Git\\CloudWorkers\\Worker\\client\\src\\components\\modals\\ExecutionActions.tsx\")",
+      "Bash(cp:*)",
+      "Bash(npm run typecheck:*)",
+      "Bash(npm run:*)"
     ],
     "deny": [],
     "ask": []

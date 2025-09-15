@@ -1,5 +1,6 @@
 import React from 'react';
-import { Users, Eye, EyeOff } from 'lucide-react';
+import { Users, Eye, EyeOff, Play, Square, Activity, ExternalLink } from 'lucide-react';
+import { Button } from '@/components/ui/button';
 
 interface ExecutionColumnProps {
   profile: {
@@ -41,6 +42,105 @@ export const ExecutionColumn: React.FC<ExecutionColumnProps> = ({ profile }) => 
 
 // Keep the old export name for backward compatibility
 export const ProfileIndicator = ExecutionColumn;
+
+// RunButton Component
+interface RunButtonProps {
+  isRunning: boolean;
+  onRun: () => void;
+  onStop: () => void;
+  runTooltip?: string;
+  stopTooltip?: string;
+}
+
+export const RunButton: React.FC<RunButtonProps> = ({
+  isRunning,
+  onRun,
+  onStop,
+  runTooltip = "Run",
+  stopTooltip = "Stop"
+}) => {
+  return (
+    <Button
+      variant="ghost"
+      size="sm"
+      className={`h-7 w-7 p-0 ${
+        isRunning
+          ? "text-red-600 hover:text-red-700 bg-red-50 hover:bg-red-100"
+          : "text-green-600 hover:text-green-700 hover:bg-green-50"
+      }`}
+      onClick={() => {
+        if (isRunning) {
+          onStop();
+        } else {
+          onRun();
+        }
+      }}
+      title={isRunning ? stopTooltip : runTooltip}
+    >
+      {isRunning ? <Square className="h-3 w-3" /> : <Play className="h-3 w-3" />}
+    </Button>
+  );
+};
+
+// ExecutionActions Component
+interface ExecutionActionsProps {
+  isRunning: boolean;
+  onRun: () => void;
+  onStop: () => void;
+  onViewLog: () => void;
+  onViewOutput: () => void;
+  showIndicator?: boolean;
+  indicatorComponent?: React.ReactNode;
+  runTooltip?: string;
+  stopTooltip?: string;
+  logTooltip?: string;
+  outputTooltip?: string;
+}
+
+export const ExecutionActions: React.FC<ExecutionActionsProps> = ({
+  isRunning,
+  onRun,
+  onStop,
+  onViewLog,
+  onViewOutput,
+  showIndicator = false,
+  indicatorComponent,
+  runTooltip = "Run",
+  stopTooltip = "Stop",
+  logTooltip = "View log file",
+  outputTooltip = "Show output files"
+}) => {
+  return (
+    <div className="flex items-center space-x-1">
+      {showIndicator && indicatorComponent}
+      <RunButton
+        isRunning={isRunning}
+        onRun={onRun}
+        onStop={onStop}
+        runTooltip={runTooltip}
+        stopTooltip={stopTooltip}
+      />
+      <Button
+        variant="ghost"
+        size="sm"
+        className="h-7 w-7 p-0 text-blue-600 hover:text-blue-700 hover:bg-blue-50"
+        onClick={onViewLog}
+        title={logTooltip}
+      >
+        <Activity className="h-3 w-3" />
+      </Button>
+      <Button
+        variant="ghost"
+        size="sm"
+        className="h-7 w-7 p-0 text-blue-600 hover:text-blue-700 hover:bg-blue-50"
+        onClick={onViewOutput}
+        title={outputTooltip}
+      >
+        <ExternalLink className="h-3 w-3" />
+      </Button>
+    </div>
+  );
+};
 
 
 export const getStatusBadgeVariant = (status?: string) => {
