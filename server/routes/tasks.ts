@@ -120,7 +120,7 @@ export function registerTaskRoutes(app: Express) {
   // Fetch tasks from Task Center API and sync with storage
   app.post("/api/tasks/fetch-from-task-center", async (req, res) => {
     try {     
-      const taskCenterTasks = await taskManager.loaddAllTasksFromCenter();      
+      const taskCenterTasks = await taskManager.loadAllTasksFromCenter();      
       res.json({ 
         message: "Successfully fetched and stored tasks from Task Center",
         stats: {
@@ -233,7 +233,7 @@ export function registerTaskRoutes(app: Express) {
 
       // Update status to storage and Task Center
       await storage.updateTask(taskId, { status: "FAILED" });
-      await taskManager.updateTaskCenter(taskId.toString(), "FAILED", null);
+      await taskManager.updateTaskToTaskCenter(taskId.toString(), "FAILED", null);
 
       res.json({ message: "Task execution stopped" });
     } catch (error) {

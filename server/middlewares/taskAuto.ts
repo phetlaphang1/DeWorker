@@ -1,25 +1,19 @@
 import * as config from "../config";
-import { loaddAllTasksFromCenter } from "./taskManager";
+import { loadAllTasksFromCenter } from "./taskManager";
 import { runTaskById } from "./taskManager";
 import * as utils  from "./utils";    
 
 export async function autoRunTask() {  
     if (config.AUTO_RUN_TASK_ENABLE != true) {return}
-    console.log("Auto run task...", config.AUTO_RUN_TASK_INTERVAL);
     try {      
       if (await utils.getRunningTaskCount() >= config.AUTO_RUN_TASK_PARRALEL) {
         console.log("Auto run is disabled because there are running scripts");
         return;
       }
-      const tasks = await loaddAllTasksFromCenter();   
-      if(!tasks){
-        console.log("No tasks found");
-        return;
-      }   
-      
+      const tasks = await loadAllTasksFromCenter();   
       const task = await getTaskToRun(tasks);   
       if(!task){
-        console.log("No task could be executed");
+        console.log(`No task for auto run in this ${config.AUTO_RUN_TASK_INTERVAL}(s) interval`);
         return;
       }else{
         try {                    
@@ -30,7 +24,7 @@ export async function autoRunTask() {
       }     
     
     } catch (error) {
-      console.error('Auto-run error:', error);
+      console.error('Auto-run task error:', error);
     }
   };
   

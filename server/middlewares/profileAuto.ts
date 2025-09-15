@@ -16,7 +16,6 @@ export async function clearScheduledProfiles() {
 
 export async function autoRunProfile() {    
   if (config.AUTO_RUN_PROFILE_ENABLE != true) {return}
-  console.log("Auto run profiles...");
   try {      
     if (await getRunningProfileCount() >= config.AUTO_RUN_PROFILE_PARRALEL) {
       console.log("Auto run is disabled because there are running scripts");
@@ -24,7 +23,7 @@ export async function autoRunProfile() {
     }
     
     if(!scheduledProfiles || scheduledProfiles.length === 0){
-      console.log("No available profile");
+      console.log(`No profile for auto run in this ${config.AUTO_RUN_PROFILE_INTERVAL}(s) interval`);
       return;
     }else{
       const profileId = scheduledProfiles[0];
@@ -42,6 +41,6 @@ export async function autoRunProfile() {
     }     
   
   } catch (error) {
-    console.error('Auto-run error:', error);
+    console.error('Auto-run profile error:', error);
   }
 };
