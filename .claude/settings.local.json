@@ -8,7 +8,8 @@
       "Bash(copy \"C:\\Git\\CloudWorkers\\Worker\\client\\src\\components\\modals\\ProfileExecutionActions.tsx\" \"C:\\Git\\CloudWorkers\\Worker\\client\\src\\components\\modals\\ExecutionActions.tsx\")",
       "Bash(cp:*)",
       "Bash(npm run typecheck:*)",
-      "Bash(npm run:*)"
+      "Bash(npm run:*)",
+      "Bash(npm install:*)"
     ],
     "deny": [],
     "ask": []

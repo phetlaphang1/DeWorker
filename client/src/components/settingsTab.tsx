@@ -6,7 +6,7 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useToast } from "@/hooks/use-toast";
-import { Save, AlertTriangle, Settings, ListTodo, Users, Activity, Chrome } from "lucide-react";
+import { Save, AlertTriangle, Settings, ListTodo, Users, Activity, Chrome, FileSpreadsheet, Download } from "lucide-react";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -145,7 +145,7 @@ export default function SettingsPanel({
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(profileSettings)
       });
-      
+
       if (response.ok) {
         toast({
           title: "Settings Saved",
@@ -158,6 +158,37 @@ export default function SettingsPanel({
       toast({
         title: "Error",
         description: "Failed to save profile settings",
+        variant: "destructive",
+      });
+    }
+  };
+
+  const handleExportProfiles = async () => {
+    try {
+      const response = await fetch('/api/profiles/export');
+
+      if (!response.ok) {
+        throw new Error('Failed to export profiles');
+      }
+
+      const blob = await response.blob();
+      const url = window.URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `profiles_export_${new Date().toISOString().split('T')[0]}.xlsx`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      window.URL.revokeObjectURL(url);
+
+      toast({
+        title: "Export Successful",
+        description: "Profiles have been exported to Excel file",
+      });
+    } catch (error) {
+      toast({
+        title: "Export Failed",
+        description: "Failed to export profiles to Excel",
         variant: "destructive",
       });
     }
@@ -445,6 +476,34 @@ export default function SettingsPanel({
               <Button onClick={handleSaveProfileSettings} className="w-full">
                 <Save className="h-4 w-4 mr-2" />
                 Save Auto Run Settings
+              </Button>
+            </div>
+          </CardContent>
+        </Card>
+
+        {/* Export Panel */}
+        <Card className="space-y-2 dark:bg-gray-800 dark:border-gray-700">
+          <CardHeader className="flex flex-row items-center space-y-2 pb-2 gap-4">
+            <CardTitle className="flex items-center gap-2">
+              <FileSpreadsheet className="h-5 w-5" />
+              Export Profiles
+            </CardTitle>
+            <CardDescription className="text-sm text-muted-foreground">
+              Export all profiles to Excel format
+            </CardDescription>
+          </CardHeader>
+          <CardContent className="space-y-4">
+            <div className="space-y-2">
+              <p className="text-sm text-muted-foreground">
+                Export all profiles with their configurations to an Excel file (.xlsx format).
+                This includes profile names, IDs, scripts, status, and other settings.
+              </p>
+            </div>
+
+            <div className="pt-4 border-t">
+              <Button onClick={handleExportProfiles} className="w-full">
+                <Download className="h-4 w-4 mr-2" />
+                Export All Profiles to Excel
               </Button>
             </div>
           </CardContent>

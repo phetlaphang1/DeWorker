@@ -8,16 +8,26 @@ export const useTaskMutations = () => {
   const queryClient = useQueryClient();
 
   const launchTaskMutation = useMutation({
-    mutationFn: async (params: { 
+    mutationFn: async (params: {
       taskId: number;
       onTaskFinish?: (taskId: number) => void;
     }) => {
       const { taskId, onTaskFinish } = params;
-      
+
+      // Optimistically update the task status to RUNNING
+      queryClient.setQueryData(["/api/tasks"], (oldData: any) => {
+        if (!oldData) return oldData;
+        return oldData.map((task: any) =>
+          task.id === taskId
+            ? { ...task, status: "RUNNING" }
+            : task
+        );
+      });
+
       // Build request body
-      const body: any = {};     
+      const body: any = {};
       console.log("Launching task with params:", { taskId, ...body });
-      
+
       try {
         const response = await fetch(`/api/tasks/${taskId}/launch`, {
           method: "POST",
@@ -53,6 +63,16 @@ export const useTaskMutations = () => {
       queryClient.invalidateQueries({ queryKey: ["/api/tasks"] });
     },
     onError: (error: any, params) => {
+      // Revert the task status on error
+      queryClient.setQueryData(["/api/tasks"], (oldData: any) => {
+        if (!oldData) return oldData;
+        return oldData.map((task: any) =>
+          task.id === params.taskId
+            ? { ...task, status: "FAILED" }
+            : task
+        );
+      });
+
       toast({
         title: `Task [${params.taskId}] Execution Failed`,
         description: error.message || "Failed to launch task",
@@ -65,7 +85,17 @@ export const useTaskMutations = () => {
   const stopTaskMutation = useMutation({
     mutationFn: async (taskId: number) => {
       console.log("Stopping task:", taskId);
-      
+
+      // Optimistically update the task status to FAILED (stopped)
+      queryClient.setQueryData(["/api/tasks"], (oldData: any) => {
+        if (!oldData) return oldData;
+        return oldData.map((task: any) =>
+          task.id === taskId
+            ? { ...task, status: "FAILED" }
+            : task
+        );
+      });
+
       const response = await fetch(`/api/tasks/${taskId}/stop`, {
         method: "POST",
       });

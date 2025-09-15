@@ -3,12 +3,14 @@ import path from "path";
 import { Express, Request, Response } from "express";
 import { HttpsProxyAgent } from 'https-proxy-agent';
 import axios from 'axios';
+import * as XLSX from 'xlsx';
 import { LOCAL_PROFILE } from "../config";
 import { storage } from "../services/storage";
 import { killChromeProcessesUsingProfile,  openChromeWithProfile} from "../executions/execution";
 import { getLog, getOutput, getOutputFile } from "../middlewares/logAndOuput";
 import * as profileManager from "../middlewares/profileManager";
 import * as profileAuto from "../middlewares/profileAuto";
+import { Profile } from "@shared/schema";
 
 
 export function registerProfileRoutes(app: Express) {
@@ -54,6 +56,75 @@ export function registerProfileRoutes(app: Express) {
     } catch (error) {
       console.error("Get profiles error:", error);
       res.status(500).json({ message: "Failed to get profiles" });
+    }
+  });
+
+  // Export all profiles to Excel (must be before :id route)
+  app.get("/api/profiles/export", async (req, res) => {
+    try {
+      // Get all profiles - load from file system to ensure we get all profiles
+      const profiles: Profile[] = await profileManager.loadAllProfilesFromLocal();
+
+      // Prepare data for Excel
+      const excelData = profiles.map((profile: any) => ({
+        "name": profile.name || '',
+        "description": profile.description || '',
+        "is_privileged": profile.isPrivileged || true,
+        "is_incognito": profile.isIncognito || false,
+        "is_headless": profile.headless || false,
+        "user_agent": profile.userAgent || '',
+        "custom_user_agent": profile.custom_user_agent || '',        
+        "viewport_width": profile.viewportWidth || 1920,
+        "viewport_height": profile.viewportHeight || 1080,
+        "timezone": profile.timzeone || 'America/New_York',
+        "language": profile.language || 'en-US',
+        "use_proxy": profile.useProxy,
+        "proxy_type": profile.proxyType,
+        "proxy_host": profile.proxyHost,
+        "proxy_port": profile.proxyPort,
+        "proxy_username": profile.proxyUsername,
+        "proxy_password": profile.proxyPassword,
+        "custom_field": profile.customField || '{}',
+        "local_worker_id": profile.id,
+        "local_profile_id": profile.id,
+        "created_at": profile.createdAt,
+        "updated_at":  profile.updatedAt
+      }));
+      // Create workbook and worksheet
+      const wb = XLSX.utils.book_new();
+      const ws = XLSX.utils.json_to_sheet(excelData);
+
+      // Auto-size columns
+      const maxWidths: { [key: number]: number } = {};
+      excelData.forEach((row: any) => {
+        Object.keys(row).forEach((key, idx) => {
+          const value = String((row as any)[key] || '');
+          const width = Math.min(50, Math.max(10, key.length, value.length));
+          maxWidths[idx] = Math.max(maxWidths[idx] || 0, width);
+        });
+      });
+
+      ws['!cols'] = Object.values(maxWidths).map(w => ({ wch: w }));
+
+      // Add worksheet to workbook
+      XLSX.utils.book_append_sheet(wb, ws, 'Profiles');
+
+      // Generate buffer
+      const buffer = XLSX.write(wb, { type: 'buffer', bookType: 'xlsx' });
+
+      // Set response headers
+      res.setHeader('Content-Type', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
+      res.setHeader('Content-Disposition', `attachment; filename="profiles_export_${new Date().toISOString().split('T')[0]}.xlsx"`);
+
+      // Send the file
+      res.send(buffer);
+    } catch (error: any) {
+      console.error("Export profiles error:", error);
+      console.error("Error details:", error.message, error.stack);
+      res.status(500).json({
+        message: "Failed to export profiles",
+        error: error.message
+      });
     }
   });
 
@@ -390,6 +461,5 @@ export function registerProfileRoutes(app: Express) {
       });
     }
   });
-  
 }
 
