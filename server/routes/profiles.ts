@@ -84,8 +84,8 @@ export function registerProfileRoutes(app: Express) {
         "proxy_port": profile.proxyPort,
         "proxy_username": profile.proxyUsername,
         "proxy_password": profile.proxyPassword,
-        "custom_field": profile.customField || '{}',
-        "local_worker_id": profile.id,
+        "custom_field": JSON.stringify(profile.customField) || '{}',
+        "local_worker_id": Number(process.env.TASK_CENTER_USER_ID),
         "local_profile_id": profile.id,
         "created_at": profile.createdAt,
         "updated_at":  profile.updatedAt
