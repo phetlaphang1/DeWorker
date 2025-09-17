@@ -112,9 +112,19 @@ export function registerProfileRoutes(app: Express) {
       // Generate buffer
       const buffer = XLSX.write(wb, { type: 'buffer', bookType: 'xlsx' });
 
+      // Generate filename with date and time format: profiles_export_YYYY-MM-DD_HH-mm-ss.xlsx
+      const now = new Date();
+      const year = now.getFullYear();
+      const month = String(now.getMonth() + 1).padStart(2, '0');
+      const day = String(now.getDate()).padStart(2, '0');
+      const hours = String(now.getHours()).padStart(2, '0');
+      const minutes = String(now.getMinutes()).padStart(2, '0');
+      const seconds = String(now.getSeconds()).padStart(2, '0');
+      const filename = `profiles_export_${year}-${month}-${day}_${hours}-${minutes}-${seconds}.xlsx`;
+
       // Set response headers
       res.setHeader('Content-Type', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
-      res.setHeader('Content-Disposition', `attachment; filename="profiles_export_${new Date().toISOString().split('T')[0]}.xlsx"`);
+      res.setHeader('Content-Disposition', `attachment; filename="${filename}"`);
 
       // Send the file
       res.send(buffer);

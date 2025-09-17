@@ -175,7 +175,17 @@ export default function SettingsPanel({
       const url = window.URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url;
-      a.download = `profiles_export_${new Date().toISOString().split('T')[0]}.xlsx`;
+
+      // Generate filename with date and time format: profiles_export_YYYY-MM-DD_HH-mm-ss.xlsx
+      const now = new Date();
+      const year = now.getFullYear();
+      const month = String(now.getMonth() + 1).padStart(2, '0');
+      const day = String(now.getDate()).padStart(2, '0');
+      const hours = String(now.getHours()).padStart(2, '0');
+      const minutes = String(now.getMinutes()).padStart(2, '0');
+      const seconds = String(now.getSeconds()).padStart(2, '0');
+      a.download = `profiles_export_${year}-${month}-${day}_${hours}-${minutes}-${seconds}.xlsx`;
+
       document.body.appendChild(a);
       a.click();
       document.body.removeChild(a);
@@ -479,35 +489,7 @@ export default function SettingsPanel({
               </Button>
             </div>
           </CardContent>
-        </Card>
-
-        {/* Export Panel */}
-        <Card className="space-y-2 dark:bg-gray-800 dark:border-gray-700">
-          <CardHeader className="flex flex-row items-center space-y-2 pb-2 gap-4">
-            <CardTitle className="flex items-center gap-2">
-              <FileSpreadsheet className="h-5 w-5" />
-              Export Profiles
-            </CardTitle>
-            <CardDescription className="text-sm text-muted-foreground">
-              Export all profiles to Excel format
-            </CardDescription>
-          </CardHeader>
-          <CardContent className="space-y-4">
-            <div className="space-y-2">
-              <p className="text-sm text-muted-foreground">
-                Export all profiles with their configurations to an Excel file (.xlsx format).
-                This includes profile names, IDs, scripts, status, and other settings.
-              </p>
-            </div>
-
-            <div className="pt-4 border-t">
-              <Button onClick={handleExportProfiles} className="w-full">
-                <Download className="h-4 w-4 mr-2" />
-                Export All Profiles to Excel
-              </Button>
-            </div>
-          </CardContent>
-        </Card>
+        </Card>       
 
         {/* Twitter Panel */}
         <Card className="space-y-2 dark:bg-gray-800 dark:border-gray-700">
@@ -545,8 +527,36 @@ export default function SettingsPanel({
             </div>
           </CardContent>
         </Card>
-      </TabsContent>
 
+        {/* Export Panel */}
+        <Card className="space-y-2 dark:bg-gray-800 dark:border-gray-700">
+          <CardHeader className="flex flex-row items-center space-y-2 pb-2 gap-4">
+            <CardTitle className="flex items-center gap-2">
+              <FileSpreadsheet className="h-5 w-5" />
+              Export Profiles
+            </CardTitle>
+            <CardDescription className="text-sm text-muted-foreground">
+              Export all profiles to Excel format
+            </CardDescription>
+          </CardHeader>
+          <CardContent className="space-y-4">
+            <div className="space-y-2">
+              <p className="text-sm text-muted-foreground">
+                Export all profiles with their configurations to an Excel file (.xlsx format).
+                This includes profile names, IDs, scripts, status, and other settings.
+              </p>
+            </div>
+
+            <div className="pt-4 border-t">
+              <Button onClick={handleExportProfiles} className="w-full">
+                <Download className="h-4 w-4 mr-2" />
+                Export All Profiles to Excel
+              </Button>
+            </div>
+          </CardContent>
+        </Card>
+      </TabsContent>
+    
       <AlertDialog open={showConfirmDialog} onOpenChange={setShowConfirmDialog}>
         <AlertDialogContent>
           <AlertDialogHeader>
