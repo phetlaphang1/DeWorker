@@ -27,13 +27,19 @@ export const formatExecutionTimeAgo = (timeString: string) => {
   }
 };
 
-export const getLocalProfileId = (task: Task): number | null => {
-  const localProfileId = (task as any).profile.localProfileId; 
-  if(localProfileId){
-    return localProfileId
-  }else{
-    return null;
-  }  
+export const getLocalProfileId = (task: Task, taskCenterUserId?: string | null): number | null => {
+  const profile = (task as any).profile;
+  if (!profile) return null;
+
+  // First check if local_worker_id matches TASK_CENTER_USER_ID
+  if (profile.localWorkerId && taskCenterUserId && profile.localWorkerId.toString() === taskCenterUserId.toString()) {
+    // Only return localProfileId if worker ID matches
+    if (profile.localProfileId) {
+      return profile.localProfileId;
+    }
+  }
+
+  return null;
 };
 
 export const searchAllTaskInfo = (task: Task, searchTerm: string): boolean => {

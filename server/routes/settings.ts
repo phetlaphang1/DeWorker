@@ -14,6 +14,13 @@ import {
 } from '../config';
 
 export function registerSettingsRoutes(app: Express): void {
+  // Config endpoint to provide environment variables to client
+  app.get("/api/config", (req, res) => {
+    res.json({
+      taskCenterUserId: process.env.TASK_CENTER_USER_ID || null
+    });
+  });
+
   // Get all settings
   app.get('/api/settings', async (req, res) => {
     try {

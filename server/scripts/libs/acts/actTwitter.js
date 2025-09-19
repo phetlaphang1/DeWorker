@@ -141,6 +141,7 @@ export function getHrefFromPostURL(url){
     href = href.replace("https://twitter.com", "");
     return href
 }
+
 export function getInfoFromPostURL(url) {
     try {
         // Regular expression to match the pattern /username/status/postId
@@ -214,5 +215,93 @@ export async function getNewPostID(page){
     throw new Error(message); 
     }  
 }
-  
+ 
+export async function viewTweet(page){
+    const seconds = 3;
+    console.log(`View tweet in ${seconds} seconds`);
+    await act.pause( seconds * 1000);
+    return true;    
+}
+
+export async function likeTweet(page) {
+    try {
+        const xpathLikeTweet = "//div[div[@data-testid='inline_reply_offscreen']]//button[@data-testid='like']";
+        await act.click(page, xpathLikeTweet);
+        await act.pause(1000);
+        res.status = "COMPLETED";
+        res.details = "Tweet liked successfully";
+    } catch (error) {
+        res.status = "FAIL";
+        res.details = `Failed to like tweet: ${error.message}`;
+    }
+}
+
+export async function repostTweet(page) {
+    try {
+        const xpathRetweetTweet = "//div[div[@data-testid='inline_reply_offscreen']]//button[@data-testid='retweet']";
+        const xpathRepostTweet = "//span[text()='Repost']";
+
+        await act.click(page, xpathRetweetTweet);
+        await act.click(page, xpathRepostTweet);
+        await act.pause(1000);
+        res.status = "COMPLETED";
+        res.details = "Tweet reposted successfully";
+    } catch (error) {
+        res.status = "FAIL";
+        res.details = `Failed to repost tweet: ${error.message}`;
+    }
+}
+
+export async function quoteTweet(page) {
+    try {
+        const xpathTweetText = "//div[div[@data-testid='inline_reply_offscreen']]//div[@data-testid='tweetText']";
+        const xpathRetweetTweet = "//div[div[@data-testid='inline_reply_offscreen']]//button[@data-testid='retweet']";
+        const xpathQuoteTweet = "//span[text()='Quote']";
+        const xpathComment = "//div[div[text()='Add a comment']]";
+        const tweetText = await act.getAttribute(page, xpathTweetText,"innerText");
+        await act.click(page, xpathRetweetTweet);
+        await act.click(page, xpathQuoteTweet);    
+        
+        const reply = await roxaneAI.getCommentByAI(tweetText);
+        if(reply.result.status == "SUCCESS") {
+            await act.type(page, xpathComment, reply.result.comment);
+            await act.click(
+                page,
+                "//button[@data-testid='tweetButton']/div/span/span[text()='Post']",
+            );
+            
+            res.newPostId = await twt.getNewPostID(page);  
+            res.details = reply.result.comment;
+        }else{
+            res.details = reply.result.reasoning;
+        }
+        
+       
+    } catch (error) {
+        res.status = "FAIL";
+        res.details = `Failed to quote tweet: ${error.message}`;
+    }
+}
+
+export async function replyTweet(page) {
+    try {
+        const xpathTweetText = "//div[div[@data-testid='inline_reply_offscreen']]//div[@data-testid='tweetText']";
+        const xpathReplyTweet = "//button[@data-testId='reply']";
+        const tweetText = await act.getAttribute(page, xpathTweetText,"innerText");
+        await act.click(page, xpathReplyTweet);    
+        const reply = await roxaneAI.getCommentByAI(tweetText);
+        if(reply.result.status == "SUCCESS") {
+            await act.type(page, "//div[@data-testid='tweetTextarea_0']", reply.result.comment);
+            await act.click(page, "//button/div/span/span[text()='Reply']");
+            await act.pause(1000);
+            res.newPostId = await twt.getNewPostID(page);  
+            res.details = reply.result.comment;
+        } else {
+            res.details = reply.result.reasoning;
+        }
+    } catch (error) {
+        res.status = "FAIL";
+        res.details = `Failed to reply to tweet: ${error.message}`;
+    }
+}
   
