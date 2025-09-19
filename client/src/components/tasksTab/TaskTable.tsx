@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState, useEffect } from 'react';
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import {
@@ -77,6 +77,20 @@ export const TaskTable: React.FC<TaskTableProps> = ({
   isCreatingProfile = false,
   isClearingStorage = false,
 }) => {
+  const [taskCenterUserId, setTaskCenterUserId] = useState<string | null>(null);
+
+  useEffect(() => {
+    // Fetch config on component mount
+    fetch('/api/config')
+      .then(res => res.json())
+      .then(data => {
+        setTaskCenterUserId(data.taskCenterUserId);
+      })
+      .catch(err => {
+        console.error('Failed to fetch config:', err);
+      });
+  }, []);
+
   const isTaskRunning = (taskId: number) => {
     return runningTaskIds.has(taskId);
   };
@@ -188,7 +202,7 @@ export const TaskTable: React.FC<TaskTableProps> = ({
           {paginatedTasks.map((task, index) => {
             const taskWithProfile = task as any;
             const profileName = taskWithProfile.profile?.name;
-            const localProfileId = getLocalProfileId(task);
+            const localProfileId = getLocalProfileId(task, taskCenterUserId);
             
             // Try to get the full profile data from profiles list
             const profileFromList = localProfileId 

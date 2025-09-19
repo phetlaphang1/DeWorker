@@ -50,7 +50,7 @@ export async function loadAllTasksFromCenter() {
         // Sync loaded tasks with in-memory storage
         for (const task of taskCenterTasks) {
           // If task has a profile, try to find matching local profile by name
-          if ( task.profile.localWorkerId) {
+          if (task.profile.localWorkerId == process.env.TASK_CENTER_WORKER_ID) {
             const matchingLocalProfile = localProfiles.find(
               (localProfile: Profile) => localProfile.name === task.profile.name
             );
