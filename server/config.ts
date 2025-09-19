@@ -23,9 +23,10 @@ export const LOCAL_PROFILE = path.join(ORIGINAL_CWD, 'storage', 'local');
 export const TASKS_PROFILE = path.join(ORIGINAL_CWD, 'storage', 'tasks');
 export const PATH_OF_CHROME_WIN32="C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe";
 export const PATH_OF_CHROME_OTHER="/usr/bin/chromium-browser";
-export const ERROR_N8N_ROXANE_URL = 'https://n8n.roxane.one/webhook/df097add-fbef-4229-84f6-bb73688c07cb';
 export let BROWSER_TYPE: "puppeteer" | "playwright" = "puppeteer";
 
+// For N8N Roxane
+export const ERROR_N8N_ROXANE_URL = 'https://n8n.roxane.one/webhook/df097add-fbef-4229-84f6-bb73688c07cb';
 
 let taskIntervalId: any;
 let profileIntervalId: any;

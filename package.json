@@ -4,13 +4,14 @@
   "license": "MIT",
   "type": "module",
   "imports": {
-    "#gen": "./server/scripts/libs/gen.js",
-    "#rai": "./server/scripts/libs/rai.js",
-    "#act": "./server/scripts/libs/act.js",
-    "#actTwitter": "./server/scripts/libs/acts/actTwitter.js",
-    "#twitterCaring": "./server/scripts/libs/acts/twitterCaring.js",
-    "#twitterAction": "./server/scripts/libs/acts/twitterAction.js",
-    "#twitterReading": "./server/scripts/libs/acts/twitterReading.js"
+    "#gen": "./server/scripts/libs/gen",
+    "#rai": "./server/scripts/libs/rai",
+    "#act": "./server/scripts/libs/act",
+    "#actTwitter": "./server/scripts/libs/acts/actTwitter",
+    "#twitterCaring": "./server/scripts/libs/acts/twitterCaring",
+    "#twitterAction": "./server/scripts/libs/acts/twitterAction",
+    "#twitterReading": "./server/scripts/libs/acts/twitterReading",
+    "#twitterInteracting": "./server/scripts/libs/acts/twitterInteracting"
   },
   "scripts": {
     "dev": "tsx server/index.ts",
@@ -122,6 +123,7 @@
     "@types/passport-local": "^1.0.38",
     "@types/react": "^18.2.55",
     "@types/react-dom": "^18.3.1",
+    "@types/speakeasy": "^2.0.10",
     "@types/ws": "^8.5.13",
     "@vitejs/plugin-react": "^4.7.0",
     "autoprefixer": "^10.4.20",

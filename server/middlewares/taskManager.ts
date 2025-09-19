@@ -221,6 +221,7 @@ async function runTask(task: Task): Promise<ExecutionResult>{
   const id = task.id;
   let result: ExecutionResult;
   const profileData = task?.profile as any;      
+  const localWorkerId  = profileData.localWorkerId;
   const localProfileId = profileData?.localProfileId ?? null;      
   
   // Profile management functionality is now handled directly in profiles.ts      
@@ -230,7 +231,7 @@ async function runTask(task: Task): Promise<ExecutionResult>{
   
   
     // Check if task has local profile
-    if (localProfileId) {
+    if (localWorkerId == process.env.WORKER_ID && localProfileId > 0) {
       const profileId = localProfileId.toString();
       profilePath = path.join(config.LOCAL_PROFILE, profileId);
       const configPath = path.join(profilePath, 'config.json');
