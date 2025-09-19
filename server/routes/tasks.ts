@@ -49,9 +49,9 @@ export function registerTaskRoutes(app: Express) {
     // Check if task has profile/script data or local profile
     const profileData = task.profile as TaskCenterTask['profile'] | null;
     const localProfileId = profileData?.localProfileId ?? null;
-    if (!localProfileId && (!task.profile || !task.script)) {
+    if ((!task.profile && !localProfileId ) || !task.script) {
       return res.status(400).json({ 
-        message: "Task missing profile/script data or local profile",
+        message: "Task missing profile data or local profile",
         details: {          
           hasProfile: !!task.profile,
           hasScript: !!task.script,
