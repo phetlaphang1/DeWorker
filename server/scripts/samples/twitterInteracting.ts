@@ -1,7 +1,8 @@
 import { Page } from "puppeteer";
-import * as twitterInteracting from "../libs/acts/twitterInteracting.js";
+import * as twitterInteracting from "#twitterInteracting";
 
 interface TaskConfig {
+    profileId: string;
     profile: any;
     taskPath: string;
     taskId: string;

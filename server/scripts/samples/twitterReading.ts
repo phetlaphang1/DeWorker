@@ -1,5 +1,5 @@
 import { Page } from "puppeteer";
-import * as twitterReading from "../libs/acts/twitterReading.js";
+import * as twitterReading from "#twitterReading";
 
 interface TaskConfig {
     profile: any;

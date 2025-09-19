@@ -1,5 +1,5 @@
 import { Page } from "puppeteer";
-import * as twtAction from "../libs/acts/twitterAction.js";
+import * as twtAction from "#twitterAction";
 
 interface TaskConfig {
     profile: any;

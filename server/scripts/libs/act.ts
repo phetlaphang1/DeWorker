@@ -1,7 +1,7 @@
 import puppeteer, { Page, ElementHandle } from "puppeteer";
 
 export async function pause(time: number): Promise<void> {
-    console.log("Pause in " + time + " milliseconds...");
+    console.log("Pause in " + time + " milliseconds...");    
     return new Promise(function (resolve) {
         setTimeout(resolve, time);
     });
@@ -9,14 +9,21 @@ export async function pause(time: number): Promise<void> {
 
 export async function click(page: Page, xpath: string, index: number | null = null): Promise<boolean> {
     console.log("Click: " + xpath);
-    try {
-        const element = await getElement(page, xpath, index);
-        await element.click();
-        return true;
-    } catch (error) {
-        console.log("Not present: " + xpath);
-        return false;
+    let pass = false;
+    for(let i = 0; i < 10; i++){
+        try {
+            const element = await getElement(page, xpath, index);
+            await element.click();
+            return true;
+        } catch (error) {
+            console.log("Not present: " + xpath);            
+            await pause(3000);
+        }
     }
+    if(!pass){
+        throw new Error("Failed to click element: " + xpath);
+    }    
+    return pass;
 }
 
 export async function type(page: Page, xpath: string, text: string): Promise<void> {

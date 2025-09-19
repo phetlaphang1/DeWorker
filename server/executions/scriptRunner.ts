@@ -12,7 +12,7 @@ export async function launchPuppeteer(executionConfig: ExecutionConfig){
   const config = executionConfig.config;
    // Configure browser launch options for local display
    const launchOptions: any = {   
-    headless: process.platform === 'win32'? profile.isHeadless : true,
+    headless: profile.isHeadless,
     executablePath: process.platform === 'win32'? config.PATH_OF_CHROME_WIN32 : puppeteer.executablePath(),
     userDataDir: path.join(executionConfig.profilePath, "chrome-profile"),
     ignoreDefaultArgs: ["--disable-extensions"],    

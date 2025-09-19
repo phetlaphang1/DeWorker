@@ -42,31 +42,47 @@ export async function loadAllTasksFromCenter() {
       const taskCenterTasks = await response.json();
       let syncedCount = 0;
       let newCount = 0;
-      
+
       // Get all local profiles to match by name
       const localProfiles = await storage.getProfiles();
-      
+
+      // Track which profiles have already been updated to avoid duplicates
+      const updatedProfiles = new Set<number>();
+
       if (taskCenterTasks && taskCenterTasks.length > 0) {
         // Sync loaded tasks with in-memory storage
         for (const task of taskCenterTasks) {
           // If task has a profile, try to find matching local profile by name
-          if (task.profile.localWorkerId == process.env.TASK_CENTER_WORKER_ID) {
-            const matchingLocalProfile = localProfiles.find(
-              (localProfile: Profile) => localProfile.name === task.profile.name
-            );
-            
-            if (matchingLocalProfile) {
-              if(Number(task.profile.localProfileId) != Number(matchingLocalProfile.id)){
-                // Set the localProfileId to the matching local profile's ID
-                task.profile.localProfileId = matchingLocalProfile.id;
-                await updateProfileToTaskCenter(task.profile.id, matchingLocalProfile.id);
-                console.log(`Matched profile "${task.profile.name}" with local profile ID: ${matchingLocalProfile.id}`);
+          if (task.profile.localWorkerId == process.env.TASK_CENTER_USER_ID) {
+            // Only update profile if we haven't already updated it
+            if (!updatedProfiles.has(task.profile.id)) {
+              const matchingLocalProfile = localProfiles.find(
+                (localProfile: Profile) => localProfile.name === task.profile.name
+              );
+
+              if (matchingLocalProfile) {
+                if(Number(task.profile.localProfileId) != Number(matchingLocalProfile.id)){
+                  // Set the localProfileId to the matching local profile's ID
+                  task.profile.localProfileId = matchingLocalProfile.id;
+                  await updateProfileToTaskCenter(task.profile.id, matchingLocalProfile.id);
+                  console.log(`Matched profile "${task.profile.name}" with local profile ID: ${matchingLocalProfile.id}`);
+                  updatedProfiles.add(task.profile.id);
+                }
+              }else{
+                if(task.profile.localProfileId != -1){
+                  await updateProfileToTaskCenter(task.profile.id, -1);
+                  console.log(`Profile "${task.profile.name}" not found in local storage`);
+                  updatedProfiles.add(task.profile.id);
+                }
               }
-            }else{
-              if(task.profile.localProfileId != -1){
-                await updateProfileToTaskCenter(task.profile.id, -1);
-                console.log(`Profile "${task.profile.name}" not found in local storage`);
-              }              
+            } else {
+              // Profile already processed, just update the local task data
+              const matchingLocalProfile = localProfiles.find(
+                (localProfile: Profile) => localProfile.name === task.profile.name
+              );
+              if (matchingLocalProfile) {
+                task.profile.localProfileId = matchingLocalProfile.id;
+              }
             }
           }
           
@@ -221,9 +237,6 @@ async function runTask(task: Task): Promise<ExecutionResult>{
   const id = task.id;
   let result: ExecutionResult;
   const profileData = task?.profile as any;      
-  const localWorkerId  = profileData.localWorkerId;
-  const localProfileId = profileData?.localProfileId ?? null;      
-  
   // Profile management functionality is now handled directly in profiles.ts      
   let profilePath;
   let profileConfig;
@@ -231,7 +244,8 @@ async function runTask(task: Task): Promise<ExecutionResult>{
   
   
     // Check if task has local profile
-    if (localWorkerId == process.env.WORKER_ID && localProfileId > 0) {
+    if (await utils.isLocalProfile(id)) {
+      const localProfileId = profileData?.localProfileId ?? null;      
       const profileId = localProfileId.toString();
       profilePath = path.join(config.LOCAL_PROFILE, profileId);
       const configPath = path.join(profilePath, 'config.json');

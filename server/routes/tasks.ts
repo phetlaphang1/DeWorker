@@ -7,7 +7,7 @@ import { storage } from "../services/storage";
 import { killChromeProcessesUsingProfile, openChromeWithProfile} from "../executions/execution";
 import { getLog, getOutput, getOutputFile } from "../middlewares/logAndOuput";
 import * as taskManager from "../middlewares/taskManager";
-import { getTaskPathFromTaskId } from "../middlewares/utils";
+import * as utils from "../middlewares/utils";
 import { LOCAL_PROFILE, TASKS_PROFILE } from "../config";
 
 export function registerTaskRoutes(app: Express) {
@@ -51,7 +51,7 @@ export function registerTaskRoutes(app: Express) {
     const localProfileId = profileData?.localProfileId ?? null;
     if (!localProfileId && (!task.profile || !task.script)) {
       return res.status(400).json({ 
-        message: "Task missing profile/script data or local profil",
+        message: "Task missing profile/script data or local profile",
         details: {          
           hasProfile: !!task.profile,
           hasScript: !!task.script,
@@ -218,7 +218,7 @@ export function registerTaskRoutes(app: Express) {
          
       // Log stop action to script.log      
       try {
-        const taskPath = await getTaskPathFromTaskId(taskId);
+        const taskPath = await utils.getTaskPathFromTaskId(taskId);
         if(taskPath){
           const logPath = path.join(taskPath, "script.log");
           const timestamp = new Date().toISOString();
@@ -254,11 +254,10 @@ export function registerTaskRoutes(app: Express) {
       const profileData = task.profile as TaskCenterTask['profile'] | null;
       
       // Check if task has a local profile ID
-      const localProfileId = profileData?.localProfileId ?? null;
-      console.log(`Task profile: ${JSON.stringify(profileData)}`);
-      console.log(`Local profile ID: ${localProfileId}`);
       
-      if (localProfileId) {
+      console.log(`Task profile: ${JSON.stringify(profileData)}`);
+      if (await utils.isLocalProfile(taskId)) {
+        const localProfileId = profileData?.localProfileId || 0;
         // Use local profile folder when localProfileId is available
         const profileDir = path.join(LOCAL_PROFILE, localProfileId.toString(), "chrome-profile");
         console.log(`Opening browser with local profile ID: ${localProfileId} for task ${taskId}`);

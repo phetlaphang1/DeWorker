@@ -1,5 +1,5 @@
 import { Page } from "puppeteer";
-import * as twtCaring from "../libs/acts/twitterCaring.js";
+import * as twtCaring from "#twitterCaring";
 
 interface TaskConfig {
     profileId: string;
