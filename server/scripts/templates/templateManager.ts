@@ -1,4 +1,4 @@
-import { FlowDefinition } from "../../../client/src/components/automation/types";
+import { FlowDefinition } from "../../../client/src/components/automationTab/types";
 import { loadDefaultTemplates, TEMPLATES as DEFAULT_TEMPLATES } from "./templates";
 
 const CUSTOM_TEMPLATES_KEY = "automation:custom_templates";

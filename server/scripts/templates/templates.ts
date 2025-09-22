@@ -1,4 +1,4 @@
-import { FlowDefinition } from "../../../client/src/components/automation/types";
+import { FlowDefinition } from "../../../client/src/components/automationTab/types.js";
 
 // Import all template files
 const templateModules: Record<string, () => Promise<{template: FlowDefinition}>> = {

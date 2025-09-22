@@ -10,7 +10,7 @@ import { api } from "@/libs/api";
 import { useToast } from "@/hooks/use-toast";
 
 // ⬇️ NEW: import Automation + ReactFlowProvider
-import AutomationBuilder from "@/components/automation/AutomationBuilder";
+import AutomationBuilder from "@/components/automationTab/AutomationBuilder";
 import { ReactFlowProvider } from "reactflow";
 
 type ActiveTab = "tasks" | "profiles" | "settings" | "automation"; // ⬅️ NEW
