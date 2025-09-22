@@ -523,6 +523,8 @@ async function openChromeWithProfile(profilePath, profileConfig) {
     console.log(`Command: ${command}`);
     if (process.platform === "win32") {
       await execAsync(`start "" ${command}`, { windowsHide: true });
+    } else if (process.platform === "darwin") {
+      await execAsync(`open -a "Google Chrome" --args ${chromeArgs.join(" ")}`);
     } else {
       await execAsync(`nohup ${command} > /dev/null 2>&1 &`);
     }
@@ -1908,7 +1910,7 @@ app.use((req, res, next) => {
     serveStatic(app);
   }
   await initialize();
-  const port = 5e3;
+  const port = 5050;
   server.listen({
     port,
     host: "0.0.0.0"
