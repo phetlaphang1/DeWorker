@@ -6,7 +6,7 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useToast } from "@/hooks/use-toast";
-import { Save, AlertTriangle, Settings, ListTodo, Users, Activity, Chrome, FileSpreadsheet, Download } from "lucide-react";
+import { Save, AlertTriangle, Settings, ListTodo, Users } from "lucide-react";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -22,7 +22,6 @@ interface SettingsPanelProps {
   autoFetchInterval: number;
   isAutoFetchEnabled: boolean;
   onAutoFetchChange: (interval: number, enabled: boolean) => void;
-  defaultTab?: string;
 }
 
 interface TaskSettings {
@@ -35,15 +34,13 @@ interface ProfileSettings {
   isAutoRunProfile: boolean;
   intervalOfAutoRunProfile: number;
   parallelRunningProfile: number;
-  isTwitterCaring: boolean;
-  isAutoRunProfileLoop: boolean;
+  isTwitterCarring: boolean;
 }
 
 export default function SettingsPanel({
   autoFetchInterval,
   isAutoFetchEnabled,
-  onAutoFetchChange,
-  defaultTab = "general"
+  onAutoFetchChange
 }: SettingsPanelProps) {
   const [isTerminatingChrome, setIsTerminatingChrome] = useState<boolean>(false);
   const [showConfirmDialog, setShowConfirmDialog] = useState<boolean>(false);
@@ -62,8 +59,7 @@ export default function SettingsPanel({
     isAutoRunProfile: true,
     intervalOfAutoRunProfile: 15,
     parallelRunningProfile: 5,
-    isTwitterCaring: true,
-    isAutoRunProfileLoop: false
+    isTwitterCarring: true
   });
   
   const { toast } = useToast();
@@ -145,7 +141,7 @@ export default function SettingsPanel({
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(profileSettings)
       });
-
+      
       if (response.ok) {
         toast({
           title: "Settings Saved",
@@ -163,176 +159,52 @@ export default function SettingsPanel({
     }
   };
 
-  const handleExportProfiles = async () => {
-    try {
-      const response = await fetch('/api/profiles/export');
-
-      if (!response.ok) {
-        throw new Error('Failed to export profiles');
-      }
-
-      const blob = await response.blob();
-      const url = window.URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url;
-
-      // Generate filename with date and time format: profiles_export_YYYY-MM-DD_HH-mm-ss.xlsx
-      const now = new Date();
-      const year = now.getFullYear();
-      const month = String(now.getMonth() + 1).padStart(2, '0');
-      const day = String(now.getDate()).padStart(2, '0');
-      const hours = String(now.getHours()).padStart(2, '0');
-      const minutes = String(now.getMinutes()).padStart(2, '0');
-      const seconds = String(now.getSeconds()).padStart(2, '0');
-      a.download = `profiles_export_${year}-${month}-${day}_${hours}-${minutes}-${seconds}.xlsx`;
-
-      document.body.appendChild(a);
-      a.click();
-      document.body.removeChild(a);
-      window.URL.revokeObjectURL(url);
-
-      toast({
-        title: "Export Successful",
-        description: "Profiles have been exported to Excel file",
-      });
-    } catch (error) {
-      toast({
-        title: "Export Failed",
-        description: "Failed to export profiles to Excel",
-        variant: "destructive",
-      });
-    }
-  };
-
   return (
-    <Tabs defaultValue={defaultTab} className="w-full">
-      <TabsList className="h-auto p-0 bg-transparent rounded-none flex w-fit gap-0">
-        <TabsTrigger 
-          value="general" 
-          className="
-            flex items-center gap-2 justify-start px-4 py-3 w-32
-            bg-gray-50 dark:bg-gray-700 border-r border-gray-200 dark:border-gray-600
-            hover:bg-gray-100 dark:hover:bg-gray-600
-            data-[state=active]:bg-white dark:data-[state=active]:bg-gray-800
-            data-[state=active]:shadow-none
-            data-[state=active]:text-blue-600 dark:data-[state=active]:text-blue-400
-            rounded-none
-            transition-all duration-200 ease-in-out
-            relative
-            text-sm font-medium text-gray-600 dark:text-gray-300
-            hover:text-gray-900 dark:hover:text-white
-          "
-        >
+    <Tabs defaultValue="general" className="w-full">
+      <TabsList className="grid w-full grid-cols-3">
+        <TabsTrigger value="general" className="flex items-center gap-2">
           <Settings className="h-4 w-4" />
           General
         </TabsTrigger>
-        <TabsTrigger 
-          value="tasks" 
-          className="
-            flex items-center gap-2 justify-start px-4 py-3 w-28
-            bg-gray-50 dark:bg-gray-700 border-r border-gray-200 dark:border-gray-600
-            hover:bg-gray-100 dark:hover:bg-gray-600
-            data-[state=active]:bg-white dark:data-[state=active]:bg-gray-800
-            data-[state=active]:shadow-none
-            data-[state=active]:text-blue-600 dark:data-[state=active]:text-blue-400
-            rounded-none
-            transition-all duration-200 ease-in-out
-            relative
-            text-sm font-medium text-gray-600 dark:text-gray-300
-            hover:text-gray-900 dark:hover:text-white
-          "
-        >
+        <TabsTrigger value="tasks" className="flex items-center gap-2">
           <ListTodo className="h-4 w-4" />
           Tasks
         </TabsTrigger>
-        <TabsTrigger 
-          value="profiles" 
-          className="
-            flex items-center gap-2 justify-start px-4 py-3 w-32
-            bg-gray-50 dark:bg-gray-700
-            hover:bg-gray-100 dark:hover:bg-gray-600
-            data-[state=active]:bg-white dark:data-[state=active]:bg-gray-800
-            data-[state=active]:shadow-none
-            data-[state=active]:text-blue-600 dark:data-[state=active]:text-blue-400
-            rounded-none
-            transition-all duration-200 ease-in-out
-            relative
-            text-sm font-medium text-gray-600 dark:text-gray-300
-            hover:text-gray-900 dark:hover:text-white
-          "
-        >
+        <TabsTrigger value="profiles" className="flex items-center gap-2">
           <Users className="h-4 w-4" />
           Profiles
         </TabsTrigger>
       </TabsList>
       
       <TabsContent value="general" className="space-y-4">
-        {/* System Status Panel */}
-        <Card className="space-y-2 dark:bg-gray-800 dark:border-gray-700">
-          <CardHeader className="flex flex-row items-center space-y-2 pb-2 gap-4">
-            <CardTitle className="flex items-center gap-2">
-              <Activity className="h-5 w-5" />
-              System Status
-            </CardTitle>
-            <CardDescription className="text-sm text-muted-foreground">
-              Monitor current execution status and system activity
-            </CardDescription>
-          </CardHeader>
+        <Card>          
           <CardContent className="space-y-4">
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <div className="flex items-center p-4 bg-blue-50 rounded-lg border border-blue-200">
-                <div className="flex items-center justify-center w-10 h-10 bg-blue-100 rounded-full mr-3">
-                  <ListTodo className="h-5 w-5 text-blue-600" />
-                </div>
+            <div className="space-y-2">
+              <div className="flex items-center">
                 <div>
-                  <p className="text-sm text-blue-600 font-medium">Running Tasks</p>
-                  <p className="text-2xl font-bold text-blue-800">{executionStatus.runningTasks}</p>
-                </div>
-              </div>
-              
-              <div className="flex items-center p-4 bg-green-50 rounded-lg border border-green-200">
-                <div className="flex items-center justify-center w-10 h-10 bg-green-100 rounded-full mr-3">
-                  <Users className="h-5 w-5 text-green-600" />
-                </div>
-                <div>
-                  <p className="text-sm text-green-600 font-medium">Running Profiles</p>
-                  <p className="text-2xl font-bold text-green-800">{executionStatus.runningProfiles}</p>
+                  <h4 className="font-medium">Execution Status</h4>
+                  <p className="text-muted-foreground">
+                    {executionStatus.runningTasks} running task(s), {executionStatus.runningProfiles} running profile(s)
+                  </p>
                 </div>
               </div>
             </div>
-          </CardContent>
-        </Card>
-
-        {/* System Management Panel */}
-        <Card className="space-y-2 dark:bg-gray-800 dark:border-gray-700">
-          <CardHeader className="flex flex-row items-center space-y-2 pb-2 gap-4">
-            <CardTitle className="flex items-center gap-2">
-              <Chrome className="h-5 w-5" />
-              System Management
-            </CardTitle>
-            <CardDescription className="text-sm text-muted-foreground">
-              Manage system processes and perform maintenance tasks
-            </CardDescription>
-          </CardHeader>
-          <CardContent className="space-y-4">
-            <div className="flex items-start space-x-4 p-4 bg-red-50 rounded-lg border border-red-200">
-              <div className="flex items-center justify-center w-10 h-10 bg-red-100 rounded-full flex-shrink-0">
-                <AlertTriangle className="h-5 w-5 text-red-600" />
-              </div>
-              <div className="flex-1">
-                <h4 className="font-semibold text-red-800 mb-1">Terminate Chrome Processes</h4>
-                <p className="text-sm text-red-600 mb-3">
-                  Force close all running Chrome instances. This will stop all active browser sessions and may cause data loss.
-                </p>
+            <div className="space-y-2">
+              <div className="flex items-center">                        
                 <Button 
                   variant="destructive" 
                   onClick={() => setShowConfirmDialog(true)}
                   disabled={isTerminatingChrome}
-                  className="w-full sm:w-auto"
                 >
                   <AlertTriangle className="mr-2 h-4 w-4" />
-                  {isTerminatingChrome ? "Terminating..." : "Terminate All Chrome"}
+                  {isTerminatingChrome ? "Terminating..." : "Terminate"}
                 </Button>
+                <div>
+                    <h4 className="font-medium">Terminate Chrome Processes</h4>
+                    <p className="text-sm text-muted-foreground">
+                      Force close all running Chrome instances
+                    </p>            
+                </div>
               </div>
             </div>
           </CardContent>
@@ -340,13 +212,13 @@ export default function SettingsPanel({
       </TabsContent>
       
       <TabsContent value="tasks" className="space-y-4">
-        <Card className="space-y-2 dark:bg-gray-800 dark:border-gray-700">
-          <CardHeader className="flex flex-row items-center space-y-2 pb-2 gap-4">
+        <Card>
+          <CardHeader>
             <CardTitle className="flex items-center gap-2">
               <ListTodo className="h-5 w-5" />
               Task Execution Settings
             </CardTitle>
-            <CardDescription className="text-sm text-muted-foreground">
+            <CardDescription>
               Configure automatic task execution parameters
             </CardDescription>
           </CardHeader>
@@ -363,7 +235,7 @@ export default function SettingsPanel({
                 <Label htmlFor="auto-run-task" className="font-medium">
                   Enable Auto Run Task                  
                 </Label>
-                <p className="text-sm text-muted-foreground">AUTO_RUN_TASK_ENABLE</p>
+                <p className="text-sm text-muted-foreground">IS_AUTO_RUN_TASK</p>
               </div>
               
               <div className="flex items-center space-x-2">                
@@ -378,7 +250,7 @@ export default function SettingsPanel({
                   className="w-32"
                 />
                 <Label htmlFor="task-interval">Auto Run Interval (seconds)</Label>
-                <p className="text-sm text-muted-foreground">AUTO_RUN_TASK_INTERVAL</p>
+                <p className="text-sm text-muted-foreground">INTERVAL_OF_AUTO_RUN_TASK</p>
               </div>
               
               <div className="flex items-center space-x-2">                  
@@ -394,7 +266,7 @@ export default function SettingsPanel({
                   className="w-32"
                 />
                 <Label htmlFor="task-parallel">Parallel Running Tasks</Label>
-                <p className="text-sm text-muted-foreground">AUTO_RUN_TASK_PARRALEL</p>
+                <p className="text-sm text-muted-foreground">PARRALEL_RUNNING_TASK</p>
               </div>
             </div>
             
@@ -409,14 +281,13 @@ export default function SettingsPanel({
       </TabsContent>
       
       <TabsContent value="profiles" className="space-y-4">
-        {/* Auto Run Panel */}
-        <Card className="space-y-2 dark:bg-gray-800 dark:border-gray-700">
-          <CardHeader className="flex flex-row items-center space-y-2 pb-2 gap-4">
+        <Card>
+          <CardHeader>
             <CardTitle className="flex items-center gap-2">
               <Users className="h-5 w-5" />
-              Auto Run Settings
+              Profile Execution Settings
             </CardTitle>
-            <CardDescription className="text-sm text-muted-foreground">
+            <CardDescription>
               Configure automatic profile execution parameters
             </CardDescription>
           </CardHeader>
@@ -424,16 +295,16 @@ export default function SettingsPanel({
             <div className="space-y-4">
               <div className="flex items-center space-x-2">
                 <Checkbox
-                  id="auto-run-profile"
+                  id="auto-twitter-profile"
                   checked={profileSettings.isAutoRunProfile}
                   onCheckedChange={(checked) => 
                     setProfileSettings({...profileSettings, isAutoRunProfile: checked === true})
                   }
                 />
-                <Label htmlFor="auto-run-profile" className="font-medium">
-                  Enable Auto Run Profile
+                <Label htmlFor="auto-twitter-profile" className="font-medium">
+                  Enable Auto RUN Profile
                 </Label>
-                <p className="text-sm text-muted-foreground">AUTO_RUN_PROFILE_ENABLE</p>
+                <p className="text-sm text-muted-foreground">IS_AUTO_RUN_PROFILE</p>
               </div>
               
               <div className="flex items-center space-x-2">                
@@ -448,7 +319,7 @@ export default function SettingsPanel({
                   className="w-32"
                 />
                 <Label htmlFor="profile-interval">Auto Run Interval (seconds)</Label>
-                <p className="text-sm text-muted-foreground">AUTO_RUN_PROFILE_INTERVAL</p>                
+                <p className="text-sm text-muted-foreground">INTERVAL_OF_AUTO_RUN_PROFILE</p>                
               </div>
               
               <div className="flex items-center space-x-2">                
@@ -464,99 +335,34 @@ export default function SettingsPanel({
                   className="w-32"
                 />
                 <Label htmlFor="profile-parallel">Parallel Running Profiles</Label>
-                <p className="text-sm text-muted-foreground">AUTO_RUN_PROFILE_PARRALEL</p>
+                <p className="text-sm text-muted-foreground">PARRALEL_RUNNING_PROFILE</p>
               </div>
               
               <div className="flex items-center space-x-2">
                 <Checkbox
-                  id="auto-run-profile-loop"
-                  checked={profileSettings.isAutoRunProfileLoop}
+                  id="twitter-carring"
+                  checked={profileSettings.isTwitterCarring}
                   onCheckedChange={(checked) => 
-                    setProfileSettings({...profileSettings, isAutoRunProfileLoop: checked === true})
+                    setProfileSettings({...profileSettings, isTwitterCarring: checked === true})
                   }
                 />
-                <Label htmlFor="auto-run-profile-loop" className="font-medium">
-                  Enable Auto Run Profile Loop
+                <Label htmlFor="twitter-carring" className="font-medium">
+                  Enable Twitter Carring
                 </Label>
-                <p className="text-sm text-muted-foreground">AUTO_RUN_PROFILE_LOOP</p>
+                <p className="text-sm text-muted-foreground">IS_TWITTER_CARRING</p>
               </div>
             </div>
             
             <div className="pt-4 border-t">
               <Button onClick={handleSaveProfileSettings} className="w-full">
                 <Save className="h-4 w-4 mr-2" />
-                Save Auto Run Settings
-              </Button>
-            </div>
-          </CardContent>
-        </Card>       
-
-        {/* Twitter Panel */}
-        <Card className="space-y-2 dark:bg-gray-800 dark:border-gray-700">
-          <CardHeader className="flex flex-row items-center space-y-2 pb-2 gap-4">
-            <CardTitle className="flex items-center gap-2">
-              <Users className="h-5 w-5" />
-              Twitter Settings
-            </CardTitle>
-            <CardDescription className="text-sm text-muted-foreground">
-              Configure Twitter-related functionality
-            </CardDescription>
-          </CardHeader>
-          <CardContent className="space-y-4">
-            <div className="space-y-4">
-              <div className="flex items-center space-x-2">
-                <Checkbox
-                  id="twitter-caring"
-                  checked={profileSettings.isTwitterCaring}
-                  onCheckedChange={(checked) => 
-                    setProfileSettings({...profileSettings, isTwitterCaring: checked === true})
-                  }
-                />
-                <Label htmlFor="twitter-caring" className="font-medium">
-                  Enable Twitter Caring
-                </Label>
-                <p className="text-sm text-muted-foreground">TWITTER_CARING_ENABLE</p>
-              </div>
-            </div>
-            
-            <div className="pt-4 border-t">
-              <Button onClick={handleSaveProfileSettings} className="w-full">
-                <Save className="h-4 w-4 mr-2" />
-                Save Twitter Settings
-              </Button>
-            </div>
-          </CardContent>
-        </Card>
-
-        {/* Export Panel */}
-        <Card className="space-y-2 dark:bg-gray-800 dark:border-gray-700">
-          <CardHeader className="flex flex-row items-center space-y-2 pb-2 gap-4">
-            <CardTitle className="flex items-center gap-2">
-              <FileSpreadsheet className="h-5 w-5" />
-              Export Profiles
-            </CardTitle>
-            <CardDescription className="text-sm text-muted-foreground">
-              Export all profiles to Excel format
-            </CardDescription>
-          </CardHeader>
-          <CardContent className="space-y-4">
-            <div className="space-y-2">
-              <p className="text-sm text-muted-foreground">
-                Export all profiles with their configurations to an Excel file (.xlsx format).
-                This includes profile names, IDs, scripts, status, and other settings.
-              </p>
-            </div>
-
-            <div className="pt-4 border-t">
-              <Button onClick={handleExportProfiles} className="w-full">
-                <Download className="h-4 w-4 mr-2" />
-                Export All Profiles to Excel
+                Save Profile Settings
               </Button>
             </div>
           </CardContent>
         </Card>
       </TabsContent>
-    
+
       <AlertDialog open={showConfirmDialog} onOpenChange={setShowConfirmDialog}>
         <AlertDialogContent>
           <AlertDialogHeader>

@@ -135,6 +135,8 @@ export async function openChromeWithProfile(
       chromeArgs.push(`--window-size=${profileConfig.viewportWidth},${profileConfig.viewportHeight}`);
     }
 
+
+
     if (profileConfig.useProxy && profileConfig.proxyHost && profileConfig.proxyPort) {
       const oldProxyUrl= `${profileConfig.proxyType}://${profileConfig.proxyUsername}:${profileConfig.proxyPassword}@${profileConfig.proxyHost}:${profileConfig.proxyPort}`;    
       const proxyUrl = await proxyChain.anonymizeProxy(oldProxyUrl);
@@ -154,7 +156,11 @@ export async function openChromeWithProfile(
     // Launch Chrome in background (detached)
     if (process.platform === 'win32') {
       await execAsync(`start "" ${command}`, { windowsHide: true });
+    } else if (process.platform === 'darwin') {
+      // macOS: Use open command for better compatibility
+      await execAsync(`open -a "Google Chrome" --args ${chromeArgs.join(' ')}`);
     } else {
+      // Linux
       await execAsync(`nohup ${command} > /dev/null 2>&1 &`);
     }
 
@@ -269,6 +275,8 @@ export async function executeScript(
         duration: 0,
         timestamp: new Date().toISOString(),
         browserType: "puppeteer" as const,
+        profileId: config.profileId,
+        profileName: config.profile.name,
         error: (error as Error).message,        
       };
     }

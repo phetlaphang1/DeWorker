@@ -1,12 +1,8 @@
-import * as path from "path";
-import { createRequire } from "module";
 import { promises as fs } from "fs";
-import axios from "axios";
-import { ERROR_N8N_ROXANE_URL } from "../config";
-import FormDataPackage from "form-data";
-import { getTimeStamp } from "../middlewares/utils";
-import { ExecutionConfig, ExecutionResult } from "./executionTypes";
+import * as path from "path";
 import { loadES6Module } from "./scriptModule";
+import { ExecutionConfig, ExecutionResult } from "./executionTypes";
+import { createRequire } from "module";
 
 // Create require function for ES module context
 const nodeRequire = createRequire(import.meta.url);
@@ -33,6 +29,10 @@ export async function runUserScript(
       /import\s+\*\s+as\s+(\w+)\s+from\s+["']([^"']+)["'];?/g,
       'const $1 = require("$2");',
     );
+    processedScript = processedScript.replace(
+      /import\s+(\w+)\s+from\s+["']([^"']+)["'];?/g,
+      'const $1 = require("$2");',
+    );
 
     // Add JSON parsing for config to ensure it's properly parsed
     processedScript = `try { config = JSON.parse(config); } catch (e) { }\n` + processedScript;
@@ -45,6 +45,32 @@ export async function runUserScript(
     }
 
     const requireES6Module = await loadES6Module(writeLogToFile);
+
+    // Ensure automation helpers are available in profile directory
+    const helpersSourcePath = path.resolve("server/scripts/libs/helpers.cjs");
+    const helpersTargetDir = path.join(taskPath, "libs");
+    const helpersTargetPath = path.join(helpersTargetDir, "helpers.cjs");
+    
+    try {
+      // Create libs directory if it doesn't exist
+      await fs.mkdir(helpersTargetDir, { recursive: true });
+      
+      // Copy helpers file if it doesn't exist or is outdated
+      try {
+        await fs.access(helpersTargetPath);
+        const sourceStat = await fs.stat(helpersSourcePath);
+        const targetStat = await fs.stat(helpersTargetPath);
+        if (sourceStat.mtime > targetStat.mtime) {
+          await fs.copyFile(helpersSourcePath, helpersTargetPath);
+          console.log("Updated automation helpers in profile directory");
+        }
+      } catch {
+        await fs.copyFile(helpersSourcePath, helpersTargetPath);
+        console.log("Copied automation helpers to profile directory");
+      }
+    } catch (error) {
+      console.log(`Warning: Failed to setup automation helpers: ${(error as Error).message}`);
+    }
 
     // Create custom require function that loads pre-loaded modules
     const requireForScript = (moduleName: string) => {
@@ -62,6 +88,18 @@ export async function runUserScript(
       } else if (moduleName === "#rai") {
         console.log("Returning pre-loaded #rai module, keys: " + JSON.stringify(Object.keys(requireES6Module.raiModule)));
         return requireES6Module.raiModule;
+      } else if (moduleName === "./libs/helpers.cjs") {
+        // Load automation helpers from profile directory
+        try {
+          const helpersPath = path.join(taskPath, "libs", "helpers.cjs");
+          delete nodeRequire.cache[helpersPath]; // Clear cache to ensure fresh load
+          const helpers = nodeRequire(helpersPath);
+          console.log("Loaded automation helpers, keys: " + JSON.stringify(Object.keys(helpers)));
+          return helpers;
+        } catch (error) {
+          console.log(`Failed to load automation helpers: ${(error as Error).message}`);
+          return {};
+        }
       } else {
         // For other modules, use the Node.js require function
         try {
@@ -155,8 +193,10 @@ export async function runUserScript(
       status: "COMPLETED" as const,
       message: "Script execution completed successfully",
       duration,
-      timestamp: new Date().toISOString(),
+      timestamp: getTimeStamp(),
       browserType: "puppeteer",
+      profileId: config.profileId,
+      profileName: config.profile.name,
       details: resultDetail
     };
   } catch (scriptError) {
@@ -171,18 +211,17 @@ export async function runUserScript(
       console.log(errorStack);
     }
 
-    const errorScreenhotName = `error_${getTimeStamp()}.png`;
-    const errorScreenshotPath = path.join(
-      taskPath,
-      "output",
-      errorScreenhotName,
-    );
-
     // Capture error screenshot to output folder
     try {
       if (browser && browser.pages && page) {       
         if (page && !page.isClosed()) {
-          // Ensure output directory exists then take screenshot
+         
+          const errorScreenshotPath = path.join(
+            taskPath,
+            "output",
+            `error_${getTimeStamp()}.png`,
+          );
+          // Ensure output directory exists
           await fs.mkdir(path.dirname(errorScreenshotPath), {
             recursive: true,
           });
@@ -202,9 +241,6 @@ export async function runUserScript(
       );
     }
 
-    // Sendinng error and image to N8N_ROXANE
-    
-
     // Return error result instead of throwing
     return {
       status: "FAILED" as const,
@@ -212,64 +248,22 @@ export async function runUserScript(
       duration: Date.now() - (Date.now()), // Will be 0 for errors
       timestamp: getTimeStamp(),
       browserType: "puppeteer",
+      profileId: config.profileId,
+      profileName: config.profile.name,
       details: errorStack,
       error: errorMessage,
     };
   } 
 }
 
-async function sendErrorToN8N(config: any, errorScreenshotPath: string, errorScreenhotName: string, errorMessage: string){
-
-  try {      
-    if(config.type != 'task'){    
-      return;
-    }               
-    const N8N_SCRIPTS = [9,10];        
-    const scriptId: number = config.task?.scriptId;
-    if(!N8N_SCRIPTS.includes(scriptId)){
-      // console.log(`Script ${scriptId} is not configured to send error to N8N`);
-      return;
-    }               
-
-    const resultData = {
-        taskId: config?.task?.id,
-        scriptId: config?.task?.scriptId,
-        profileId: config?.task?.profileId,                
-        workerId: process.env.TASK_CENTER_USER_ID,
-        subWorkerId: config?.task?.subWorkerId,
-        twitterAccount: (config?.profile?.customField as any)?.twitter_account.username || "",                                 
-        status: 'error',
-        errorScreenshot: errorScreenhotName,
-        message: errorMessage,
-    };                        
-    const imageData = await fs.readFile(errorScreenshotPath);
-    
-    const formData = new FormDataPackage();
-    formData.append('result', JSON.stringify(resultData));
-    formData.append('image', imageData, {
-        filename: path.basename(errorScreenhotName),
-        contentType: 'image/png'
-    });
-    
-    const headers = {
-        ...formData.getHeaders()
-    };
-    
-    let N8N_ROXANE_URL;
-    const profileN8N = (config.profile.customField as any).n8n_roxane_url;
-    
-    if(profileN8N){
-      N8N_ROXANE_URL =  profileN8N;    
-    }else{
-      N8N_ROXANE_URL = ERROR_N8N_ROXANE_URL;
-    }
-
-    console.log(`Sending error to N8N: ${N8N_ROXANE_URL}`);
-
-    const res = await axios.post(N8N_ROXANE_URL, formData, { headers });        
-    console.log(JSON.stringify(res.data));
-  
-  } catch (error: any) {
-    console.log(`Failed to send error to N8N: ${error.message}`);
-  }
+function getTimeStamp(){
+  const now = new Date();
+  const year = now.getFullYear();
+  const month = String(now.getMonth() + 1).padStart(2, '0');
+  const day = String(now.getDate()).padStart(2, '0');
+  const hours = String(now.getHours()).padStart(2, '0');
+  const minutes = String(now.getMinutes()).padStart(2, '0');
+  const seconds = String(now.getSeconds()).padStart(2, '0');
+  const timeStamp = `${year}-${month}-${day}_${hours}-${minutes}-${seconds}`;
+  return timeStamp;
 }

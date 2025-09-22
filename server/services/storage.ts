@@ -14,7 +14,7 @@ export interface IStorage {
   getProfiles(): Promise<Profile[]>;
   getProfile(id: number): Promise<Profile | undefined>;
   createProfile(profile: InsertProfile): Promise<Profile>;
-  updateProfile(id: number, updates: Partial<InsertProfile> & { updatedAt?: Date }): Promise<Profile | undefined>;
+  updateProfile(id: number, updates: Partial<InsertProfile> & { lastUsed?: Date }): Promise<Profile | undefined>;
   deleteProfile(id: number): Promise<boolean>;
 }
 
@@ -64,14 +64,13 @@ export class MemStorage implements IStorage {
       description: insertTask.description || '',
       profileId: insertTask.profileId || 0,
       scriptId: insertTask.scriptId || 0,      
-      subWorkerId: insertTask.subWorkerId || 0,
       status: insertTask.status || 'NEW',
       profile: typeof insertTask.profile === 'string' ? JSON.parse(insertTask.profile) : insertTask.profile || null,
       script: typeof insertTask.script === 'string' ? JSON.parse(insertTask.script) : insertTask.script || null,
       request: typeof insertTask.request === 'string' ? JSON.parse(insertTask.request) : insertTask.request || null,
       response: typeof insertTask.response === 'string' ? JSON.parse(insertTask.response) : insertTask.response || null,
-      createdAt: insertTask.createdAt || new Date(),
-      updatedAt: insertTask.updatedAt || null,
+      created: new Date(),
+      lastUpdated: new Date()      
     };
     
     this.tasks.set(task.id, task);
@@ -96,7 +95,7 @@ export class MemStorage implements IStorage {
       updates.response = JSON.parse(updates.response);
     }
     
-    const updatedTask = { ...task, ...updates };
+    const updatedTask = { ...task, ...updates, lastUpdated: new Date() };
     this.tasks.set(id, updatedTask);
     return updatedTask;
   }
@@ -153,18 +152,16 @@ export class MemStorage implements IStorage {
       customField: typeof insertProfile.customField === 'string' ? 
         JSON.parse(insertProfile.customField) : 
         insertProfile.customField || {},
-      localWorkerId: insertProfile.localWorkerId || null,
-      localProfileId: insertProfile.localProfileId || null,
-      status: insertProfile.status || 'NEW',
-      createdAt: insertProfile.createdAt || new Date(),
-      updatedAt: insertProfile.updatedAt || null,
+        status: 'READY',
+      created: new Date(),
+      lastUsed: null
     };
     
     this.profiles.set(profile.id, profile);
     return profile;
   }
 
-  async updateProfile(id: number, updates: Partial<InsertProfile> & { updatedAt?: Date }): Promise<Profile | undefined> {
+  async updateProfile(id: number, updates: Partial<InsertProfile> & { lastUsed?: Date }): Promise<Profile | undefined> {
     const profile = this.profiles.get(id);
     if (!profile) return undefined;
     
@@ -176,7 +173,7 @@ export class MemStorage implements IStorage {
     const updatedProfile = { 
       ...profile, 
       ...updates,
-      updatedAt: updates.updatedAt || new Date()
+      lastUsed: updates.lastUsed || profile.lastUsed
     };
     
     this.profiles.set(id, updatedProfile);

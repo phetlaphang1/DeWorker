@@ -1,5 +1,5 @@
 {
-  "include": ["client/src/**/*", "shared/**/*", "server/**/*", "index", "server/middlewares/api.ts", "twitterCaring.js", "local"],
+  "include": ["client/src/**/*", "shared/**/*", "server/**/*", "index", "server/middlewares/api.ts", "twitterCarring.js"],
   "exclude": ["node_modules", "build", "dist", "**/*.test.ts"],
   "compilerOptions": {
     "incremental": true,
@@ -13,6 +13,7 @@
     "skipLibCheck": true,
     "allowImportingTsExtensions": true,
     "moduleResolution": "bundler",
+    "allowJs": true,
     "baseUrl": ".",
     "types": ["node", "vite/client"],
     "paths": {

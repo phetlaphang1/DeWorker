@@ -37,12 +37,13 @@ export async function getTaskPathFromTaskId(taskId: number): Promise<string | nu
         console.error(`Task ${taskId} not found`);
         return null;
       }
-    
-      if(await isLocalProfile(taskId)){
-        return path.join(LOCAL_PROFILE, (task.profile as any).localProfileId.toString(), `task-${taskId}`);        
+      
+      if ((task.profile as any).dedicatedProfileId) {      
+        return path.join(LOCAL_PROFILE, (task.profile as any).dedicatedProfileId.toString(), `task-${taskId}`);
+        
       }
       
-      if(task.profileId) {
+      if (task.profileId) {
         return path.join(TASKS_PROFILE, task.profileId.toString(), `task-${taskId}`);
       }
       
@@ -52,37 +53,6 @@ export async function getTaskPathFromTaskId(taskId: number): Promise<string | nu
       return null;
     }
   }
-
-export function getTimeStamp(){
-    const now = new Date();
-    const year = now.getFullYear();
-    const month = String(now.getMonth() + 1).padStart(2, '0');
-    const day = String(now.getDate()).padStart(2, '0');
-    const hours = String(now.getHours()).padStart(2, '0');
-    const minutes = String(now.getMinutes()).padStart(2, '0');
-    const seconds = String(now.getSeconds()).padStart(2, '0');
-    const timeStamp = `${year}-${month}-${day}_${hours}-${minutes}-${seconds}`;
-    return timeStamp;
-  }
-
-  export async function isLocalProfile(taskId: number){
-    const task = await storage.getTask(taskId);
-          
-    if (!task) {
-      console.error(`Task ${taskId} not found`);
-      return false;
-    }
-
-    const profileData: any = task?.profileId;
-    const localWorkerId  = profileData.localWorkerId;
-    const localProfileId = profileData?.localProfileId ?? null;    
-
-    if (localWorkerId ==  process.env.TASK_CENTER_USER_ID && localProfileId > 0) {      
-      return true;
-    }
-    return false;
-  }
-
 
 
 

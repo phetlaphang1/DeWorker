@@ -4,14 +4,14 @@
   "license": "MIT",
   "type": "module",
   "imports": {
-    "#gen": "./server/scripts/libs/gen",
-    "#rai": "./server/scripts/libs/rai",
-    "#act": "./server/scripts/libs/act",
-    "#actTwitter": "./server/scripts/libs/acts/actTwitter",
-    "#twitterCaring": "./server/scripts/libs/acts/twitterCaring",
-    "#twitterAction": "./server/scripts/libs/acts/twitterAction",
-    "#twitterReading": "./server/scripts/libs/acts/twitterReading",
-    "#twitterInteracting": "./server/scripts/libs/acts/twitterInteracting"
+    "#helpers": "./server/scripts/libs/helpers.js",
+    "#gen": "./server/scripts/libs/gen.js",
+    "#rai": "./server/scripts/libs/rai.js",
+    "#act": "./server/scripts/libs/act.js",
+    "#actTwitter": "./server/scripts/libs/acts/actTwitter.js",
+    "#twitterCarring": "./server/scripts/libs/acts/twitterCarring.js",
+    "#twitterAction": "./server/scripts/libs/acts/twitterAction.js",
+    "#twitterReading": "./server/scripts/libs/acts/twitterReading.js"
   },
   "scripts": {
     "dev": "tsx server/index.ts",
@@ -96,6 +96,7 @@
     "react-icons": "^5.4.0",
     "react-resizable-panels": "^2.1.7",
     "react-router-dom": "6.20.1",
+    "reactflow": "^11.11.4",
     "recharts": "^2.15.2",
     "sonner": "^2.0.6",
     "speakeasy": "^2.0.0",
@@ -105,7 +106,6 @@
     "vaul": "^1.1.2",
     "wouter": "^3.3.5",
     "ws": "^8.18.0",
-    "xlsx": "^0.18.5",
     "zod": "^3.24.2",
     "zod-validation-error": "^3.4.0"
   },
@@ -123,7 +123,6 @@
     "@types/passport-local": "^1.0.38",
     "@types/react": "^18.2.55",
     "@types/react-dom": "^18.3.1",
-    "@types/speakeasy": "^2.0.10",
     "@types/ws": "^8.5.13",
     "@vitejs/plugin-react": "^4.7.0",
     "autoprefixer": "^10.4.20",

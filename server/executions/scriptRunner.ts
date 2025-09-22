@@ -12,7 +12,7 @@ export async function launchPuppeteer(executionConfig: ExecutionConfig){
   const config = executionConfig.config;
    // Configure browser launch options for local display
    const launchOptions: any = {   
-    headless: profile.isHeadless,
+    headless: process.platform === 'win32'? profile.isHeadless : true,
     executablePath: process.platform === 'win32'? config.PATH_OF_CHROME_WIN32 : puppeteer.executablePath(),
     userDataDir: path.join(executionConfig.profilePath, "chrome-profile"),
     ignoreDefaultArgs: ["--disable-extensions"],    
@@ -90,7 +90,7 @@ export async function launchPlaywright(executionConfig: ExecutionConfig){
       // Instead, the viewport is set on the page or context itself.
     ],
 
-    // 5. Playwright has a option to ignore certificate errors
+    // 5. Playwright has a dedicated option to ignore certificate errors
     ignoreHTTPSErrors: true,
 
   };
@@ -132,8 +132,8 @@ export async function runScript(
   const logPrefix = `[${type}-${id}]`;
   console.log(`${logPrefix} Using profile directory: ${executionConfig.profilePath}`);
   let scriptPath;  
-  if(type == 'profile' && config.TWITTER_CARING_ENABLE){
-    scriptPath = path.join(config.ORIGINAL_CWD, "server", "scripts", "samples", "twitterCaring.js");    
+  if(type == 'profile' && config.IS_TWITTER_CARRING){
+    scriptPath = path.join(config.ORIGINAL_CWD, "server", "scripts", "samples", "twitterCarring.js");    
   }else{
     scriptPath = path.join(executionConfig.taskPath, "script.js");    
   }
@@ -262,7 +262,7 @@ export async function runScript(
   
 
   try {
-    // Execute the user script using the script execution module
+    // Execute the user script using the dedicated script execution module
     result = await runUserScript(
       executionConfig,
       scriptContent,
@@ -302,6 +302,8 @@ export async function runScript(
       duration: 0,
       timestamp: new Date().toISOString(),
       browserType: "puppeteer" as const,
+      profileId: profile.id,
+      profileName: profile.name,
       error: (error as Error).message,
     };
   } finally{

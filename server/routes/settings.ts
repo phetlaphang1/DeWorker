@@ -2,25 +2,18 @@ import type { Express } from "express";
 import { killAllChromeProcesses } from "../executions/execution";
 import { getRunningProfileCount, getRunningTaskCount } from '../middlewares/utils';
 import { 
-  AUTO_RUN_TASK_ENABLE,
-  AUTO_RUN_TASK_INTERVAL,
-  AUTO_RUN_TASK_PARRALEL,
-  AUTO_RUN_PROFILE_ENABLE,
-  AUTO_RUN_PROFILE_INTERVAL,
-  AUTO_RUN_PROFILE_PARRALEL,
-  TWITTER_CARING_ENABLE,
+  IS_AUTO_RUN_TASK,
+  INTERVAL_OF_AUTO_RUN_TASK,
+  PARRALEL_RUNNING_TASK,
+  IS_AUTO_RUN_PROFILE,
+  INTERVAL_OF_AUTO_RUN_PROFILE,
+  PARRALEL_RUNNING_PROFILE,
+  IS_TWITTER_CARRING,
   updateTaskSettings,
   updateProfileSettings
 } from '../config';
 
 export function registerSettingsRoutes(app: Express): void {
-  // Config endpoint to provide environment variables to client
-  app.get("/api/config", (req, res) => {
-    res.json({
-      taskCenterUserId: process.env.TASK_CENTER_USER_ID || null
-    });
-  });
-
   // Get all settings
   app.get('/api/settings', async (req, res) => {
     try {
@@ -47,15 +40,15 @@ export function registerSettingsRoutes(app: Express): void {
       res.json({
         executionStatus,
         taskSettings: {
-          isAutoRunTask: AUTO_RUN_TASK_ENABLE,
-          intervalOfAutoRunTask: AUTO_RUN_TASK_INTERVAL,
-          parallelRunningTask: AUTO_RUN_TASK_PARRALEL
+          isAutoRunTask: IS_AUTO_RUN_TASK,
+          intervalOfAutoRunTask: INTERVAL_OF_AUTO_RUN_TASK,
+          parallelRunningTask: PARRALEL_RUNNING_TASK
         },
         profileSettings: {
-          isAutoRunProfile: AUTO_RUN_PROFILE_ENABLE,
-          intervalOfAutoRunProfile: AUTO_RUN_PROFILE_INTERVAL,
-          parallelRunningProfile: AUTO_RUN_PROFILE_PARRALEL,
-          isTwitterCaring: TWITTER_CARING_ENABLE
+          isAutoRunProfile: IS_AUTO_RUN_PROFILE,
+          intervalOfAutoRunProfile: INTERVAL_OF_AUTO_RUN_PROFILE,
+          parallelRunningProfile: PARRALEL_RUNNING_PROFILE,
+          isTwitterCarring: IS_TWITTER_CARRING
         }
       });
     } catch (error) {
@@ -81,9 +74,9 @@ export function registerSettingsRoutes(app: Express): void {
       res.json({
         success: true,
         settings: {
-          isAutoRunTask: AUTO_RUN_TASK_ENABLE,
-          intervalOfAutoRunTask: AUTO_RUN_TASK_INTERVAL,
-          parallelRunningTask: AUTO_RUN_TASK_PARRALEL
+          isAutoRunTask: IS_AUTO_RUN_TASK,
+          intervalOfAutoRunTask: INTERVAL_OF_AUTO_RUN_TASK,
+          parallelRunningTask: PARRALEL_RUNNING_TASK
         }
       });
     } catch (error) {
@@ -97,23 +90,23 @@ export function registerSettingsRoutes(app: Express): void {
   // Update profile settings
   app.post('/api/settings/profiles', async (req, res) => {
     try {
-      const { isAutoRunProfile, intervalOfAutoRunProfile, parallelRunningProfile, isTwitterCaring } = req.body;
+      const { isAutoRunProfile, intervalOfAutoRunProfile, parallelRunningProfile, isTwitterCarring } = req.body;
 
       // Update config values using setter function
-      await updateProfileSettings({
+      updateProfileSettings({
         isAutoRunProfile,
         intervalOfAutoRunProfile,
         parallelRunningProfile,
-        isTwitterCaring,
+        isTwitterCarring,
       });
       
       res.json({
         success: true,
         settings: {
-          isAutoRunProfile: AUTO_RUN_PROFILE_ENABLE,
-          intervalOfAutoRunProfile: AUTO_RUN_PROFILE_INTERVAL,
-          parallelRunningProfile: AUTO_RUN_PROFILE_PARRALEL,
-          isTwitterCaring: TWITTER_CARING_ENABLE,
+          isAutoRunProfile: IS_AUTO_RUN_PROFILE,
+          intervalOfAutoRunProfile: INTERVAL_OF_AUTO_RUN_PROFILE,
+          parallelRunningProfile: PARRALEL_RUNNING_PROFILE,
+          isTwitterCarring: IS_TWITTER_CARRING,
         }
       });
     } catch (error) {

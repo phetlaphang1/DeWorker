@@ -1,21 +1,16 @@
 import * as path from 'path';
-import * as taskAuto from './middlewares/taskAuto';
-import * as profileAuto from './middlewares/profileAuto';
 
 // For Task Execution
-export let AUTO_RUN_TASK_ENABLE = false;
-export let AUTO_RUN_TASK_INTERVAL = 150;
-export let AUTO_RUN_TASK_PARRALEL = 1;
+export let IS_AUTO_RUN_TASK = false;
+export let INTERVAL_OF_AUTO_RUN_TASK = 15;
+export let PARRALEL_RUNNING_TASK = 1;
 // export let START_RETRY_ID = 380;
 
 // For Profile Execution
-export let AUTO_RUN_PROFILE_ENABLE = false;
-export let AUTO_RUN_PROFILE_INTERVAL = 150;
-export let AUTO_RUN_PROFILE_PARRALEL = 1;
-export let AUTO_RUN_PROFILE_LOOP = false;
-
-// For Profile Execution - Twitter Caring
-export let TWITTER_CARING_ENABLE = false;
+export let IS_AUTO_RUN_PROFILE = false;
+export let INTERVAL_OF_AUTO_RUN_PROFILE = 15;
+export let PARRALEL_RUNNING_PROFILE = 1;
+export let IS_TWITTER_CARRING = false;
 
 // For Script Runner
 export const ORIGINAL_CWD = process.cwd();
@@ -25,47 +20,36 @@ export const PATH_OF_CHROME_WIN32="C:\\Program Files\\Google\\Chrome\\Applicatio
 export const PATH_OF_CHROME_OTHER="/usr/bin/chromium-browser";
 export let BROWSER_TYPE: "puppeteer" | "playwright" = "puppeteer";
 
-// For N8N Roxane
-export const ERROR_N8N_ROXANE_URL = 'https://n8n.roxane.one/webhook/df097add-fbef-4229-84f6-bb73688c07cb';
-
-let taskIntervalId: any;
-let profileIntervalId: any;
-
 export function innitializeConfig(){
   console.log('Initializing config...');
   
-  AUTO_RUN_TASK_ENABLE = Boolean(process.env.AUTO_RUN_TASK_ENABLE) || AUTO_RUN_TASK_ENABLE;
+  IS_AUTO_RUN_TASK = Boolean(process.env.IS_AUTO_RUN_TASK);
   
-  const intervalTask = parseInt(process.env.AUTO_RUN_TASK_INTERVAL || '');
-  AUTO_RUN_TASK_INTERVAL  = (!isNaN(intervalTask) && intervalTask > 0) ? intervalTask : AUTO_RUN_TASK_INTERVAL;
+  const intervalTask = parseInt(process.env.INTERVAL_OF_AUTO_RUN_TASK || '');
+  INTERVAL_OF_AUTO_RUN_TASK = (!isNaN(intervalTask) && intervalTask > 0) ? intervalTask : 15;
   
-  const parallelTask = parseInt(process.env.AUTO_RUN_TASK_PARRALEL || '');
-  AUTO_RUN_TASK_PARRALEL = (!isNaN(parallelTask) && parallelTask > 0) ? parallelTask : AUTO_RUN_TASK_PARRALEL;
+  const parallelTask = parseInt(process.env.PARRALEL_RUNNING_TASK || '');
+  PARRALEL_RUNNING_TASK = (!isNaN(parallelTask) && parallelTask > 0) ? parallelTask : 1;
 
-  AUTO_RUN_PROFILE_ENABLE = Boolean(process.env.AUTO_RUN_PROFILE_ENABLE) || AUTO_RUN_PROFILE_ENABLE;
+  IS_AUTO_RUN_PROFILE = Boolean(process.env.IS_AUTO_RUN_PROFILE);
   
-  const intervalProfile = parseInt(process.env.AUTO_RUN_PROFILE_INTERVAL || '');
-  AUTO_RUN_PROFILE_INTERVAL = (!isNaN(intervalProfile) && intervalProfile > 0) ? intervalProfile : AUTO_RUN_PROFILE_INTERVAL;
+  const intervalProfile = parseInt(process.env.INTERVAL_OF_AUTO_RUN_PROFILE || '');
+  INTERVAL_OF_AUTO_RUN_PROFILE = (!isNaN(intervalProfile) && intervalProfile > 0) ? intervalProfile : 15;
   
-  const parallelProfile = parseInt(process.env.AUTO_RUN_PROFILE_PARRALEL || '');
-  AUTO_RUN_PROFILE_PARRALEL = (!isNaN(parallelProfile) && parallelProfile > 0) ? parallelProfile : AUTO_RUN_PROFILE_PARRALEL;
+  const parallelProfile = parseInt(process.env.PARRALEL_RUNNING_PROFILE || '');
+  PARRALEL_RUNNING_PROFILE = (!isNaN(parallelProfile) && parallelProfile > 0) ? parallelProfile : 1;
 
-  AUTO_RUN_PROFILE_LOOP = Boolean(process.env.AUTO_RUN_PROFILE_LOOP) || AUTO_RUN_PROFILE_LOOP;
+  IS_TWITTER_CARRING = Boolean(process.env.IS_TWITTER_CARRING);
 
-  TWITTER_CARING_ENABLE = Boolean(process.env.TWITTER_CARING_ENABLE) || TWITTER_CARING_ENABLE;
-  
-  taskIntervalId = setInterval(taskAuto.autoRunTask, (AUTO_RUN_TASK_INTERVAL || 60) * 1000);
-  profileIntervalId = setInterval(profileAuto.autoRunProfile, (AUTO_RUN_PROFILE_INTERVAL || 60) * 1000);
-  
   console.log('Config initialized:', {
-    AUTO_RUN_TASK_ENABLE: AUTO_RUN_TASK_ENABLE,
-    AUTO_RUN_TASK_INTERVAL: AUTO_RUN_TASK_INTERVAL,
-    AUTO_RUN_TASK_PARRALEL: AUTO_RUN_TASK_PARRALEL,
-    AUTO_RUN_PROFILE_ENABLE: AUTO_RUN_PROFILE_ENABLE,
-    AUTO_RUN_PROFILE_INTERVAL: AUTO_RUN_PROFILE_INTERVAL,
-    AUTO_RUN_PROFILE_PARRALEL: AUTO_RUN_PROFILE_PARRALEL,
-    TWITTER_CARING_ENABLE: TWITTER_CARING_ENABLE
-  }); 
+    IS_AUTO_RUN_TASK,
+    INTERVAL_OF_AUTO_RUN_TASK,
+    PARRALEL_RUNNING_TASK,
+    IS_AUTO_RUN_PROFILE,
+    INTERVAL_OF_AUTO_RUN_PROFILE,
+    PARRALEL_RUNNING_PROFILE,
+    IS_TWITTER_CARRING
+  });
 }
 
 // Setter functions for updating configuration values
@@ -75,50 +59,32 @@ export function updateTaskSettings(settings: {
   parallelRunningTask?: number;
 }) {
   if (typeof settings.isAutoRunTask === 'boolean') {
-    AUTO_RUN_TASK_ENABLE = settings.isAutoRunTask;
+    IS_AUTO_RUN_TASK = settings.isAutoRunTask;
   }
   if (typeof settings.intervalOfAutoRunTask === 'number' && settings.intervalOfAutoRunTask > 0) {
-    AUTO_RUN_TASK_INTERVAL = settings.intervalOfAutoRunTask;
-    clearInterval(taskIntervalId);
-    taskIntervalId = setInterval(taskAuto.autoRunTask, (AUTO_RUN_TASK_INTERVAL || 60) * 1000);
+    INTERVAL_OF_AUTO_RUN_TASK = settings.intervalOfAutoRunTask;
   }
   if (typeof settings.parallelRunningTask === 'number' && settings.parallelRunningTask > 0) {
-    AUTO_RUN_TASK_PARRALEL = settings.parallelRunningTask;
+    PARRALEL_RUNNING_TASK = settings.parallelRunningTask;
   }
-  
-  
-  console.log('Config Updated:', settings);
 }
 
-export async function updateProfileSettings(settings: {
+export function updateProfileSettings(settings: {
   isAutoRunProfile?: boolean;
   intervalOfAutoRunProfile?: number;
   parallelRunningProfile?: number;
-  loopRunningProfile?: boolean;
-  isTwitterCaring?: boolean;
+  isTwitterCarring?: boolean;
 }) {
   if (typeof settings.isAutoRunProfile === 'boolean') {
-    AUTO_RUN_PROFILE_ENABLE = settings.isAutoRunProfile;
+    IS_AUTO_RUN_PROFILE = settings.isAutoRunProfile;
   }
-  if (typeof settings.intervalOfAutoRunProfile === 'number' && settings.intervalOfAutoRunProfile > 0) {    
-    AUTO_RUN_PROFILE_INTERVAL = settings.intervalOfAutoRunProfile;
-    clearInterval(profileIntervalId);
-    profileIntervalId = setInterval(profileAuto.autoRunProfile, (AUTO_RUN_PROFILE_INTERVAL || 60) * 1000);
+  if (typeof settings.intervalOfAutoRunProfile === 'number' && settings.intervalOfAutoRunProfile > 0) {
+    INTERVAL_OF_AUTO_RUN_PROFILE = settings.intervalOfAutoRunProfile;
   }
   if (typeof settings.parallelRunningProfile === 'number' && settings.parallelRunningProfile > 0) {
-    AUTO_RUN_PROFILE_PARRALEL = settings.parallelRunningProfile;
+    PARRALEL_RUNNING_PROFILE = settings.parallelRunningProfile;
   }
-  if (typeof settings.loopRunningProfile === 'boolean') {
-    AUTO_RUN_PROFILE_LOOP = settings.loopRunningProfile;
-  }
-  if (typeof settings.isTwitterCaring === 'boolean') {
-    TWITTER_CARING_ENABLE = settings.isTwitterCaring;
-  }
-  console.log('Config Updated:', settings);
-
-  if(AUTO_RUN_PROFILE_ENABLE){
-    await profileAuto.setupScheduledProfiles();
-  }else{
-    profileAuto.clearScheduledProfiles();
+  if (typeof settings.isTwitterCarring === 'boolean') {
+    IS_TWITTER_CARRING = settings.isTwitterCarring;
   }
 } 

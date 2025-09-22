@@ -16,15 +16,14 @@ export const tasks = pgTable("tasks", {
   name: text("name").notNull().default('Untitled Task'),  
   profileId: integer("profile_id"), // Profile ID from Task Center  
   scriptId: integer("script_id"), // Script ID from Task Center
-  subWorkerId: integer("sub_worker_id"), // Sub Worker ID from Task Center
   description: text("description").notNull(),
   status: text("status").notNull(), // READY, RUNNING, COMPLETED, FAILED  
   profile: json("profile_data"), // Full profile object from API
   script: json("script_data"), // Full script object from API
   request: json("request"), // Request data from Task Center
   response: json("response"), // Response data from Task Center
-  createdAt: timestamp("created_at").notNull(),
-  updatedAt: timestamp("updated_at"),
+  created: timestamp("created").notNull(),
+  lastUpdated: timestamp("last_updated"),
 });
 
 // Profiles (stored locally)
@@ -48,16 +47,22 @@ export const profiles = pgTable("browser_profiles", {
   proxyUsername: text("proxy_username"),
   proxyPassword: text("proxy_password"),
   customField: json("custom_field"),
-  localWorkerId: integer("local_worker_id"), // Worker ID from Task Center  
-  localProfileId: integer("local_profile_id"), // Profile ID from Task Center    
   status: text("status").notNull().default("READY"), // READY, RUNNING, COMPLETED, FAILED
-  createdAt: timestamp("created_at").notNull(),
-  updatedAt: timestamp("updated_at"),
+  created: timestamp("created").notNull(),
+  lastUsed: timestamp("last_used"),
 });
 
-export const insertTaskSchema = createInsertSchema(tasks);
+export const insertTaskSchema = createInsertSchema(tasks).omit({
+  created: true,
+  lastUpdated: true,
+});
 
-export const insertProfileSchema = createInsertSchema(profiles);
+export const insertProfileSchema = createInsertSchema(
+  profiles,
+).omit({
+  created: true,
+  lastUsed: true,
+});
 
 export type InsertTask = z.infer<typeof insertTaskSchema>;
 export type Task = typeof tasks.$inferSelect;
@@ -90,16 +95,16 @@ export interface TaskCenterTask {
     userId: number;
     isHeadless: boolean;
     isIncognito: boolean;
+    isDedicated: boolean;
+    dedicatedProfileId: number;
     name: string;    
     browser: string;
     userAgent: string;
     customUserAgent: string;
     proxy: any;
     customField?: any;
-    localWorerkId: number;
-    localProfileId: number;
     createdAt: string;
-    updatedAt: string;    
+    updatedAt: string;
   };
   script?: {
     id: number;

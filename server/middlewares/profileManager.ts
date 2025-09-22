@@ -5,12 +5,15 @@ import { storage } from "../services/storage";
 import {executeScript, readProfileConfig,} from "../executions/execution";
 import { ExecutionResult, ExecutionConfig } from "../executions/executionTypes";
 import * as config from "../config";
+import * as utils from "./utils";
 
 // Initialize profiles from Profile Manager at startup
 export async function initializeProfiles() {
   try {    
     console.log("Initializing profiles from local storage...");
-    await loadAllProfilesFromLocal();                
+    await loadAllProfilesFromLocal();        
+    setInterval(autoRunProfile, (config.INTERVAL_OF_AUTO_RUN_PROFILE || 60) * 1000);
+    
   } catch (error) {
     console.error("Failed to initialize profiles from local storage", error);
   }
@@ -73,8 +76,8 @@ export async function createProfileFolder(profile: Profile): Promise<string> {
 
     // Create config.json with profile information    
     let configData: any = profile;
-    configData.createdAt = new Date(profile.createdAt).toISOString(),
-    configData.updatedAt = new Date().toISOString(),
+    configData.created = new Date(profile.created).toISOString(),
+    configData.lastModified = new Date().toISOString(),
     configData.status = "READY";
 
     await fsPromises.writeFile(
@@ -85,8 +88,8 @@ export async function createProfileFolder(profile: Profile): Promise<string> {
 
     const scriptPath = path.join(config.ORIGINAL_CWD,"server","scripts","samples");
     let scriptContent = `// Browser Automation Script for ${profile.name}\n`;
-    if(config.TWITTER_CARING_ENABLE){
-      scriptContent += await fsPromises.readFile(path.join(scriptPath, 'twitterCaring.js'), 'utf8');
+    if(config.IS_TWITTER_CARRING){
+      scriptContent += await fsPromises.readFile(path.join(scriptPath, 'twitterCarring.js'), 'utf8');
     }else{
       scriptContent += await fsPromises.readFile(path.join(scriptPath, 'example.js'), 'utf8');
     }
@@ -171,7 +174,7 @@ export async function updateProfileInfo(profile: Profile): Promise<void> {
   }
 }
 
-export async function updateProfileStatus(profileId: number, status: string) {
+export async function updateProfileStatusInConfig(profileId: number, status: string) {
   try {
     const configPath = path.join(config.LOCAL_PROFILE, profileId.toString(), 'config.json');
 
@@ -181,8 +184,7 @@ export async function updateProfileStatus(profileId: number, status: string) {
 
     // Update status
     profileConfig.status = status;
-    profileConfig.updatedAt = new Date().toISOString();
-    
+
     // Write back to file
     await fsPromises.writeFile(configPath, JSON.stringify(profileConfig, null, 2));
     console.log(`Updated profile ${profileId} status to ${status} in config.json`);
@@ -195,7 +197,7 @@ export async function runProfileById(id: number): Promise<ExecutionResult> {
   try {
     // Update profile status to RUNNING
     await storage.updateProfile(id, { status: "RUNNING" });
-    await updateProfileStatus(id, "RUNNING");
+    await updateProfileStatusInConfig(id, "RUNNING");
 
     const profile = await storage.getProfile(id);
 
@@ -206,6 +208,8 @@ export async function runProfileById(id: number): Promise<ExecutionResult> {
         duration: 0,
         timestamp: new Date().toISOString(),
         browserType: "",
+        profileId: id,
+        profileName: "",
         error: "Profile not found"
       };
     }
@@ -225,6 +229,8 @@ export async function runProfileById(id: number): Promise<ExecutionResult> {
           duration: 0,
           timestamp: new Date().toISOString(),
           browserType: "",
+          profileId: id,
+          profileName: profile?.name || "",
           error: "Profile folder not found"
         };
       }
@@ -247,7 +253,7 @@ export async function runProfileById(id: number): Promise<ExecutionResult> {
       const result = await executeScript(executionConfig);
 
       await storage.updateProfile(id, { status: result.status });
-      await updateProfileStatus(id, result.status);
+      await updateProfileStatusInConfig(id, result.status);
       // console.log(result);
       return result;      
     } catch (error) {
@@ -255,7 +261,7 @@ export async function runProfileById(id: number): Promise<ExecutionResult> {
       // Update profile status to FAILED on error
       try {
         await storage.updateProfile(id, { status: "FAILED" });
-        await updateProfileStatus(id, "FAILED");
+        await updateProfileStatusInConfig(id, "FAILED");
       } catch (statusError) {
         console.error("Failed to update profile status:", statusError);
       }
@@ -266,10 +272,50 @@ export async function runProfileById(id: number): Promise<ExecutionResult> {
         duration: 0,
         timestamp: new Date().toISOString(),
         browserType: "",
+        profileId: id,
+        profileName: "",
         error: errorMessage
       };
     }
 }
+
+let availProfiles = new Array<number>();
+async function autoRunProfile() {  
+  
+  if (config.IS_AUTO_RUN_PROFILE != true) {return}
+  console.log("start auto run...");
+  try {      
+    if (await utils.getRunningProfileCount() >= config.PARRALEL_RUNNING_PROFILE) {
+      console.log("Auto run is disabled because there are running scripts");
+      return;
+    }
+    
+    let profileIds = (await storage.getProfileIds());
+    for (const profileId of profileIds) {       
+      availProfiles.includes(profileId) ? "" : availProfiles.push(profileId);                
+    }
+    for (const profileId of availProfiles) {       
+      profileIds.includes(profileId) ? "" : availProfiles.splice(availProfiles.indexOf(profileId), 1);                
+    }
+
+    if(!availProfiles){
+      console.log("No tasks found");
+      return;
+    }else{
+      const profileId = availProfiles[0];
+      availProfiles.shift();
+      availProfiles.push(profileId); 
+      try {                             
+        await runProfileById(profileId);
+      } catch (error) {
+        console.error(`Failed to auto-run task ${profileId}:`, error);
+      }
+    }     
+  
+  } catch (error) {
+    console.error('Auto-run error:', error);
+  }
+};
 
 async function ensureProfilesDirectory(): Promise<void> {
   try {

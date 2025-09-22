@@ -1,23 +1,23 @@
 import { useState, useEffect } from "react";
 import { Users, BarChart3, Server, Download, RefreshCw } from "lucide-react";
-import Sidebar from "@/components/modals/sidebar";
+import Sidebar from "@/components/sidebar";
 import TasksPanel from "@/components/tasksTab";
 import ProfilesPanel from "@/components/profilesTab";
 import SettingsPanel from "@/components/settingsTab";
-import TwtCaringTab from "@/components/twitterTab";
 import { Button } from "@/components/ui/button";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { api } from "@/libs/api";
 import { useToast } from "@/hooks/use-toast";
 
-type ActiveTab = "tasks" | "profiles" | "settings" | "twitter-caring";
+// ⬇️ NEW: import Automation + ReactFlowProvider
+import AutomationBuilder from "@/components/automation/AutomationBuilder";
+import { ReactFlowProvider } from "reactflow";
 
+type ActiveTab = "tasks" | "profiles" | "settings" | "automation"; // ⬅️ NEW
 export default function Dashboard() {
   const [activeTab, setActiveTab] = useState<ActiveTab>("tasks");
   const [autoFetchInterval, setAutoFetchInterval] = useState<number>(30); // in seconds
   const [isAutoFetchEnabled, setIsAutoFetchEnabled] = useState<boolean>(false);
-  const [selectedProfileIdFilter, setSelectedProfileIdFilter] = useState<number | undefined>(undefined);
-  const [settingsDefaultTab, setSettingsDefaultTab] = useState<string>("general");
   const { toast } = useToast();
   const queryClient = useQueryClient();
 
@@ -55,28 +55,6 @@ export default function Dashboard() {
     // Save to localStorage
     localStorage.setItem("autoFetchInterval", interval.toString());
     localStorage.setItem("autoFetchEnabled", enabled.toString());
-  };
-
-  const handleNavigateToTwitterCaring = (profileId: number) => {
-    setSelectedProfileIdFilter(profileId);
-    setActiveTab("twitter-caring");
-  };
-
-  const handleNavigateToProfileSettings = () => {
-    setSettingsDefaultTab("profiles");
-    setActiveTab("settings");
-  };
-
-  const handleNavigateToTaskSettings = () => {
-    setSettingsDefaultTab("tasks");
-    setActiveTab("settings");
-  };
-
-  const handleTabChange = (tab: ActiveTab) => {
-    if (tab !== "twitter-caring") {
-      setSelectedProfileIdFilter(undefined);
-    }
-    setActiveTab(tab);
   };
 
   const { data: tasks = [], isLoading: tasksLoading } = useQuery({
@@ -144,10 +122,10 @@ export default function Dashboard() {
   const runningProfileCount = profiles.filter(profile => profile.status === 'RUNNING').length;
 
   return (
-    <div className="flex h-screen bg-neutral-50 dark:bg-gray-900">
+    <div className="flex h-screen bg-neutral-50">
       <Sidebar 
         activeTab={activeTab} 
-        onTabChange={handleTabChange}
+        onTabChange={setActiveTab}
         taskCount={tasks.length}
         runningTaskCount={runningTaskCount}
         profileCount={profiles.length}
@@ -157,10 +135,10 @@ export default function Dashboard() {
       <div className="flex-1 flex flex-col overflow-hidden">
         {/* Header Bar */}
         {activeTab === 'settings' && (
-          <header className="bg-white dark:bg-gray-800 border-b border-gray-200 dark:border-gray-700 px-6 py-4">
+          <header className="bg-white border-b border-gray-200 px-6 py-4">
             <div className="flex items-center justify-between">
               <div>
-                <h2 className="text-2xl font-semibold text-neutral-800 dark:text-white">
+                <h2 className="text-2xl font-semibold text-neutral-800">
                   Settings
                 </h2>
               </div>
@@ -170,7 +148,7 @@ export default function Dashboard() {
       
 
         {/* Main Content Area */}
-        <main className="flex-1 overflow-auto">
+        <main className="flex-1 flex overflow-hidden">
           {activeTab === "tasks" && (
             <TasksPanel 
               tasks={tasks}
@@ -179,28 +157,31 @@ export default function Dashboard() {
               isFetching={fetchTasksMutation.isPending}
               onRefresh={refreshTasks}
               isRefreshing={isRefreshing}
-              onNavigateToSettings={handleNavigateToTaskSettings}
             />
           )}
           {activeTab === "profiles" && (
             <ProfilesPanel 
               profiles={profiles}
               isLoading={profilesLoading}
-              onNavigateToTwitterCaring={handleNavigateToTwitterCaring}
-              onNavigateToSettings={handleNavigateToProfileSettings}
             />
-          )}
-          {activeTab === "twitter-caring" && (
-            <TwtCaringTab profileIdFilter={selectedProfileIdFilter} />
           )}
           {activeTab === "settings" && (
             <SettingsPanel 
               autoFetchInterval={autoFetchInterval}
               isAutoFetchEnabled={isAutoFetchEnabled}
               onAutoFetchChange={handleAutoFetchChange}
-              defaultTab={settingsDefaultTab}
             />
           )}
+
+          {/* ⬇️ NEW: tab Automation */}
+          {activeTab === "automation" && (
+  <div className="flex-1 min-h-0">  {/* đảm bảo con có thể cao > 0 */}
+    <ReactFlowProvider>
+      <AutomationBuilder />
+    </ReactFlowProvider>
+  </div>
+)}
+
         </main>
       </div>
     </div>

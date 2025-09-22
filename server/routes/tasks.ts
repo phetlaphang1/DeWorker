@@ -7,8 +7,8 @@ import { storage } from "../services/storage";
 import { killChromeProcessesUsingProfile, openChromeWithProfile} from "../executions/execution";
 import { getLog, getOutput, getOutputFile } from "../middlewares/logAndOuput";
 import * as taskManager from "../middlewares/taskManager";
-import * as utils from "../middlewares/utils";
-import { LOCAL_PROFILE, TASKS_PROFILE } from "../config";
+import { getTaskPathFromTaskId } from "../middlewares/utils";
+import { TASKS_PROFILE } from "../config";
 
 export function registerTaskRoutes(app: Express) {
   // Task routes - Fast endpoint that only reads from local storage
@@ -37,7 +37,7 @@ export function registerTaskRoutes(app: Express) {
   });
 
   // Task execution route - creates temporary profile and runs script
-  app.post("/api/tasks/:id/launch", async (req, res) => {
+  app.post("/api/tasks/:id/run", async (req, res) => {
     try {
     const taskId = parseInt(req.params.id);      
     const { headless = false } = req.body; // Extract headless parameter from request body
@@ -46,38 +46,25 @@ export function registerTaskRoutes(app: Express) {
       return res.status(404).json({ message: "Task not found" });
     }
 
-    // Check if task has profile/script data or local profile
+    // Check if task has dedicated profile or profile/script data
     const profileData = task.profile as TaskCenterTask['profile'] | null;
-    const localProfileId = profileData?.localProfileId ?? null;
-    if ((!task.profile && !localProfileId ) || !task.script) {
+    const dedicatedProfileId = profileData?.dedicatedProfileId ?? null;
+    if (!dedicatedProfileId && (!task.profile || !task.script)) {
       return res.status(400).json({ 
-        message: "Task missing profile data or local profile",
-        details: {          
+        message: "Task missing dedicated profile or profile/script data",
+        details: {
+          hasDedicatedProfile: !!dedicatedProfileId,
           hasProfile: !!task.profile,
-          hasScript: !!task.script,
-          hasLocalProfile: !!localProfileId,
+          hasScript: !!task.script
         }
       });
     }
     const result = await taskManager.runTaskById(taskId);
-
-    if (result.status === "COMPLETED") {
-      res.json({
-        status: "success",
-        message: `Task [${taskId}] Executed Completely`,
-        execution: result,
-      });
-    } else {
-      // Use the specific error message from runTaskById if available
-      // console.log("Task execution failed:", result);
-      const errorMessage = result.message || result.error || `Task [${taskId}] execution failed`;
-      res.status(500).json({
-        message: errorMessage,
-        error: result.error,
-        execution: result,
-      });
-    }
-
+    res.json({
+      message: `Task [${task.id}] Executed Completely`,
+      status: "success",
+      execution: result,
+    });
     } catch (error) {
       console.error("Task execution error:", error);
       return res.status(500).json({
@@ -120,7 +107,7 @@ export function registerTaskRoutes(app: Express) {
   // Fetch tasks from Task Center API and sync with storage
   app.post("/api/tasks/fetch-from-task-center", async (req, res) => {
     try {     
-      const taskCenterTasks = await taskManager.loadAllTasksFromCenter();      
+      const taskCenterTasks = await taskManager.loaddAllTasksFromCenter();      
       res.json({ 
         message: "Successfully fetched and stored tasks from Task Center",
         stats: {
@@ -188,9 +175,36 @@ export function registerTaskRoutes(app: Express) {
   // Serve task output files (images, etc.)
   app.get("/api/tasks/:id/output/:filename", (req, res) => getOutputFile(req, res, true));
 
-  // Clear task data endpoint - removes profile folder
+  // Clear task data endpoint - removes profile folder and resets dedicatedProfileId
   app.post("/api/tasks/:id/clear", async (req, res) => {
-    try {     
+    try {
+      // const taskId = parseInt(req.params.id);
+      // const task = await storage.getTask(taskId);
+      
+      // if (!task) {
+      //   return res.status(404).json({ message: "Task not found" });
+      // }
+
+      // const profileData = task.profileData as TaskCenterTask['profile'] | null;
+      // const dedicatedProfileId = profileData?.dedicatedProfileId ?? null;
+
+      // const folderName = task.id.toString();
+      // const taskProfilePath = path.join(TASKS_PROFILE, folderName);
+      
+      // // Remove task profile folder if it exists
+      // try {
+      //   await fs.promises.rm(taskProfilePath, { recursive: true, force: true });
+      //   console.log(`[Task ${taskId}] Removed profile folder: ${taskProfilePath}`);
+      // } catch (removeError) {
+      //   console.log(`[Task ${taskId}] No profile folder to remove or removal failed:`, (removeError as Error).message);
+      // }
+
+      // res.json({ 
+      //   message: "Task data cleared successfully",
+      //   clearedFolder: taskProfilePath,
+      //   resetDedicatedProfile: !!dedicatedProfileId
+      // });
+
     } catch (error) {
       console.error(`[Task Clear] Error clearing task ${req.params.id}:`, error);
       res.status(500).json({ 
@@ -218,7 +232,7 @@ export function registerTaskRoutes(app: Express) {
          
       // Log stop action to script.log      
       try {
-        const taskPath = await utils.getTaskPathFromTaskId(taskId);
+        const taskPath = await getTaskPathFromTaskId(taskId);
         if(taskPath){
           const logPath = path.join(taskPath, "script.log");
           const timestamp = new Date().toISOString();
@@ -233,7 +247,7 @@ export function registerTaskRoutes(app: Express) {
 
       // Update status to storage and Task Center
       await storage.updateTask(taskId, { status: "FAILED" });
-      await taskManager.updateTaskToTaskCenter(taskId, "FAILED", null);
+      await taskManager.updateTaskCenter(taskId.toString(), "FAILED", null);
 
       res.json({ message: "Task execution stopped" });
     } catch (error) {
@@ -252,31 +266,19 @@ export function registerTaskRoutes(app: Express) {
       }
 
       const profileData = task.profile as TaskCenterTask['profile'] | null;
-      
-      // Check if task has a local profile ID
-      
-      console.log(`Task profile: ${JSON.stringify(profileData)}`);
-      if (await utils.isLocalProfile(taskId)) {
-        const localProfileId = profileData?.localProfileId || 0;
-        // Use local profile folder when localProfileId is available
-        const profileDir = path.join(LOCAL_PROFILE, localProfileId.toString(), "chrome-profile");
-        console.log(`Opening browser with local profile ID: ${localProfileId} for task ${taskId}`);
-        
-        // Get the local profile data to merge with task profile settings
-        const localProfile = await storage.getProfile(localProfileId);
-        const mergedProfile = localProfile ? { ...profileData, ...localProfile } : profileData;
-        
-        await openChromeWithProfile(profileDir, mergedProfile);
+      const dedicatedProfileId = profileData?.dedicatedProfileId ?? null;
+
+      if (dedicatedProfileId) {
+        // Use dedicated profile folder
+        const profileDir = path.join(TASKS_PROFILE, dedicatedProfileId.toString(), "chrome-profile");
+        await openChromeWithProfile(profileDir, profileData);
         res.json({ 
-          message: "Browser opened with local profile",
-          profileId: localProfileId,
-          taskId: taskId
+          message: "Browser opened with dedicated profile",
+          profileId: dedicatedProfileId
         });
       } else if (task.profile) {
-        // Use task-specific profile folder if no local profile
-        const taskProfileDir = path.join(TASKS_PROFILE, task.profileId?.toString() || taskId.toString(), "chrome-profile");
-        console.log(`Opening browser with task profile for task ${taskId}`);
-        
+        // Use task-specific profile folder
+        const taskProfileDir = path.join(TASKS_PROFILE, task.profileId?.toString() || "", "chrome-profile");
         await openChromeWithProfile(taskProfileDir, task.profile);
         res.json({ 
           message: "Browser opened with task profile",
